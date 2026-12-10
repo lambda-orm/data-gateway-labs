@@ -8,6 +8,10 @@ This repository contains the labs of the [λORM Data Gateway](https://github.com
 
 [The Data Gateway from the command line, with dgw](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/cli)
 
+### Node Labs
+
+[The Data Gateway from a Node application, with its client](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/node)
+
 ## Source
 
 `source/`: the data the labs load (`countries/data.json`).

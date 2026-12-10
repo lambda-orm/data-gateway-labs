@@ -1,0 +1,14 @@
+domain:
+  entities: []
+infrastructure:
+  mappings:
+    - name: default
+  sources:
+    - name: default
+      dialect: MariaDB
+      mapping: default
+      connection: ${CNN_MARIADB}
+  stages:
+    - name: default
+      sources:
+        - name: default
