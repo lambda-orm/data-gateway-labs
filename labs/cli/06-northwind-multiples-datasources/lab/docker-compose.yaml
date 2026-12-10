@@ -1,0 +1,64 @@
+# The lab: MariaDB, PostgreSQL, MongoDB and the λORM Data Gateway. The gateway serves the schema lab: its lambdaORM.yaml and
+# its .env are volumes (edited here, read by the gateway), and orm_state keeps what λORM knows of the databases.
+name: dgw-lab-northwind-multiples-datasources
+services:
+  mariadb:
+    container_name: lab-mariadb
+    image: mariadb:11
+    restart: always
+    environment:
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  postgres:
+    container_name: lab-postgres
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  mongodb:
+    container_name: lab-mongodb
+    image: mongo:7
+    restart: always
+    # a replica set of one node: λORM writes in MongoDB in transactions, which a standalone server doesn't have
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    healthcheck:
+      # the first time, it starts the replica set; healthy when this node is its primary
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongodb:27017' }] }) }; quit(db.hello().isWritablePrimary ? 0 : 1)"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+  data-gateway:
+    container_name: lab-data-gateway
+    image: flaviorita/data-gateway:latest
+    restart: always
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    # LAB_API_KEY, for the configuration of the gateway
+    env_file: .env
+    volumes:
+      - ./data-gateway.config.yaml:/config/data-gateway.config.yaml:ro
+      - ./lambdaORM.yaml:/workspace/lab/lambdaORM.yaml
+      - ./.env:/workspace/lab/.env:ro
+      - ./orm_state:/workspace/lab/orm_state
+    ports:
+      - 9291:9291
+      - 9292:9292
