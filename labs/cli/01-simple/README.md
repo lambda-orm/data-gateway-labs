@@ -314,6 +314,12 @@ CREATE TABLE IF NOT EXISTS States (id INTEGER NOT NULL ,name VARCHAR(80) NOT NUL
 ALTER TABLE States ADD CONSTRAINT States_UK UNIQUE (countryCode,name);
 ALTER TABLE States ADD CONSTRAINT States_country_FK FOREIGN KEY (countryCode) REFERENCES Countries (iso3);
 Run push on the stage default of lab? [y/N] y
+✓ pushed on the stage default of lab: 5 sentences run in 47 ms
+  ✓ create table Countries
+  ✓ add addUk Countries_UK
+  ✓ create table States
+  ✓ add addUk States_UK
+  ✓ add foreign key States_country_FK
 ```
 
 Files generated:
@@ -394,7 +400,11 @@ Output:
 import on the stage default:
 Countries: 250 rows
 Run import on the stage default of lab? [y/N] y
+✓ imported 250 rows on the stage default of lab in 48 ms
+  Countries 250
 ```
+
+(each country with its states: they are imported with it)
 
 We verify that the data was imported.
 
@@ -414,6 +424,20 @@ To finish the lab we drop the tables (dgw asks to confirm the stage):
 
 ```sh
 dgw drop --confirm default
+```
+
+Output:
+
+```text
+drop on the stage default:
+-- source test
+ALTER TABLE States DROP FOREIGN KEY States_country_FK;
+DROP TABLE IF EXISTS States;
+DROP TABLE IF EXISTS Countries;
+✓ dropped on the stage default of lab: 3 sentences run in 32 ms
+  ✓ drop foreign key States_country_FK
+  ✓ drop table States
+  ✓ drop table Countries
 ```
 
 close the session:
