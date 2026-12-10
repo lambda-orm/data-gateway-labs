@@ -4,6 +4,8 @@ A series of labs that show how to use the λORM Data Gateway from a Go applicati
 its queries, the model and the repositories `dgw build -l go` generates, its transactions (scripts) and
 the administration of the gateway. They are the labs of Node, in Go.
 
+They need the Data Gateway 9.3.0 or later and client-go 0.8.0 or later (`dgw build -l go`, the repositories and the administration of the client).
+
 ## Basic
 
 **In this laboratory we will see:**

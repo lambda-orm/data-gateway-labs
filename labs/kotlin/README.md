@@ -4,6 +4,8 @@ A series of labs that show how to use the λORM Data Gateway from a Kotlin appli
 its queries, the model and the repositories `dgw build -l kotlin` generates, its transactions (scripts) and
 the administration of the gateway. They are the labs of Node, in Kotlin.
 
+They need the Data Gateway 9.3.0 or later and data-gateway-client 0.6.0 or later (`dgw build -l kotlin`, the repositories and the administration of the client).
+
 ## Basic
 
 **In this laboratory we will see:**
