@@ -1,0 +1,6 @@
+orm_state/*
+!orm_state/.gitkeep
+countries/domain/
+go.mod
+go.sum
+countries.json

@@ -12,6 +12,10 @@ This repository contains the labs of the [λORM Data Gateway](https://github.com
 
 [The Data Gateway from a Node application, with its client](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/node)
 
+### Go Labs
+
+[The Data Gateway from a Go application](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/go)
+
 ## Source
 
 `source/`: the data the labs load (`countries/data.json`).
