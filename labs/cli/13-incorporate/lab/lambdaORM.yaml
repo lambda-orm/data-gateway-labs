@@ -1,0 +1,15 @@
+# The schema of the lab: the domain starts empty, dgw incorporate brings the entities of some data to it
+domain:
+  entities: []
+infrastructure:
+  mappings:
+    - name: default
+  sources:
+    - name: default
+      dialect: MariaDB
+      mapping: default
+      connection: ${CNN_MARIADB}
+  stages:
+    - name: default
+      sources:
+        - name: default
