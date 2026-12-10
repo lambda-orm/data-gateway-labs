@@ -70,7 +70,7 @@ def script_of(lab, image=None):
                 command += " --yes"
             if command.startswith("docker compose up"):
                 # the gateway starts after its database: wait until it serves
-                command += "; for i in $(seq 1 60); do docker logs lab-data-gateway 2>&1 | grep -q 'serving' && break; sleep 2; done"
+                command += "; for i in $(seq 1 60); do docker logs lab-data-gateway 2>&1 | grep -q 'management listening' && break; sleep 2; done"
             parts.append(f"echo {shlex.quote('$ ' + command)}")
             parts.append(command + ' || { echo "✗ failed: $?"; exit 1; }')
     return "\n".join(parts) + "\n"
