@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="440" viewBox="0 0 900 440" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>The lab: dgw on your terminal, the Data Gateway and MariaDB in docker compose, and the files of the lab mounted in the gateway</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+    <style>
+      .title { font-size: 13px; font-weight: 600; fill: #57606a; letter-spacing: .04em; }
+      .head { font-size: 15px; font-weight: 600; fill: #ffffff; }
+      .text { font-size: 13px; fill: #1f2328; }
+      .note { font-size: 12px; fill: #57606a; }
+      .mono { font-size: 12px; fill: #1f2328; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .port { font-size: 12px; font-weight: 600; fill: #ffffff; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .file { font-size: 12px; font-weight: 600; fill: #1f2328; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+  <rect x="0.5" y="0.5" width="899" height="439" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+
+  <!-- dgw -->
+  <text class="title" x="30" y="38">YOUR TERMINAL</text>
+  <rect x="30" y="56" width="200" height="190" rx="8" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+  <path d="M30,64 a8,8 0 0 1 8,-8 h184 a8,8 0 0 1 8,8 v26 h-200 z" fill="#24292f"/>
+  <text class="head" x="44" y="79">dgw</text>
+  <text class="note" x="44" y="112">profile lab</text>
+  <text class="mono" x="44" y="132">--url</text>
+  <text class="note" x="44" y="148">localhost:9291/lab</text>
+  <text class="mono" x="44" y="172">--admin-url</text>
+  <text class="note" x="44" y="188">localhost:9292</text>
+  <text class="mono" x="44" y="212">--api-key-env</text>
+  <text class="note" x="44" y="228">LAB_API_KEY</text>
+
+  <!-- docker compose -->
+  <rect x="262" y="24" width="618" height="400" rx="10" fill="none" stroke="#8c959f" stroke-dasharray="6 5"/>
+  <text class="title" x="280" y="48">DOCKER COMPOSE · dgw-lab-simple</text>
+
+  <!-- the gateway -->
+  <rect x="300" y="66" width="296" height="186" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <path d="M300,74 a8,8 0 0 1 8,-8 h280 a8,8 0 0 1 8,8 v26 h-296 z" fill="#4f46e5"/>
+  <text class="head" x="314" y="89">data-gateway</text>
+  <rect x="290" y="114" width="64" height="22" rx="4" fill="#4f46e5"/><text class="port" x="322" y="129" text-anchor="middle">:9291</text>
+  <text class="text" x="366" y="122">data</text>
+  <text class="note" x="366" y="138">dgw execute, with the API key</text>
+  <rect x="290" y="158" width="64" height="22" rx="4" fill="#4f46e5"/><text class="port" x="322" y="173" text-anchor="middle">:9292</text>
+  <text class="text" x="366" y="166">management</text>
+  <text class="note" x="366" y="182">login, push, export, import, drop</text>
+  <line x1="314" y1="200" x2="582" y2="200" stroke="#d0d7de"/>
+  <text class="text" x="314" y="222">schema lab</text>
+  <text class="mono" x="314" y="240">/workspace/lab</text>
+
+  <!-- dgw → the gateway -->
+  <line x1="230" y1="125" x2="286" y2="125" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="230" y1="169" x2="286" y2="169" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- MariaDB -->
+  <rect x="690" y="96" width="166" height="126" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+  <path d="M690,104 a8,8 0 0 1 8,-8 h150 a8,8 0 0 1 8,8 v26 h-166 z" fill="#0f766e"/>
+  <text class="head" x="704" y="119">mariadb 11</text>
+  <text class="note" x="704" y="152">database</text>
+  <text class="mono" x="704" y="168">test</text>
+  <text class="note" x="704" y="192">port</text>
+  <text class="mono" x="704" y="208">mariadb:3306</text>
+
+  <!-- the gateway → MariaDB -->
+  <line x1="596" y1="159" x2="686" y2="159" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text class="note" x="641" y="178" text-anchor="middle" font-size="11">CNN_MARIADB</text>
+
+  <!-- the files of the lab, mounted in the gateway -->
+  <rect x="290" y="300" width="568" height="104" rx="8" fill="#f6f8fa" stroke="#57606a" stroke-width="1.2"/>
+  <text class="title" x="306" y="324">THE FOLDER lab/ · VOLUMES OF THE GATEWAY</text>
+  <rect x="302" y="338" width="190" height="52" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <text class="file" x="314" y="360">data-gateway.config.yaml</text>
+  <text class="note" x="314" y="378">→ /config</text>
+  <rect x="500" y="338" width="118" height="52" rx="6" fill="#ffffff" stroke="#4f46e5"/>
+  <text class="file" x="510" y="360">lambdaORM.yaml</text>
+  <text class="note" x="510" y="378">→ /workspace/lab</text>
+  <rect x="626" y="338" width="108" height="52" rx="6" fill="#ffffff" stroke="#4f46e5"/>
+  <text class="file" x="636" y="360">.env</text>
+  <text class="note" x="636" y="378">→ /workspace/lab</text>
+  <rect x="742" y="338" width="108" height="52" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <text class="file" x="752" y="360">orm_state/</text>
+  <text class="note" x="752" y="378">→ /workspace/lab</text>
+  <line x1="455" y1="300" x2="455" y2="256" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text class="note" x="465" y="282">mounted</text>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="400" viewBox="0 0 820 400" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>The schema of the lab: the entities Countries and States, and their tables in MariaDB</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+    <marker id="arrowFk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/>
+    </marker>
+    <style>
+      .title { font-size: 13px; font-weight: 600; fill: #57606a; letter-spacing: .04em; }
+      .head { font-size: 14px; font-weight: 600; fill: #ffffff; }
+      .name { font-size: 13px; fill: #1f2328; }
+      .type { font-size: 12px; fill: #57606a; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .badge { font-size: 10px; font-weight: 700; }
+      .note { font-size: 12px; fill: #57606a; }
+      .rel { font-size: 13px; fill: #4f46e5; font-weight: 700; }
+    </style>
+  </defs>
+  <rect x="0.5" y="0.5" width="819" height="399" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+
+  <!-- the domain -->
+  <text class="title" x="40" y="38">DOMAIN · lambdaORM.yaml</text>
+
+  <rect x="40" y="56" width="220" height="112" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <path d="M40,62 a6,6 0 0 1 6,-6 h208 a6,6 0 0 1 6,6 v28 h-220 z" fill="#4f46e5"/>
+  <text class="head" x="54" y="79">Countries</text>
+  <rect x="52" y="98" width="24" height="15" rx="3" fill="#fef3c7"/><text class="badge" x="56" y="109" fill="#b45309">PK</text>
+  <text class="name" x="84" y="110">iso3</text><text class="type" x="246" y="110" text-anchor="end">string(3)</text>
+  <rect x="52" y="124" width="24" height="15" rx="3" fill="#dbeafe"/><text class="badge" x="56" y="135" fill="#1d4ed8">UK</text>
+  <text class="name" x="84" y="136">name</text><text class="type" x="246" y="136" text-anchor="end">string</text>
+  <text class="name" x="84" y="160">states</text><text class="type" x="246" y="160" text-anchor="end">States[]</text>
+
+  <rect x="40" y="228" width="220" height="138" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <path d="M40,234 a6,6 0 0 1 6,-6 h208 a6,6 0 0 1 6,6 v28 h-220 z" fill="#4f46e5"/>
+  <text class="head" x="54" y="251">States</text>
+  <rect x="52" y="270" width="24" height="15" rx="3" fill="#fef3c7"/><text class="badge" x="56" y="281" fill="#b45309">PK</text>
+  <text class="name" x="84" y="282">id</text><text class="type" x="246" y="282" text-anchor="end">integer</text>
+  <text class="name" x="84" y="308">name</text><text class="type" x="246" y="308" text-anchor="end">string</text>
+  <text class="name" x="84" y="334">countryCode</text><text class="type" x="246" y="334" text-anchor="end">string(3)</text>
+  <text class="name" x="84" y="358">country</text><text class="type" x="246" y="358" text-anchor="end">Countries</text>
+
+  <!-- the relation: a country has its states (composite: exported and imported with it) -->
+  <line x1="120" y1="168" x2="120" y2="228" stroke="#4f46e5" stroke-width="1.5"/>
+  <text class="rel" x="110" y="185" text-anchor="end">1</text>
+  <text class="rel" x="110" y="224" text-anchor="end">*</text>
+  <text class="note" x="130" y="194">states (composite)</text>
+  <text class="note" x="130" y="212">country</text>
+
+  <!-- push, by the stage default, to the source test -->
+  <line x1="262" y1="104" x2="536" y2="104" stroke="#57606a" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <text class="note" x="399" y="96" text-anchor="middle">push · stage default</text>
+  <line x1="262" y1="290" x2="536" y2="290" stroke="#57606a" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <text class="note" x="399" y="282" text-anchor="middle">push · stage default</text>
+
+  <!-- the database -->
+  <text class="title" x="540" y="38">MARIADB · source test, mapping test</text>
+
+  <rect x="540" y="56" width="220" height="86" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+  <path d="M540,62 a6,6 0 0 1 6,-6 h208 a6,6 0 0 1 6,6 v28 h-220 z" fill="#0f766e"/>
+  <text class="head" x="554" y="79">Countries</text>
+  <rect x="552" y="98" width="24" height="15" rx="3" fill="#fef3c7"/><text class="badge" x="556" y="109" fill="#b45309">PK</text>
+  <text class="name" x="584" y="110">iso3</text><text class="type" x="746" y="110" text-anchor="end">VARCHAR(3)</text>
+  <rect x="552" y="124" width="24" height="15" rx="3" fill="#dbeafe"/><text class="badge" x="556" y="135" fill="#1d4ed8">UK</text>
+  <text class="name" x="584" y="136">name</text><text class="type" x="746" y="136" text-anchor="end">VARCHAR(80)</text>
+
+  <rect x="540" y="228" width="220" height="112" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+  <path d="M540,234 a6,6 0 0 1 6,-6 h208 a6,6 0 0 1 6,6 v28 h-220 z" fill="#0f766e"/>
+  <text class="head" x="554" y="251">States</text>
+  <rect x="552" y="270" width="24" height="15" rx="3" fill="#fef3c7"/><text class="badge" x="556" y="281" fill="#b45309">PK</text>
+  <text class="name" x="584" y="282">id</text><text class="type" x="746" y="282" text-anchor="end">INTEGER</text>
+  <text class="name" x="584" y="308">name</text><text class="type" x="746" y="308" text-anchor="end">VARCHAR(80)</text>
+  <rect x="552" y="322" width="24" height="15" rx="3" fill="#ede9fe"/><text class="badge" x="556" y="333" fill="#7c3aed">FK</text>
+  <text class="name" x="584" y="334">countryCode</text><text class="type" x="746" y="334" text-anchor="end">VARCHAR(3)</text>
+
+  <!-- the foreign key: States.countryCode → Countries.iso3 -->
+  <path d="M760,330 H790 V106 H764" fill="none" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arrowFk)"/>
+  <text class="note" x="784" y="222" text-anchor="end" fill="#7c3aed">FK</text>
+
+  <text class="note" x="540" y="370">UK of States: (countryCode, name)</text>
+</svg>
