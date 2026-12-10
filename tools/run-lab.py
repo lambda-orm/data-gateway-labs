@@ -5,6 +5,7 @@ answers, the run gives with a flag: --yes to the commands that ask. The data of 
 (not from GitHub, where it may not be yet), and `go install` and the PATH are left to the machine.
 
     python3 tools/run-lab.py labs/cli/02-extend-model [--keep] [--image flaviorita/data-gateway:local]
+                             [--npm @lambdaorm/data-gateway-client-node=/path/to/package.tgz]
 
 It refuses to start while a lab is running (containers lab-*), and always removes its containers at the end.
 """
@@ -44,7 +45,7 @@ def blocks(readme):
     return out
 
 
-def script_of(lab, image=None):
+def script_of(lab, image=None, packages=None):
     readme = (lab / "README.md").read_text()
     parts = ["set -o pipefail", 'cleanup() { [ -f docker-compose.yaml ] && docker compose down -v >/dev/null 2>&1; }', "trap cleanup EXIT"]
     for before, lang, body in blocks(readme):
@@ -53,6 +54,9 @@ def script_of(lab, image=None):
             name = created.group(1)
             if image and name == "docker-compose.yaml":
                 body = body.replace("flaviorita/data-gateway:latest", image)
+            folder = os.path.dirname(name)
+            if folder:
+                parts.append(f"mkdir -p {shlex.quote(folder)}")
             parts.append(f"cat > {shlex.quote(name)} <<'LAB_EOF'\n{body}\nLAB_EOF")
             continue
         if lang != "sh":
@@ -66,6 +70,9 @@ def script_of(lab, image=None):
             if command.startswith("wget " + RAW):
                 path = command.split(RAW, 1)[1].split()[0]
                 command = f"cp {shlex.quote(str(REPO / path))} ."
+            elif command.startswith("npm install") and packages:
+                for package, tarball in packages.items():
+                    command = re.sub(rf"(?<![\w@/-]){re.escape(package)}(?![\w/-])", tarball, command)
             elif ASK.match(command) and "--yes" not in command and "--dry-run" not in command:
                 command += " --yes"
             if command.startswith("docker compose up"):
@@ -80,11 +87,12 @@ def main():
     lab = Path(sys.argv[1]).resolve()
     keep = "--keep" in sys.argv
     image = sys.argv[sys.argv.index("--image") + 1] if "--image" in sys.argv else None
+    packages = dict(a.split("=", 1) for i, a in enumerate(sys.argv) if i > 0 and sys.argv[i - 1] == "--npm")
     running = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split()
     if any(n.startswith("lab-") for n in running):
         sys.exit(f"a lab is running ({', '.join(n for n in running if n.startswith('lab-'))}): stop it first")
     work = Path(tempfile.mkdtemp(prefix=f"run-{lab.name}-"))
-    script = script_of(lab, image)
+    script = script_of(lab, image, packages)
     (work / "run.sh").write_text(script)
     env = dict(os.environ, DGW_CONFIG=str(work / "dgw" / "config.yaml"), DGW_SESSIONS=str(work / "dgw" / "sessions.yaml"))
     print(f"running {lab.name} in {work}", flush=True)
