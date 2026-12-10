@@ -16,6 +16,10 @@ This repository contains the labs of the [λORM Data Gateway](https://github.com
 
 [The Data Gateway from a Go application](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/go)
 
+### C# Labs
+
+[The Data Gateway from a .NET application](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/csharp)
+
 ## Source
 
 `source/`: the data the labs load (`countries/data.json`).
