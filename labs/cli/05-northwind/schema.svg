@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1162" height="528" viewBox="0 0 1162 528" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>The schema of the lab 05-northwind: its entities and where their data is</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+    <style>
+      .title { font-size: 13px; font-weight: 600; fill: #57606a; letter-spacing: .04em; }
+      .head { font-size: 14px; font-weight: 600; fill: #ffffff; }
+      .sub { font-size: 11px; fill: #e0e7ff; }
+      .name { font-size: 13px; fill: #1f2328; }
+      .rel { font-size: 13px; fill: #4f46e5; }
+      .type { font-size: 12px; fill: #57606a; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .badge { font-size: 10px; font-weight: 700; }
+      .note { font-size: 12px; fill: #57606a; }
+      .text { font-size: 13px; fill: #1f2328; }
+      .mono { font-size: 12px; fill: #1f2328; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .port { font-size: 12px; font-weight: 600; fill: #ffffff; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .file { font-size: 12px; font-weight: 600; fill: #1f2328; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .pill { font-size: 11px; font-weight: 600; fill: #ffffff; }
+    </style>
+  </defs>
+  <rect x="0.5" y="0.5" width="1161" height="527" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text class="title" x="40" y="38">DOMAIN · lambdaORM.yaml</text>
+  <rect x="40" y="62" width="236" height="174" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <path d="M40,68 a6,6 0 0 1 6,-6 h224 a6,6 0 0 1 6,6 v28 h-236 z" fill="#8c959f"/>
+  <text class="head" x="54" y="85">Address</text>
+  <text class="sub" x="264" y="84" text-anchor="end">abstract</text>
+  <text class="name" x="84" y="119">address</text>
+  <text class="type" x="262" y="119" text-anchor="end">string</text>
+  <text class="name" x="84" y="145">city</text>
+  <text class="type" x="262" y="145" text-anchor="end">string</text>
+  <text class="name" x="84" y="171">region</text>
+  <text class="type" x="262" y="171" text-anchor="end">string</text>
+  <text class="name" x="84" y="197">postalCode</text>
+  <text class="type" x="262" y="197" text-anchor="end">string(20)</text>
+  <text class="name" x="84" y="223">country</text>
+  <text class="type" x="262" y="223" text-anchor="end">string</text>
+  <rect x="298" y="62" width="236" height="96" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <path d="M298,68 a6,6 0 0 1 6,-6 h224 a6,6 0 0 1 6,6 v28 h-236 z" fill="#4f46e5"/>
+  <text class="head" x="312" y="85">Categories</text>
+  <rect x="310" y="107" width="24" height="15" rx="3" fill="#fef3c7"/>
+  <text class="badge" x="314" y="118" fill="#b45309">PK</text>
+  <text class="name" x="342" y="119">id</text>
+  <text class="type" x="520" y="119" text-anchor="end">integer</text>
+  <rect x="310" y="133" width="24" height="15" rx="3" fill="#dbeafe"/>
+  <text class="badge" x="314" y="144" fill="#1d4ed8">UK</text>
+  <text class="name" x="342" y="145">name</text>
+  <text class="type" x="520" y="145" text-anchor="end">string</text>
+  <rect x="556" y="62" width="236" height="122" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <path d="M556,68 a6,6 0 0 1 6,-6 h224 a6,6 0 0 1 6,6 v28 h-236 z" fill="#4f46e5"/>
+  <text class="head" x="570" y="85">Customers</text>
+  <text class="note" x="600" y="119" font-style="italic">extends Address</text>
+  <rect x="568" y="133" width="24" height="15" rx="3" fill="#fef3c7"/>
+  <text class="badge" x="572" y="144" fill="#b45309">PK</text>
+  <text class="name" x="600" y="145">id</text>
+  <text class="type" x="778" y="145" text-anchor="end">string(5)</text>
+  <text class="name" x="600" y="171">name</text>
+  <text class="type" x="778" y="171" text-anchor="end">string</text>
+  <rect x="40" y="258" width="236" height="218" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <path d="M40,264 a6,6 0 0 1 6,-6 h224 a6,6 0 0 1 6,6 v28 h-236 z" fill="#4f46e5"/>
+  <text class="head" x="54" y="281">Products</text>
+  <rect x="52" y="303" width="24" height="15" rx="3" fill="#fef3c7"/>
+  <text class="badge" x="56" y="314" fill="#b45309">PK</text>
+  <text class="name" x="84" y="315">id</text>
+  <text class="type" x="262" y="315" text-anchor="end">integer</text>
+  <text class="name" x="84" y="341">name</text>
+  <text class="type" x="262" y="341" text-anchor="end">string</text>
+  <text class="name" x="84" y="367">categoryId</text>
+  <text class="type" x="262" y="367" text-anchor="end">integer</text>
+  <text class="name" x="84" y="393">quantity</text>
+  <text class="type" x="262" y="393" text-anchor="end">string</text>
+  <text class="name" x="84" y="419">price</text>
+  <text class="type" x="262" y="419" text-anchor="end">decimal</text>
+  <text class="rel" x="84" y="445">↳ category</text>
+  <text class="type" x="262" y="445" text-anchor="end">Categories</text>
+  <text class="note" x="54" y="467">UK (name, supplierId)</text>
+  <rect x="298" y="258" width="236" height="148" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <path d="M298,264 a6,6 0 0 1 6,-6 h224 a6,6 0 0 1 6,6 v28 h-236 z" fill="#4f46e5"/>
+  <text class="head" x="312" y="281">Orders</text>
+  <rect x="310" y="303" width="24" height="15" rx="3" fill="#fef3c7"/>
+  <text class="badge" x="314" y="314" fill="#b45309">PK</text>
+  <text class="name" x="342" y="315">id</text>
+  <text class="type" x="520" y="315" text-anchor="end">integer</text>
+  <text class="name" x="342" y="341">customerId</text>
+  <text class="type" x="520" y="341" text-anchor="end">string(5)</text>
+  <text class="name" x="342" y="367">orderDate</text>
+  <text class="type" x="520" y="367" text-anchor="end">dateTime</text>
+  <text class="rel" x="342" y="393">↳ customer</text>
+  <text class="type" x="520" y="393" text-anchor="end">Customers</text>
+  <rect x="556" y="258" width="236" height="200" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <path d="M556,264 a6,6 0 0 1 6,-6 h224 a6,6 0 0 1 6,6 v28 h-236 z" fill="#4f46e5"/>
+  <text class="head" x="570" y="281">Orders.details</text>
+  <rect x="568" y="303" width="24" height="15" rx="3" fill="#fef3c7"/>
+  <text class="badge" x="572" y="314" fill="#b45309">PK</text>
+  <text class="name" x="600" y="315">orderId</text>
+  <text class="type" x="778" y="315" text-anchor="end">integer</text>
+  <rect x="568" y="329" width="24" height="15" rx="3" fill="#fef3c7"/>
+  <text class="badge" x="572" y="340" fill="#b45309">PK</text>
+  <text class="name" x="600" y="341">productId</text>
+  <text class="type" x="778" y="341" text-anchor="end">integer</text>
+  <text class="name" x="600" y="367">unitPrice</text>
+  <text class="type" x="778" y="367" text-anchor="end">decimal</text>
+  <text class="name" x="600" y="393">quantity</text>
+  <text class="type" x="778" y="393" text-anchor="end">decimal</text>
+  <text class="rel" x="600" y="419">↳ order</text>
+  <text class="type" x="778" y="419" text-anchor="end">Orders</text>
+  <text class="rel" x="600" y="445">↳ product</text>
+  <text class="type" x="778" y="445" text-anchor="end">Products</text>
+  <text class="title" x="832" y="38">STAGES · where the data is</text>
+  <rect x="832" y="62" width="300" height="90" rx="6" fill="#ffffff" stroke="#24292f" stroke-width="1.5"/>
+  <path d="M832,68 a6,6 0 0 1 6,-6 h288 a6,6 0 0 1 6,6 v28 h-300 z" fill="#24292f"/>
+  <text class="head" x="846" y="85">default</text>
+  <circle cx="850" cy="116" r="5" fill="#0f766e"/>
+  <text class="text" x="862" y="120">Northwind <tspan class="note">MariaDB</tspan></text>
+  <text class="note" x="862" y="137">every entity</text>
+  <text class="note" x="40" y="508">↳ relation · Target[] many · ◆ composite: exported and imported with its parent</text>
+</svg>
