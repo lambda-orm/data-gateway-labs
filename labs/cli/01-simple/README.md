@@ -227,20 +227,6 @@ services:
       - 9292:9292
 ```
 
-### Check the files
-
-Before starting, the folder must have these files (`-a`: the `.env` starts with a dot, `ls` alone doesn't show it):
-
-```sh
-ls -a
-```
-
-Output:
-
-```text
-.  ..  .env  data-gateway.config.yaml  docker-compose.yaml  lambdaORM.yaml  orm_state
-```
-
 ## Start
 
 Create the MariaDB database and start the gateway (it waits until MariaDB is ready):
