@@ -1,0 +1,35 @@
+# The lab: MariaDB and the λORM Data Gateway. The gateway serves the schema lab: its lambdaORM.yaml and its .env are
+# volumes (edited here, read by the gateway), and orm_state keeps what λORM knows of the databases.
+name: dgw-lab-kotlin-introspect
+services:
+  mariadb:
+    container_name: lab-mariadb
+    image: mariadb:11
+    restart: always
+    environment:
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  data-gateway:
+    container_name: lab-data-gateway
+    image: flaviorita/data-gateway:latest
+    restart: always
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    # LAB_API_KEY, for the configuration of the gateway
+    env_file: .env
+    volumes:
+      - ./data-gateway.config.yaml:/config/data-gateway.config.yaml:ro
+      - ./lambdaORM.yaml:/workspace/lab/lambdaORM.yaml
+      - ./.env:/workspace/lab/.env:ro
+      - ./orm_state:/workspace/lab/orm_state
+    ports:
+      - 9291:9291
+      - 9292:9292

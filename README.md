@@ -24,6 +24,10 @@ This repository contains the labs of the [λORM Data Gateway](https://github.com
 
 [The Data Gateway from a Java application](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/java)
 
+### Kotlin Labs
+
+[The Data Gateway from a Kotlin application](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/kotlin)
+
 ## Source
 
 `source/`: the data the labs load (`countries/data.json`).
