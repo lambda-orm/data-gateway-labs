@@ -1,0 +1,34 @@
+# The lab: PostgreSQL and the λORM Data Gateway. The gateway serves the schema lab: its lambdaORM.yaml and
+# its .env are volumes (edited here, read by the gateway), and orm_state keeps what λORM knows of the databases.
+name: dgw-lab-java-repository-query
+services:
+  postgres:
+    container_name: lab-postgres
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  data-gateway:
+    container_name: lab-data-gateway
+    image: flaviorita/data-gateway:latest
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # LAB_API_KEY, for the configuration of the gateway
+    env_file: .env
+    volumes:
+      - ./data-gateway.config.yaml:/config/data-gateway.config.yaml:ro
+      - ./lambdaORM.yaml:/workspace/lab/lambdaORM.yaml
+      - ./.env:/workspace/lab/.env:ro
+      - ./orm_state:/workspace/lab/orm_state
+    ports:
+      - 9291:9291
+      - 9292:9292

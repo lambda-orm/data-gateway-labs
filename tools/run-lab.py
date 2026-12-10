@@ -70,7 +70,7 @@ def tools(nuget=None, maven=None):
               + """ mcr.microsoft.com/dotnet/sdk:8.0 sh -c 'dotnet "$@"; s=$?; chown -R "$OWNER" "$PWD" /cache; exit $s' dotnet "$@"; }""")
     dotnet = dotnet.replace(" mcr.microsoft.com", ' -e OWNER="$(id -u):$(id -g)" mcr.microsoft.com', 1)
     mvn = ("mvn() { docker run --rm --network host " + user + " " + mounts
-           + f' -e HOME=/cache -e LAB_API_KEY maven:3.9-eclipse-temurin-21 mvn -Dmaven.repo.local={repo} "$@"; }}')
+           + f' -e HOME=/cache -e MAVEN_CONFIG=/cache/.m2 -e LAB_API_KEY maven:3.9-eclipse-temurin-21 mvn -Dmaven.repo.local={repo} "$@"; }}')
     gradle = ("gradle() { docker run --rm --network host " + user + " " + mounts
               + f' -e HOME=/cache -e GRADLE_USER_HOME=/cache/gradle -e LAB_API_KEY gradle:8.14-jdk21 gradle -Dmaven.repo.local={repo} "$@"; }}')
     return [

@@ -1,0 +1,64 @@
+domain:
+  entities:
+    - name: Positions
+      abstract: true
+      properties:
+        - name: latitude
+          length: 16
+        - name: longitude
+          length: 16
+    - name: Countries
+      extends: Positions
+      primaryKey: ["iso3"]
+      uniqueKey: ["name"]
+      properties:
+        - name: name
+          required: true
+        - name: iso3
+          length: 3
+          required: true
+        - name: iso2
+          required: true
+          length: 2
+        - name: capital
+        - name: currency
+        - name: region
+        - name: subregion
+      relations:
+        - name: states
+          type: manyToOne
+          composite: true
+          from: iso3
+          entity: States
+          to: countryCode
+    - name: States
+      extends: Positions
+      primaryKey: ["id"]
+      uniqueKey: ["countryCode", "name"]
+      properties:
+        - name: id
+          type: integer
+          required: true
+        - name: name
+          required: true
+        - name: countryCode
+          required: true
+          length: 3
+      relations:
+        - name: country
+          from: countryCode
+          entity: Countries
+          to: iso3
+infrastructure:
+  sources:
+    - name: default
+      dialect: PostgreSQL
+      mapping: default
+      connection: ${CNN_POSTGRES}
+  stages:
+    - name: default
+      sources:
+        - name: default
+  paths:
+    src: src
+    domain: countries/domain
