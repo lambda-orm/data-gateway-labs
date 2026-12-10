@@ -258,7 +258,7 @@ def architecture_svg(compose, config, schema, route, title):
         body.append(f'<text class="note" x="44" y="{y + 16}">{esc(value)}</text>')
     body.append('<text class="note" x="44" y="112">profile lab</text>')
     # the gateway
-    db_h, db_gap = 96, 14
+    db_h, db_gap = 116, 14
     stack = len(databases) * db_h + (len(databases) - 1) * db_gap
     gw_h = max(214 if stages else 196, stack)
     gx, gy, gw = 300, 76, 296
@@ -297,7 +297,7 @@ def architecture_svg(compose, config, schema, route, title):
         var = ", ".join(sorted({v for x in mine for v in re.findall(r"\$\{(\w+)\}", str(x.get("connection", "")))}))
         ay = dy + db_h // 2
         body.append(f'<line x1="{gx + gw}" y1="{ay}" x2="{dx - 4}" y2="{ay}" stroke="{MUTED}" stroke-width="1.5" marker-end="url(#arrow)"/>')
-        body.append(f'<text class="note" x="{(gx + gw + dx) / 2}" y="{ay + 16}" text-anchor="middle" font-size="11">{esc(var)}</text>')
+        body.append(f'<text class="note" x="{dx + 14}" y="{dy + 100}">{esc(var)}</text>')
         dy += db_h + db_gap
     # the files of the lab, mounted in the gateway
     mounts = []

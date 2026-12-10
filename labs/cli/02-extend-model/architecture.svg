@@ -51,13 +51,13 @@
   <text class="text" x="314" y="242">schema lab</text>
   <text class="mono" x="314" y="260">/workspace/lab</text>
   <text class="note" x="314" y="280">stages: default</text>
-  <rect x="690" y="135" width="176" height="96" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
-  <path d="M690,143 a8,8 0 0 1 8,-8 h160 a8,8 0 0 1 8,8 v26 h-176 z" fill="#0f766e"/>
-  <text class="head" x="704" y="158">mariadb 11</text>
-  <text class="note" x="704" y="191">sources test</text>
-  <text class="mono" x="704" y="213">mariadb:3306</text>
+  <rect x="690" y="125" width="176" height="116" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+  <path d="M690,133 a8,8 0 0 1 8,-8 h160 a8,8 0 0 1 8,8 v26 h-176 z" fill="#0f766e"/>
+  <text class="head" x="704" y="148">mariadb 11</text>
+  <text class="note" x="704" y="181">sources test</text>
+  <text class="mono" x="704" y="203">mariadb:3306</text>
   <line x1="596" y1="183" x2="686" y2="183" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text class="note" x="643.0" y="199" text-anchor="middle" font-size="11">CNN_MARIADB</text>
+  <text class="note" x="704" y="225">CNN_MARIADB</text>
   <rect x="290" y="338" width="586" height="164" rx="8" fill="#f6f8fa" stroke="#57606a" stroke-width="1.2"/>
   <text class="title" x="306" y="362">THE FOLDER lab/ · VOLUMES OF THE GATEWAY</text>
   <rect x="302" y="376" width="198.79999999999998" height="52" rx="6" fill="#ffffff" stroke="#d0d7de"/>
