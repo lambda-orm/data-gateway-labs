@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="532" viewBox="0 0 900 532" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>The lab 02-extend-model: dgw, the Data Gateway, its databases and the files mounted in it</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+    <style>
+      .title { font-size: 13px; font-weight: 600; fill: #57606a; letter-spacing: .04em; }
+      .head { font-size: 14px; font-weight: 600; fill: #ffffff; }
+      .sub { font-size: 11px; fill: #e0e7ff; }
+      .name { font-size: 13px; fill: #1f2328; }
+      .rel { font-size: 13px; fill: #4f46e5; }
+      .type { font-size: 12px; fill: #57606a; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .badge { font-size: 10px; font-weight: 700; }
+      .note { font-size: 12px; fill: #57606a; }
+      .text { font-size: 13px; fill: #1f2328; }
+      .mono { font-size: 12px; fill: #1f2328; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .port { font-size: 12px; font-weight: 600; fill: #ffffff; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .file { font-size: 12px; font-weight: 600; fill: #1f2328; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      .pill { font-size: 11px; font-weight: 600; fill: #ffffff; }
+    </style>
+  </defs>
+  <rect x="0.5" y="0.5" width="899" height="531" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <rect x="262" y="24" width="626" height="488" rx="10" fill="none" stroke="#8c959f" stroke-dasharray="6 5"/>
+  <text class="title" x="280" y="48">DOCKER COMPOSE · dgw-lab-extend-model</text>
+  <text class="title" x="30" y="38">YOUR TERMINAL</text>
+  <rect x="30" y="56" width="200" height="190" rx="8" fill="#ffffff" stroke="#24292f" stroke-width="1.5"/>
+  <path d="M30,64 a8,8 0 0 1 8,-8 h184 a8,8 0 0 1 8,8 v26 h-200 z" fill="#24292f"/>
+  <text class="head" x="44" y="79">dgw</text>
+  <text class="mono" x="44" y="132">--url</text>
+  <text class="note" x="44" y="148">localhost:9291/lab</text>
+  <text class="mono" x="44" y="172">--admin-url</text>
+  <text class="note" x="44" y="188">localhost:9292</text>
+  <text class="mono" x="44" y="212">--api-key-env</text>
+  <text class="note" x="44" y="228">LAB_API_KEY</text>
+  <text class="note" x="44" y="112">profile lab</text>
+  <rect x="300" y="76" width="296" height="214" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+  <path d="M300,84 a8,8 0 0 1 8,-8 h280 a8,8 0 0 1 8,8 v26 h-296 z" fill="#4f46e5"/>
+  <text class="head" x="314" y="99">data-gateway</text>
+  <rect x="290" y="124" width="64" height="22" rx="4" fill="#4f46e5"/>
+  <text class="port" x="322" y="139" text-anchor="middle">:9291</text>
+  <text class="text" x="366" y="132">data</text>
+  <text class="note" x="366" y="148">dgw execute, with the API key</text>
+  <line x1="230" y1="135" x2="286" y2="135" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="290" y="168" width="64" height="22" rx="4" fill="#4f46e5"/>
+  <text class="port" x="322" y="183" text-anchor="middle">:9292</text>
+  <text class="text" x="366" y="176">management</text>
+  <text class="note" x="366" y="192">login, push, export, import, drop</text>
+  <line x1="230" y1="179" x2="286" y2="179" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="314" y1="220" x2="582" y2="220" stroke="#d0d7de"/>
+  <text class="text" x="314" y="242">schema lab</text>
+  <text class="mono" x="314" y="260">/workspace/lab</text>
+  <text class="note" x="314" y="280">stages: default</text>
+  <rect x="690" y="135" width="176" height="96" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+  <path d="M690,143 a8,8 0 0 1 8,-8 h160 a8,8 0 0 1 8,8 v26 h-176 z" fill="#0f766e"/>
+  <text class="head" x="704" y="158">mariadb 11</text>
+  <text class="note" x="704" y="191">sources test</text>
+  <text class="mono" x="704" y="213">mariadb:3306</text>
+  <line x1="596" y1="183" x2="686" y2="183" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text class="note" x="643.0" y="199" text-anchor="middle" font-size="11">CNN_MARIADB</text>
+  <rect x="290" y="338" width="586" height="164" rx="8" fill="#f6f8fa" stroke="#57606a" stroke-width="1.2"/>
+  <text class="title" x="306" y="362">THE FOLDER lab/ · VOLUMES OF THE GATEWAY</text>
+  <rect x="302" y="376" width="198.79999999999998" height="52" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <text class="file" x="314" y="398">data-gateway.config.yaml</text>
+  <text class="note" x="314" y="416">→ /config</text>
+  <rect x="508.79999999999995" y="376" width="133.52" height="52" rx="6" fill="#ffffff" stroke="#4f46e5"/>
+  <text class="file" x="520.8" y="398">lambdaORM.yaml</text>
+  <text class="note" x="520.8" y="416">→ /workspace/lab</text>
+  <rect x="650.3199999999999" y="376" width="133.52" height="52" rx="6" fill="#ffffff" stroke="#4f46e5"/>
+  <text class="file" x="662.3199999999999" y="398">.env</text>
+  <text class="note" x="662.3199999999999" y="416">→ /workspace/lab</text>
+  <rect x="302" y="436" width="200.72000000000003" height="52" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <text class="file" x="314" y="458">orm_state</text>
+  <text class="note" x="314" y="476">→ /workspace/lab/orm_state</text>
+  <line x1="455" y1="338" x2="455" y2="294" stroke="#57606a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text class="note" x="465" y="320">mounted</text>
+</svg>

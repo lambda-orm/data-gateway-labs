@@ -188,6 +188,9 @@ Configure docker compose to create the following containers:
 - data-gateway: the λORM Data Gateway, with the configuration, the `lambdaORM.yaml`, the `.env` and `orm_state` as
   volumes
 
+The databases publish no port: only the gateway reaches them, in the network of compose (and `docker exec`, to look
+at them).
+
 Create file "docker-compose.yaml"
 
 ```yaml
@@ -202,8 +205,6 @@ services:
       MARIADB_USER: ${MARIADB_USER}
       MARIADB_PASSWORD: ${MARIADB_PASSWORD}
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
-    ports:
-      - 3306:3306
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s

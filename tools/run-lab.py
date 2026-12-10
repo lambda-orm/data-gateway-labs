@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Runs a lab as its README says, to check it end to end: in a new folder, each 'Create file "x"' block is written
+and each `sh` block runs, in order, in one bash session (its `cd` and the variables of its .env stay). What a person
+answers, the run gives with a flag: --yes to the commands that ask. The data of source/ is taken from this repository
+(not from GitHub, where it may not be yet), and `go install` and the PATH are left to the machine.
+
+    python3 tools/run-lab.py labs/cli/02-extend-model [--keep]
+
+It refuses to start while a lab is running (containers lab-*), and always removes its containers at the end.
+"""
+import os
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+RAW = "https://raw.githubusercontent.com/lambda-orm/data-gateway-labs/main/"
+ASK = re.compile(r"^dgw (push|import|seed|pull|introspect|incorporate|migrate --to)\b")
+
+
+def blocks(readme):
+    """The blocks of a README: (the text before it, its language, its content)"""
+    out = []
+    before = []
+    lines = readme.splitlines()
+    i = 0
+    while i < len(lines):
+        m = re.match(r"^```(\w*)\s*$", lines[i])
+        if m:
+            lang, body = m.group(1), []
+            i += 1
+            while i < len(lines) and not lines[i].startswith("```"):
+                body.append(lines[i])
+                i += 1
+            out.append(("\n".join(before[-3:]), lang, "\n".join(body)))
+            before = []
+        else:
+            if lines[i].strip():
+                before.append(lines[i])
+        i += 1
+    return out
+
+
+def script_of(lab):
+    readme = (lab / "README.md").read_text()
+    parts = ["set -o pipefail", 'cleanup() { [ -f docker-compose.yaml ] && docker compose down -v >/dev/null 2>&1; }', "trap cleanup EXIT"]
+    for before, lang, body in blocks(readme):
+        created = re.search(r'Create file "([^"]+)"', before)
+        if created:
+            name = created.group(1)
+            parts.append(f"cat > {shlex.quote(name)} <<'LAB_EOF'\n{body}\nLAB_EOF")
+            continue
+        if lang != "sh":
+            continue
+        for line in body.splitlines():
+            command = line.strip()
+            if not command or command.startswith("#"):
+                continue
+            if command.startswith(("go install", "export PATH", "echo 'export PATH")):
+                continue
+            if command.startswith("wget " + RAW):
+                path = command.split(RAW, 1)[1].split()[0]
+                command = f"cp {shlex.quote(str(REPO / path))} ."
+            elif ASK.match(command) and "--yes" not in command and "--dry-run" not in command:
+                command += " --yes"
+            if command.startswith("docker compose up"):
+                # the gateway starts after its database: wait until it serves
+                command += "; for i in $(seq 1 60); do docker logs lab-data-gateway 2>&1 | grep -q 'serving' && break; sleep 2; done"
+            parts.append(f"echo {shlex.quote('$ ' + command)}")
+            parts.append(command + ' || { echo "✗ failed: $?"; exit 1; }')
+    return "\n".join(parts) + "\n"
+
+
+def main():
+    lab = Path(sys.argv[1]).resolve()
+    keep = "--keep" in sys.argv
+    running = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split()
+    if any(n.startswith("lab-") for n in running):
+        sys.exit(f"a lab is running ({', '.join(n for n in running if n.startswith('lab-'))}): stop it first")
+    work = Path(tempfile.mkdtemp(prefix=f"run-{lab.name}-"))
+    script = script_of(lab)
+    (work / "run.sh").write_text(script)
+    env = dict(os.environ, DGW_CONFIG=str(work / "dgw" / "config.yaml"), DGW_SESSIONS=str(work / "dgw" / "sessions.yaml"))
+    print(f"running {lab.name} in {work}", flush=True)
+    result = subprocess.run(["bash", str(work / "run.sh")], cwd=work, env=env)
+    if not keep and result.returncode == 0:
+        subprocess.run(["rm", "-rf", str(work)])
+    sys.exit(result.returncode)
+
+
+if __name__ == "__main__":
+    main()
