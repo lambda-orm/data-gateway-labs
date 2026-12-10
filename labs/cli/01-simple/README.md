@@ -64,6 +64,9 @@ cd lab
 mkdir orm_state
 ```
 
+Every file of the next steps is created **inside this folder** (`lab`), and every command runs from it: docker compose
+looks for its `docker-compose.yaml` (and the `.env` it names) in the current folder, or else in the folders above.
+
 `orm_state` is where the gateway keeps what λORM knows of the databases (the model of the last push, the DDL it ran,
 the record of each command). It is created here so that it belongs to your user: the gateway runs as the user 1000.
 
@@ -222,6 +225,20 @@ services:
     ports:
       - 9291:9291
       - 9292:9292
+```
+
+### Check the files
+
+Before starting, the folder must have these files (`-a`: the `.env` starts with a dot, `ls` alone doesn't show it):
+
+```sh
+ls -a
+```
+
+Output:
+
+```text
+.  ..  .env  data-gateway.config.yaml  docker-compose.yaml  lambdaORM.yaml  orm_state
 ```
 
 ## Start
