@@ -32,8 +32,21 @@ and the gateway runs the commands with λORM on its databases. Install it with G
 go install github.com/lambda-orm/data-gateway/packages/cli/cmd/dgw@latest
 ```
 
-or download the binary of your system from its [releases](https://github.com/lambda-orm/data-gateway/releases)
-(`dgw_<version>_<os>_<arch>`).
+`go install` leaves `dgw` in the `bin` folder of Go (`~/go/bin`): add it to the `PATH` if it is not there yet (`dgw:
+command not found`):
+
+```sh
+export PATH="$PATH:$(go env GOPATH)/bin"
+```
+
+To keep it for the next terminals, add that line to your `~/.bashrc` (or `~/.zshrc`):
+
+```sh
+echo 'export PATH="$PATH:$(go env GOPATH)/bin"' >> ~/.bashrc
+```
+
+Or download the binary of your system from its [releases](https://github.com/lambda-orm/data-gateway/releases)
+(`dgw_<version>_<os>_<arch>`) and put it in a folder of the `PATH`.
 
 Test
 
@@ -63,7 +76,7 @@ takes the connection of the source from it (it is mounted in the workspace of th
 
 Create file ".env"
 
-```sh
+```dotenv
 MARIADB_DATABASE=test
 MARIADB_USER=test
 MARIADB_PASSWORD=test
@@ -225,7 +238,9 @@ Check that the gateway serves the schema:
 docker logs lab-data-gateway
 ```
 
-```sh
+Output:
+
+```text
 info  [data-gateway] data-gateway <version> serving 1 schema(s): lab
 info  [data-gateway] http listening on 0.0.0.0:9291/
 info  [data-gateway] management listening on 0.0.0.0:9292/
@@ -244,17 +259,30 @@ the API key (the profile never keeps the key itself):
 
 ```sh
 dgw profile set lab --url http://localhost:9291/lab --admin-url http://localhost:9292 --api-key-env LAB_API_KEY
-dgw profile use lab
-dgw version
 ```
 
-It shows the versions of dgw, of its Go client and of the gateway.
+Use it for the next commands:
+
+```sh
+dgw profile use lab
+```
+
+Check that dgw reaches the gateway: it shows the versions of dgw, of its Go client and of the gateway.
+
+```sh
+dgw version
+```
 
 Log in to management: the commands of a stage (`push`, `export`, `import`, `drop`) run with this session. The queries
 (`execute`) go to the data port with the API key.
 
 ```sh
 dgw login
+```
+
+See who you are in the gateway: the user `lab`, its role in the schema `lab` and its actions.
+
+```sh
 dgw whoami
 ```
 
@@ -272,7 +300,9 @@ When executing the push command, the gateway shows what it is going to run (the 
 dgw push
 ```
 
-```sh
+Output:
+
+```text
 push on the stage default:
 -- source test
 CREATE TABLE IF NOT EXISTS Countries (name VARCHAR(80) NOT NULL ,iso3 VARCHAR(3) NOT NULL ,CONSTRAINT Countries_PK PRIMARY KEY (iso3));
@@ -285,7 +315,7 @@ Run push on the stage default of lab? [y/N] y
 
 Files generated:
 
-```sh
+```text
 ├── orm_state
 │   ├── default-model.json
 │   ├── jobs
@@ -337,6 +367,9 @@ Before importing we are going to delete all the records:
 
 ```sh
 dgw execute "States.deleteAll()"
+```
+
+```sh
 dgw execute "Countries.deleteAll()"
 ```
 
@@ -352,7 +385,9 @@ we import the file that we generate when exporting (the preview shows the rows o
 dgw import -d @default-export.json
 ```
 
-```sh
+Output:
+
+```text
 import on the stage default:
 Countries: 250 rows
 Run import on the stage default of lab? [y/N] y
@@ -372,11 +407,20 @@ dgw jobs -o table
 
 ## End
 
-To finish the lab we execute the following commands to drop the tables (dgw asks to confirm the stage), close the
-session and remove the containers
+To finish the lab we drop the tables (dgw asks to confirm the stage):
 
 ```sh
 dgw drop --confirm default
+```
+
+close the session:
+
+```sh
 dgw logout
+```
+
+and remove the containers:
+
+```sh
 docker compose down
 ```
