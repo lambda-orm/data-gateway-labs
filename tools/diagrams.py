@@ -206,7 +206,9 @@ def schema_svg(schema, title):
             dialect = s.get("dialect", "")
             taken = entities_of(src.get("condition"), names)
             if taken is None:
-                what = src.get("condition")
+                cond = src.get("condition") or ""
+                m = re.fullmatch(r'\s*action\s*==\s*"(\w+)"\s*', cond)
+                what = ("the reads (select)" if m.group(1) == "select" else f"the {m.group(1)}s") if m else cond
             elif not src.get("condition"):
                 what = "every entity"
             else:
@@ -225,6 +227,50 @@ def schema_svg(schema, title):
             body.append(f'<text class="note" x="{px + 30}" y="{ly + 17}">{esc(what)}</text>')
             ly += 44
         py += h + 16
+    # the listeners of the application: what they do after an action
+    app = schema.get("application") or {}
+    listeners = list(app.get("listeners") or [])
+
+    def of_projects(elements):
+        for el in elements or []:
+            if el.get("type") == "listener":
+                listeners.append(el)
+            of_projects(el.get("content"))
+
+    for project in app.get("projects") or []:
+        of_projects(project.get("content"))
+    if listeners:
+        body.append(f'<text class="title" x="{px}" y="{py + 18}">LISTENERS</text>')
+        py += 30
+        for ln in listeners:
+            # YAML 1.1 reads the key on as true
+            on = ln.get("on") or ln.get(True) or []
+            fields = [
+                ("on", ", ".join(on) if isinstance(on, list) else str(on)),
+                ("when", ln.get("condition") or "always"),
+                ("then", (ln.get("after") or ln.get("before") or "").strip()),
+            ]
+            # each value in lines that fit in the box (mono, about 7.2 px a letter)
+            per = int((pw - 70) / 7.2)
+            lines = []
+            for k, v in fields:
+                # cut after a comma or a space, never inside a word
+                chunks = [""]
+                for token in re.findall(r"[^,\s]+[,\s]*|[,\s]+", v):
+                    if chunks[-1] and len(chunks[-1]) + len(token) > per:
+                        chunks.append("")
+                    chunks[-1] += token
+                chunks = [c.rstrip() for c in chunks]
+                lines += [(k if i == 0 else "", c) for i, c in enumerate(chunks)]
+            h = 34 + 12 + len(lines) * 20
+            body += card(px, py, pw, h, "#7c3aed")
+            body.append(f'<text class="head" x="{px + 14}" y="{py + 23}">{esc(ln.get("name", "listener"))}</text>')
+            ly = py + 34 + 22
+            for k, v in lines:
+                body.append(f'<text class="note" x="{px + 14}" y="{ly}">{k}</text>')
+                body.append(f'<text class="type" x="{px + 56}" y="{ly}">{esc(v)}</text>')
+                ly += 20
+            py += h + 16
     w = int(px + pw + 30)
     h = int(max(bottom, py) + 24)
     legend = "↳ relation · Target[] many · ◆ composite: exported and imported with its parent"

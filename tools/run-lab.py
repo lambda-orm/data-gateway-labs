@@ -4,7 +4,7 @@ and each `sh` block runs, in order, in one bash session (its `cd` and the variab
 answers, the run gives with a flag: --yes to the commands that ask. The data of source/ is taken from this repository
 (not from GitHub, where it may not be yet), and `go install` and the PATH are left to the machine.
 
-    python3 tools/run-lab.py labs/cli/02-extend-model [--keep]
+    python3 tools/run-lab.py labs/cli/02-extend-model [--keep] [--image flaviorita/data-gateway:local]
 
 It refuses to start while a lab is running (containers lab-*), and always removes its containers at the end.
 """
@@ -44,13 +44,15 @@ def blocks(readme):
     return out
 
 
-def script_of(lab):
+def script_of(lab, image=None):
     readme = (lab / "README.md").read_text()
     parts = ["set -o pipefail", 'cleanup() { [ -f docker-compose.yaml ] && docker compose down -v >/dev/null 2>&1; }', "trap cleanup EXIT"]
     for before, lang, body in blocks(readme):
         created = re.search(r'Create file "([^"]+)"', before)
         if created:
             name = created.group(1)
+            if image and name == "docker-compose.yaml":
+                body = body.replace("flaviorita/data-gateway:latest", image)
             parts.append(f"cat > {shlex.quote(name)} <<'LAB_EOF'\n{body}\nLAB_EOF")
             continue
         if lang != "sh":
@@ -77,11 +79,12 @@ def script_of(lab):
 def main():
     lab = Path(sys.argv[1]).resolve()
     keep = "--keep" in sys.argv
+    image = sys.argv[sys.argv.index("--image") + 1] if "--image" in sys.argv else None
     running = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split()
     if any(n.startswith("lab-") for n in running):
         sys.exit(f"a lab is running ({', '.join(n for n in running if n.startswith('lab-'))}): stop it first")
     work = Path(tempfile.mkdtemp(prefix=f"run-{lab.name}-"))
-    script = script_of(lab)
+    script = script_of(lab, image)
     (work / "run.sh").write_text(script)
     env = dict(os.environ, DGW_CONFIG=str(work / "dgw" / "config.yaml"), DGW_SESSIONS=str(work / "dgw" / "sessions.yaml"))
     print(f"running {lab.name} in {work}", flush=True)
