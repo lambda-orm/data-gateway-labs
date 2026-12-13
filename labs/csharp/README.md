@@ -52,6 +52,18 @@ They need the Data Gateway 9.3.0 or later and LambdaOrm.DataGateway.Client 0.6.0
 
 [lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/csharp/05-transaction)
 
+## Typed query
+
+**In this laboratory we will see:**
+
+- How to build the queries of a repository with the metamodel of its entity (`QCountry`), checked by the compiler
+- How the values of a typed query go to its data as variables, never into its text
+- How to write includes with their own clauses, aggregates with having, and deletes with a typed query
+
+It needs the Data Gateway 9.6.0 or later and LambdaOrm.DataGateway.Client 0.7.0 or later (the metamodels of `dgw build -l csharp`).
+
+[lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/csharp/06-typed-query)
+
 ## Fetch and read
 
 **In this laboratory we will see:**
