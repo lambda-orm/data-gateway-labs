@@ -1,15 +1,14 @@
-import { connect } from '@lambdaorm/data-gateway-client-node'
+import { connect, count, desc } from '@lambdaorm/data-gateway-client-node'
 import { Country } from './countries/domain/model'
 import { CountryRepository } from './countries/domain/repositoryCountry'
 import { StateRepository } from './countries/domain/repositoryState'
 import fs from 'fs'
 
-// The variables of the queries and the function of λORM they use, declared for the compiler: none of them is in the
-// JavaScript, the lambdas keep their names and the gateway takes their values from the data of the query
+// The variables of the queries, declared for the compiler: none of them is in the JavaScript, the lambdas keep their
+// names and the gateway takes their values from the data of the query
 declare const letter: string
 declare const iso3: string
 declare const minimum: number
-declare function count (value: unknown): number
 
 ;(async () => {
 	const client = await connect('http://localhost:9291/lab', { apiKey: process.env.LAB_API_KEY })
@@ -26,7 +25,8 @@ declare function count (value: unknown): number
 			.filter(p => p.name.startsWith(letter))
 			.map(p => ({ country: p.name, code: p.iso3 }))
 			.sort(p => p.country)
-		// the sentence the gateway runs: the value of letter is a parameter of it, never in its text
+		// its text of λORM and the sentence the gateway runs: the value of letter is a variable of the data, never in the text
+		console.log(byLetter.normalize())
 		console.log((await byLetter.sentence()).sentence)
 		const rows: { country: string, code: string }[] = await byLetter.execute({ letter: 'A' })
 		for (const row of rows) console.log(row.code, row.country)
@@ -38,11 +38,11 @@ declare function count (value: unknown): number
 			.execute({ iso3: 'ARG', letter: 'B' })
 		console.log(`${argentina.name}: ${argentina.states.length} states that start with B`)
 
-		// the countries with more than 30 states: an aggregate, a having and a relation in the map
+		// the countries with more than 30 states: count, a function of λORM, in a having and in the map
 		const totals: { country: string, states: number }[] = await states.query()
 			.having(p => count(p.id) > minimum)
 			.map(p => ({ country: p.country.name, states: count(p.id) }))
-			.sort(p => p.country)
+			.sort(p => desc(p.states))
 			.execute({ minimum: 30 })
 		for (const total of totals) console.log(total.country, total.states)
 
