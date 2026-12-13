@@ -57,6 +57,18 @@ the client of the gateway in the place of the library `@lambdaorm/lib`.
 
 [lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/node/05-transaction)
 
+## Typed query
+
+**In this laboratory we will see:**
+
+- How to write the queries of a repository as lambdas of TypeScript, typed by the model `dgw build` writes (`QryCountry`, `QryState`): the compiler checks their properties
+- How the values of a query go to its data as variables, never into its text
+- How to write includes with their own clauses, aggregates with having, and deletes with the query of a repository
+
+It needs the Data Gateway 9.6.0 or later and @lambdaorm/data-gateway-client-node 0.8.0 or later.
+
+[lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/node/06-typed-query)
+
 ## Fetch and read
 
 **In this laboratory we will see:**

@@ -1,0 +1,17 @@
+# The configuration of the gateway of the lab: the schema lab (its lambdaORM.yaml and its .env, mounted in
+# /workspace/lab), the user lab with its API key, and two ports: the data (http) and the administration (management),
+# where dgw logs in and runs push, export, import, drop.
+orm:
+  schemas:
+    - path: lab
+      workspace: /workspace/lab
+authorization:
+  users:
+    # lab.default.owner: the whole schema lab, every stage and every action (push, drop, export, import…)
+    lab: { roles: [lab.default.owner], keys: [{ name: lab, value: $LAB_API_KEY }] }
+authentication:
+  adapter: local
+  type: apikey
+transports:
+  http: { port: 9291 }
+  management: { port: 9292 }
