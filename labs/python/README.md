@@ -60,3 +60,39 @@ Labs that show how to use the λORM Data Gateway from a Python application, with
 It needs the Data Gateway 9.6.0 or later and lambdaorm-data-gateway-client 0.1.0 or later.
 
 [lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/python/06-typed-query)
+
+## Fetch and read
+
+**In this laboratory we will see:**
+
+- How to administer the gateway from the application: the module `admin` of the client (`AdminClient`, a session with the API key, `command`)
+- How to read what a database has, as λORM reads it (`structure`): its tables, columns, types, keys and relations
+- How to compare a database with the schema (the command `fetch`, as a job)
+
+[lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/python/10-fetch)
+
+## Pull
+
+**In this laboratory we will see:**
+
+- How to run the command `pull` from the application: its preview (the diff of the lambdaORM.yaml) and its job
+- How the gateway writes the `lambdaORM.yaml`, keeping its comments, and the database and the schema are the same after it
+
+[lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/python/11-pull)
+
+## Introspect
+
+**In this laboratory we will see:**
+
+- How to run the command `introspect` from the application: the entities of some data in the schema, and their tables
+
+[lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/python/12-introspect)
+
+## Incorporate
+
+**In this laboratory we will see:**
+
+- How to run the command `incorporate` from the application: the entities of some data in the schema, their tables and the data
+- How to query the data incorporated with the client
+
+[lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/python/13-incorporate)
