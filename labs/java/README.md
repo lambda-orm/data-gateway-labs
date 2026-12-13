@@ -99,3 +99,27 @@ It needs the Data Gateway 9.6.0 or later and data-gateway-client 0.7.0 or later 
 - How to query the data incorporated with the client
 
 [lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/java/13-incorporate)
+
+## JPA
+
+**In this laboratory we will see:**
+
+- How to use the gateway from Jakarta Persistence (JPA 3.2), with the provider of the Data Gateway instead of Hibernate and JDBC
+- How `dgw build -l java --jpa` writes the entity classes with the annotations of JPA from the schema
+- How an `EntityManager` persists, finds, queries with JPQL, updates and removes: each transaction, one script of λORM on the gateway
+
+It needs the Data Gateway 9.6.0 or later and data-gateway-jpa-3.2 0.2.0 or later.
+
+[lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/java/20-jpa)
+
+## Spring Data JPA
+
+**In this laboratory we will see:**
+
+- How a Spring Boot application uses Spring Data JPA on the gateway: the starter of its provider in the place of `spring-boot-starter-data-jpa`, no Hibernate, no JDBC, no `DataSource`
+- How to write the repositories as usual: `JpaRepository`, derived queries, pages and sorts, `@Query` of JPQL with projections
+- How `@Transactional` writes a transaction on the gateway: the entities of `dgw build -l java --jpa`, a cascade, a managed change
+
+It needs the Data Gateway 9.6.0 or later and data-gateway-jpa-spring-boot-3-starter 0.2.0 or later.
+
+[lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/java/21-spring-data-jpa)
