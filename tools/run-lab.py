@@ -9,10 +9,11 @@ answers, the run gives with a flag: --yes to the commands that ask. The data of 
                              [--go github.com/lambda-orm/data-gateway/packages/client-go=/path/to/client-go]
                              [--nuget /folder/of/packages] [--maven /a/maven/repository]
                              [--cargo lambdaorm-data-gateway-client=/path/to/client-rust]
+                             [--pip lambdaorm-data-gateway-client=/path/to/client-python]
 
 --go replaces a module by a folder (go mod edit -replace), --nuget adds a folder of packages to `dotnet add package`
 and --maven is the local repository of Maven and Gradle (mavenLocal()), --cargo takes a crate from a folder
-(`cargo add --path`): the clients not published yet. dotnet, mvn and
+(`cargo add --path`) and --pip a package from a folder (`pip install /path`): the clients not published yet. dotnet, mvn and
 gradle run in Docker when they are not installed (their caches in ~/.cache/data-gateway-labs).
 
 It refuses to start while a lab is running (containers lab-*), and always removes its containers at the end.
@@ -83,7 +84,7 @@ def tools(nuget=None, maven=None):
     ]
 
 
-def script_of(lab, image=None, packages=None, go=None, nuget=None, maven=None, cargo=None):
+def script_of(lab, image=None, packages=None, go=None, nuget=None, maven=None, cargo=None, pip=None):
     readme = (lab / "README.md").read_text()
     parts = ["set -o pipefail", 'cleanup() { [ -f docker-compose.yaml ] && docker compose down -v >/dev/null 2>&1; }', "trap cleanup EXIT"]
     parts += tools(nuget, maven)
@@ -118,6 +119,9 @@ def script_of(lab, image=None, packages=None, go=None, nuget=None, maven=None, c
                 for module, folder in go.items():
                     if module in command:
                         command = f"go mod edit -replace={module}={folder} && {command.replace('@latest', '')}"
+            elif re.match(r"^(\.venv/bin/)?(python3? -m )?pip install ", command) and pip:
+                for package, folder in pip.items():
+                    command = re.sub(rf"(?<![\w-]){re.escape(package)}(?![\w-])", shlex.quote(folder), command)
             elif command.startswith("cargo add ") and cargo:
                 for crate, folder in cargo.items():
                     command = re.sub(rf"(?<![\w-]){re.escape(crate)}(?![\w-])", f"--path {shlex.quote(folder)}", command)
@@ -142,11 +146,12 @@ def main():
     nuget = sys.argv[sys.argv.index("--nuget") + 1] if "--nuget" in sys.argv else None
     maven = sys.argv[sys.argv.index("--maven") + 1] if "--maven" in sys.argv else None
     cargo = dict(a.split("=", 1) for i, a in enumerate(sys.argv) if i > 0 and sys.argv[i - 1] == "--cargo")
+    pip = dict(a.split("=", 1) for i, a in enumerate(sys.argv) if i > 0 and sys.argv[i - 1] == "--pip")
     running = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split()
     if any(n.startswith("lab-") for n in running):
         sys.exit(f"a lab is running ({', '.join(n for n in running if n.startswith('lab-'))}): stop it first")
     work = Path(tempfile.mkdtemp(prefix=f"run-{lab.name}-"))
-    script = script_of(lab, image, packages, go, nuget, maven, cargo)
+    script = script_of(lab, image, packages, go, nuget, maven, cargo, pip)
     (work / "run.sh").write_text(script)
     env = dict(os.environ, DGW_CONFIG=str(work / "dgw" / "config.yaml"), DGW_SESSIONS=str(work / "dgw" / "sessions.yaml"))
     print(f"running {lab.name} in {work}", flush=True)
