@@ -65,7 +65,7 @@ the client of the gateway in the place of the library `@lambdaorm/lib`.
 - How the values of a query go to its data as variables, never into its text
 - How to write includes with their own clauses, aggregates with having, and deletes with the query of a repository
 
-It needs the Data Gateway 9.6.0 or later and @lambdaorm/data-gateway-client-node 0.8.0 or later.
+It needs the Data Gateway 9.6.0 or later and @lambdaorm/data-gateway-client-node 0.9.0 or later.
 
 [lab](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/node/06-typed-query)
 
