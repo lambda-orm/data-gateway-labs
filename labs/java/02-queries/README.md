@@ -274,7 +274,7 @@ dgw login
 
 ### Build
 
-`dgw build -l java` generates the code of the schema for the client of Java: a class by entity (`Country.java`, `State.java`: its properties and relations, with their getters and setters, in the package `countries.domain`, the one of `paths.domain`) and a repository by entity (`new CountryRepository(client)`, a `Repository<Country>` of the client). `--out` is the folder where it writes them. The model is rewritten on each build; a repository is yours once written.
+`dgw build -l java` generates the code of the schema for the client of Java: a class by entity (`Country.java`, `State.java`: its properties and relations, with their getters and setters, in the package `countries.domain`, the one of `paths.domain`) and a repository by entity (`new CountryRepository(client)`, a `Repository<Country>` of the client). `--out` is the folder where it writes them. The model is rewritten on each build, and so are the repositories: once you change a repository, build only the model (`-m`).
 
 ```sh
 dgw build -l java --out src/main/java/countries/domain

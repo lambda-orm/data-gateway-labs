@@ -229,7 +229,7 @@ dgw login
 
 ### Build
 
-`dgw build -l python` generates the code of the schema for the client of Python: `model.py` (a dataclass by entity, `Country` and `State`, with `from_json` and `to_json` for the names of the JSON, and the metamodel of each entity, `Countries` and `States`: its properties and relations for the typed queries), a repository by entity (`CountryRepository(client)`, a `Repository` of the client that makes a `Country` of each row) and `__init__.py`. `--out` is the folder where it writes them. The model and `__init__.py` are rewritten on each build; a repository is yours once written.
+`dgw build -l python` generates the code of the schema for the client of Python: `model.py` (a dataclass by entity, `Country` and `State`, with `from_json` and `to_json` for the names of the JSON, and the metamodel of each entity, `Countries` and `States`: its properties and relations for the typed queries), a repository by entity (`CountryRepository(client)`, a `Repository` of the client that makes a `Country` of each row) and `__init__.py`. `--out` is the folder where it writes them. The model and `__init__.py` are rewritten on each build, and so are the repositories: once you change a repository, build only the model (`-m`).
 
 ```sh
 dgw build -l python --out domain

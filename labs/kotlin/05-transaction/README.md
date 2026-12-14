@@ -250,7 +250,7 @@ dgw login
 
 ### Build
 
-`dgw build -l kotlin` generates the code of the schema for the client of Java: `Model.kt` (a data class by entity, with its relations, in the package `countries.domain`, the one of `paths.domain`) and a repository by entity (`CountryRepository(client)`, a `Repository<Country>` of the client of Java). `--out` is the folder where it writes them. The model is rewritten on each build; a repository is yours once written.
+`dgw build -l kotlin` generates the code of the schema for the client of Java: `Model.kt` (a data class by entity, with its relations, in the package `countries.domain`, the one of `paths.domain`) and a repository by entity (`CountryRepository(client)`, a `Repository<Country>` of the client of Java). `--out` is the folder where it writes them. The model is rewritten on each build, and so are the repositories: once you change a repository, build only the model (`-m`).
 
 ```sh
 dgw build -l kotlin --out src/main/kotlin/countries/domain

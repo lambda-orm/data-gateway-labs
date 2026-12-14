@@ -228,7 +228,7 @@ dgw login
 
 ### Build
 
-`dgw build -l csharp` generates the code of the schema for the client of .NET: `Model.cs` (a class by entity, with its relations, in the namespace `Countries.Domain`, the one of `paths.domain`) and a repository by entity (`new CountryRepository(client)`, a `Repository<Country>` of the client). `--out` is the folder where it writes them. The model is rewritten on each build; a repository is yours once written.
+`dgw build -l csharp` generates the code of the schema for the client of .NET: `Model.cs` (a class by entity, with its relations, in the namespace `Countries.Domain`, the one of `paths.domain`) and a repository by entity (`new CountryRepository(client)`, a `Repository<Country>` of the client). `--out` is the folder where it writes them. The model is rewritten on each build, and so are the repositories: once you change a repository, build only the model (`-m`).
 
 ```sh
 dgw build -l csharp --out Countries/Domain
