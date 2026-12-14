@@ -240,7 +240,7 @@ dgw login
 
 ### Build
 
-`dgw build -l rust` generates the code of the schema for the client of Rust: `model.rs` (a struct by entity, `Country` and `State`, with serde, and the metamodel of each entity, `Countries` and `States`: its properties and relations as constants for the typed queries), a repository by entity (`CountryRepository::new(&client)`, on the `Repository<Country>` of the client) and `mod.rs`. `--out` is the folder where it writes them. The model and `mod.rs` are rewritten on each build; a repository is yours once written.
+`dgw build -l rust` generates the code of the schema for the client of Rust: `model.rs` (a struct by entity, `Country` and `State`, with serde, and the metamodel of each entity, `Countries` and `States`: its properties and relations as constants for the typed queries), a repository by entity (`CountryRepository::new(&client)`, on the `Repository<Country>` of the client) and `mod.rs`. `--out` is the folder where it writes them. The model and `mod.rs` are rewritten on each build, and so are the repositories: once you change a repository, build only the model (`-m`).
 
 ```sh
 dgw build -l rust --out src/domain

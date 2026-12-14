@@ -230,7 +230,7 @@ dgw login
 
 ### Build
 
-`dgw build -l go` generates the code of the schema for the client of Go: `model.go` (a struct by entity, with its relations, in the package `domain`) and a repository by entity (`NewCountryRepository(client)`, on the `Repository[Country]` of the client). `--out` is the folder where it writes them. The model is rewritten on each build; a repository is yours once written.
+`dgw build -l go` generates the code of the schema for the client of Go: `model.go` (a struct by entity, with its relations, in the package `domain`) and a repository by entity (`NewCountryRepository(client)`, on the `Repository[Country]` of the client). `--out` is the folder where it writes them. The model is rewritten on each build, and so are the repositories: once you change a repository, build only the model (`-m`).
 
 ```sh
 dgw build -l go --out countries/domain
