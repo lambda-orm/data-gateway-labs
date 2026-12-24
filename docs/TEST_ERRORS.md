@@ -38,7 +38,7 @@ OpenSearch, Solr, DynamoDB, Couchbase y Cosmos DB.
 | [E6](#e6) | alta | la fecha `9999-12-31` da error o se pierde | todos los SQL menos H2 y libSQL | `type.date.max` |
 | [E7](#e7) | alta | los emojis se pierden | SQL Server | `type.text.emoji` |
 | [E8](#e8) | alta | las claves foráneas se declaran pero no se controlan | libSQL | `error.foreignKey.parent`, `.children` |
-| [E9](#e9) | media | contar sobre un conjunto vacío no devuelve `0` | en memoria, menos Elasticsearch y OpenSearch | `aggregate.empty` |
+| [E9](#e9) | media | contar sobre un conjunto vacío no devuelve `0` | MongoDB, FerretDB, en memoria | `aggregate.empty`, y `filter.date.equal` con scale factor 0.001 |
 | [E10](#e10) | media | un `bulkInsert` grande pasa el máximo de parámetros | MySQL, MariaDB, H2, CrateDB, libSQL | `bulk.insert.10000` |
 | [E11](#e11) | media | `bulkInsert` con una propiedad de nombre reservado | Oracle | `type.reservedNames.bulk` |
 | [E12](#e12) | media | `distinct` de un objeto da error | en memoria | `read.distinct` |
@@ -51,6 +51,44 @@ OpenSearch, Solr, DynamoDB, Couchbase y Cosmos DB.
 | [E19](#e19) | baja | borrar un padre con hijos da `internal` y no `foreign_key` | SQL Server | `error.foreignKey.children` |
 | [E20](#e20) | baja | lo que no está soportado da `internal` (500) y no `invalid` | MongoDB | `write.upsert.*` |
 | [E21](#e21) | baja | detalles de `dgw` y de la documentación | — | — |
+
+## La última pasada
+
+El 2026-12-24, con la gateway 9.38.5, los 76 casos en los 22 motores:
+
+| Motor | Scale factor | ok | wrong | error | unsupported |
+|---|--:|--:|--:|--:|--:|
+| h2 | 0.01 | 75 | 0 | 1 | 0 |
+| postgres | 0.01 | 75 | 0 | 1 | 0 |
+| timescaledb | 0.01 | 75 | 0 | 1 | 0 |
+| greenplum | 0.01 | 73 | 0 | 1 | 2 |
+| mariadb | 0.01 | 74 | 1 | 1 | 0 |
+| mysql | 0.01 | 74 | 1 | 1 | 0 |
+| oracle | 0.01 | 73 | 1 | 1 | 1 |
+| sqlserver | 0.01 | 73 | 2 | 1 | 0 |
+| cratedb | 0.01 | 69 | 1 | 2 | 4 |
+| libsql | 0.01 | 72 | 2 | 2 | 0 |
+| mongodb | 0.01 | 63 | 7 | 0 | 6 |
+| ferretdb | 0.01 | 61 | 6 | 1 | 8 |
+| couchbase | 0.01 | 57 | 6 | 3 | 10 |
+| dynamodb | 0.01 | 57 | 6 | 3 | 10 |
+| etcd | 0.01 | 57 | 6 | 3 | 10 |
+| redis | 0.01 | 57 | 6 | 3 | 10 |
+| valkey | 0.01 | 57 | 6 | 3 | 10 |
+| cosmosdb | 0.001 | 56 | 7 | 3 | 10 |
+| couchdb | 0.001 | 56 | 7 | 3 | 10 |
+| solr | 0.001 | 55 | 8 | 3 | 10 |
+| elasticsearch | 0.001 | 52 | 10 | 4 | 10 |
+| opensearch | 0.001 | 52 | 10 | 4 | 10 |
+
+- **Clientes:** los ocho dan el mismo resultado, 75 `ok` y un `error`, que es E6. No apareció ningún error propio de un
+  cliente.
+- **Rendimiento:** los ocho lenguajes pasan, con un millón de filas.
+- **Concurrencia:** pasan los cuatro tests. Una réplica con 1 CPU responde unas 4 300 llamadas por segundo; cuatro, unas
+  10 100.
+
+Para rehacerla: `test/all --image <imagen>`. Tarda alrededor de una hora y deja la matriz caso × motor en
+`test/results/`.
 
 ## Los errores
 
@@ -132,6 +170,10 @@ foreign_keys = ON`.
 
 **`count` sobre un conjunto vacío no devuelve ninguna fila.** `Orders.filter(p => p.orderKey == 0).map(p => ({ count:
 count(1) }))` responde `[]`; en SQL, `[{"count": 0}]`. Sin agrupar por nada, un agregado siempre tiene una fila.
+
+- En Elasticsearch y OpenSearch falla con ese filtro por clave, pero no con uno por fecha (`filter.date.equal`): son dos
+  caminos distintos.
+- En MongoDB, un `$group` con `_id: null` sobre cero documentos no devuelve nada: hay que completar la fila.
 
 ### E10
 
@@ -240,5 +282,7 @@ busca `foreign key`. El `insert` sin padre sí da `foreign_key`.
 - **`server.maxConcurrent` se lee, pero no se aplica**: con demasiada carga, las llamadas se acumulan.
 - **`exists` o `some` sobre las líneas de un pedido** da error, así que Q4, Q21 y Q22 de TPC-H quedaron fuera. Q12 y Q14
   usan una condición dentro de un agregado, y el `? :` no es parte de la sintaxis, a propósito.
+- **JPA tarda entre 2 y 4 veces lo que el cliente de Java** en leer entidades: 100 000 `LineItems` en 2,7 s contra 0,7
+  s. Al proyectar 3 columnas casi no hay diferencia (0,20 s contra 0,17 s).
 - **`endsWith` no está en PostgreSQL**, y los casos no lo usan.
 - **Los `$lookup` de FerretDB son muy lentos**: es del motor.

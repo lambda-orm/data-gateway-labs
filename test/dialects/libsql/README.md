@@ -10,7 +10,7 @@ transactions, errors and types. The expected results of the reads come from Duck
 ## Requirements
 
 Docker with Compose, `bash` and `flock` (Linux). Nothing else is installed: `dgw`, DuckDB and Python run in containers.
-The first run downloads the images; the next ones take about 30 seconds.
+The first run downloads the images; the next ones take about 20 seconds.
 
 ## Run it
 

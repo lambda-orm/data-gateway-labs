@@ -10,7 +10,7 @@ reads come from DuckDB, on the same data.
 ## Requirements
 
 Docker with Compose, `bash` and `flock` (Linux). Nothing else is installed: `dgw`, DuckDB and Python run in containers.
-The first run downloads the images; the next ones take about 4 minutes.
+The first run downloads the images; the next ones take about 3 minutes.
 
 ## Run it
 
