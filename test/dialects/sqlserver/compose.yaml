@@ -1,0 +1,21 @@
+# SQL Server and the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-dialects-sqlserver
+services:
+  database:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: Lab_lab_2024
+      MSSQL_PID: Developer
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-C", "-S", "127.0.0.1", "-U", "sa", "-P", "Lab_lab_2024", "-b", "-Q", "if db_id('tpch') is null create database tpch"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run: { extends: { file: ../../common/compose.yaml, service: run } }
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

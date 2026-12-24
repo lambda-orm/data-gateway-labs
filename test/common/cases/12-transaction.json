@@ -4,29 +4,29 @@
     "category": "transaction",
     "operation": "executeScript",
     "query": "orm.execute(\"Regions.insert()\", region); orm.execute(\"Regions.updateAll(p => ({ name: name })).filter(p => p.regionKey == key)\", { name: \"changed\", key: region.regionKey }); orm.execute(\"Regions.filter(p => p.regionKey == key).map(p => [p.regionKey, p.name])\", { key: region.regionKey })",
-    "data": {"region": {"regionKey": 900000001, "name": "inserted"}},
-    "expect": {"result": [{"regionKey": 900000001, "name": "changed"}]},
-    "verify": [{"operation": "execute", "query": "Regions.filter(p => p.regionKey >= 900000000).map(p => [p.regionKey, p.name]).sort(p => p.regionKey)", "expect": {"result": [{"regionKey": 900000001, "name": "changed"}]}}],
-    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 900000000)"}]
+    "data": {"region": {"regionKey": 901600001, "name": "inserted"}},
+    "expect": {"result": [{"regionKey": 901600001, "name": "changed"}]},
+    "verify": [{"operation": "execute", "query": "Regions.filter(p => p.regionKey >= 901600000 && p.regionKey < 901700000).map(p => [p.regionKey, p.name]).sort(p => p.regionKey)", "expect": {"result": [{"regionKey": 901600001, "name": "changed"}]}}],
+    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 901600000 && p.regionKey < 901700000)"}]
   },
   {
     "id": "transaction.rollback",
     "category": "transaction",
     "operation": "executeScript",
     "query": "orm.execute(\"Regions.insert()\", region); throw { status: 422, message: \"fails after the insert\" }",
-    "data": {"region": {"regionKey": 900000001, "name": "inserted"}},
+    "data": {"region": {"regionKey": 901700001, "name": "inserted"}},
     "expect": {"error": "invalid"},
-    "verify": [{"operation": "execute", "query": "Regions.filter(p => p.regionKey >= 900000000).map(p => [p.regionKey, p.name]).sort(p => p.regionKey)", "expect": {"result": []}}],
-    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Regions.filter(p => p.regionKey >= 901700000 && p.regionKey < 901800000).map(p => [p.regionKey, p.name]).sort(p => p.regionKey)", "expect": {"result": []}}],
+    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 901700000 && p.regionKey < 901800000)"}]
   },
   {
     "id": "transaction.rollback.database",
     "category": "transaction",
     "operation": "executeScript",
     "query": "orm.execute(\"Regions.insert()\", region); orm.execute(\"Regions.insert()\", region)",
-    "data": {"region": {"regionKey": 900000001, "name": "inserted"}},
+    "data": {"region": {"regionKey": 901800001, "name": "inserted"}},
     "expect": {"error": "unique"},
-    "verify": [{"operation": "execute", "query": "Regions.filter(p => p.regionKey >= 900000000).map(p => [p.regionKey, p.name]).sort(p => p.regionKey)", "expect": {"result": []}}],
-    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Regions.filter(p => p.regionKey >= 901800000 && p.regionKey < 901900000).map(p => [p.regionKey, p.name]).sort(p => p.regionKey)", "expect": {"result": []}}],
+    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 901800000 && p.regionKey < 901900000)"}]
   }
 ]

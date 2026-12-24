@@ -84,7 +84,10 @@ def difference(expected, received, ordered, path='result'):
 
 
 def short(value, length=300):
-    text = json.dumps(value, ensure_ascii=False, default=to_json)
+    return cut(json.dumps(value, ensure_ascii=False, default=to_json), length)
+
+
+def cut(text, length=4000):
     return text if len(text) <= length else f'{text[:length]}… ({len(text)} characters)'
 
 
@@ -170,7 +173,7 @@ def judge(case, lines, unsupported, references):
         times = [line['ms'] for line in runs]
         result |= {'rows': runs[0]['rows'], 'median': round(statistics.median(times), 1),
                    'p95': round(percentile(times, 0.95), 1)}
-    complete = len(lines) == sum(len(s) for s in steps.values())
+    complete = sum(line['step'] != 'cleanup' for line in lines) == sum(len(s) for n, s in steps.items() if n != 'cleanup')
     if 'error' in states:
         result['state'] = 'error'
     elif 'wrong' in states:
@@ -233,7 +236,8 @@ def markdown(report):
         lines += ['## Failures', '', 'Their queries, data and SQL are in `errors.log`.', '',
                   table(['Case', 'State', 'Problem'], [(c['id'], c['state'], c['problems'][0]['why'][:300]) for c in failed]), '']
     if report['cases']:
-        lines += ['## Cases', '', 'Milliseconds; the time of dgw includes the start of its process.', '',
+        lines += ['## Cases', '', 'Milliseconds.' if report['environment'].get('Client') else
+                  'Milliseconds; the time of dgw includes the start of its process.', '',
                   table(['Case', 'Category', 'State', 'Rows', 'Median', 'p95'],
                         [(c['id'], c['category'], c['state'], c['rows'], c['median'], c['p95']) for c in report['cases']],
                         ['Rows', 'Median', 'p95']), '']
@@ -264,12 +268,12 @@ def errors(report):
                 repeat += f' -d {quote(data)}'
             blocks.append('\n'.join([
                 f"== {case['id']}{where}: {problem['state']}",
-                f"problem:  {problem['why']}",
+                f"problem:  {cut(problem['why'])}",
                 f"query:    {problem['query']}",
                 f"data:     {short(problem['data'], 4000)}",
                 f"expected: {short(problem['expected'], 4000)}",
                 f"received: {short(problem['received'], 4000)}",
-                f"plan:     {(plan or error or 'a script has no plan').strip()}",
+                f"plan:     {cut((plan or error or 'a script has no plan').strip())}",
                 f"repeat:   ./start --keep --only {case['id']}",
                 f'          {repeat}' + (' -d …    # the data is in raw/cases.json' if data and len(data) > 4000 else ''),
                 '']))
@@ -305,7 +309,7 @@ def main():
         'test': f"{settings['family']}/{settings['name']}", 'status': status, 'count': count,
         'environment': {
             'Date': run['started'], 'Gateway': f"{versions.get('gateway', 'unknown')} ({run['gatewayImage']})",
-            'dgw': versions.get('dgw', 'unknown'), 'Database': f"{settings['dialect']} ({run['databaseImage']})",
+            **({'Client': run['client']} if run['client'] else {}), 'dgw': versions.get('dgw', 'unknown'), 'Database': f"{settings['dialect']} ({run['databaseImage']})",
             'Scale factor': run['sf'], 'Machine': run['machine'], 'Docker': run['docker'],
         },
         'startMs': run['startMs'], 'preparation': prepare, 'cases': judged,

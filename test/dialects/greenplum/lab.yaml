@@ -1,0 +1,12 @@
+name: greenplum
+family: dialects
+dialect: Greenplum
+connection: { host: database, port: 5432, user: gpadmin, password: lab, database: demo }
+maxSf: 0.1
+batch: 10000        # rows of each batch of the load
+dbTypes:
+  decimal: numeric(15,2)
+unsupported:        # id or category of a case: why
+  error.foreignKey.parent: Greenplum does not check the foreign keys
+  error.foreignKey.children: Greenplum does not check the foreign keys
+

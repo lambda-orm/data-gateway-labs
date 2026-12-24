@@ -1,0 +1,11 @@
+name: cratedb
+family: dialects
+dialect: CrateDB
+connection: { host: database, port: 5432, user: crate, database: doc }
+maxSf: 0.1
+batch: 2000         # rows of each batch of the load: with more than 32 767 parameters the insert fails
+settleMs: 1100      # what it writes is read after a refresh, each second
+unsupported:        # id or category of a case: why
+  transaction: CrateDB has no transactions
+  error.foreignKey.parent: CrateDB has no foreign keys
+  error.foreignKey.children: CrateDB has no foreign keys

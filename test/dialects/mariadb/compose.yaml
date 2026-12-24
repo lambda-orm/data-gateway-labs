@@ -1,0 +1,23 @@
+# MariaDB and the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-dialects-mariadb
+services:
+  database:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: lab
+      MARIADB_USER: lab
+      MARIADB_PASSWORD: lab
+      MARIADB_DATABASE: tpch
+    tmpfs: ["/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "mariadb", "-h", "127.0.0.1", "-ulab", "-plab", "tpch", "-e", "select 1"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run: { extends: { file: ../../common/compose.yaml, service: run } }
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

@@ -1,7 +1,7 @@
 # The image of the tools of the tests: dgw, DuckDB (with its TPC-H generator) and Python. The programs are not in it:
 # compose mounts them from this folder, so changing one does not build the image again.
 FROM golang:1.25-alpine AS dgw
-ARG DGW_VERSION=v0.4.0
+ARG DGW_VERSION=v0.7.0
 RUN CGO_ENABLED=0 go install github.com/lambda-orm/data-gateway/packages/cli/cmd/dgw@${DGW_VERSION}
 
 FROM python:3.12-slim

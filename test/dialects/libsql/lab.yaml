@@ -1,0 +1,7 @@
+name: libsql
+family: dialects
+dialect: LibSQL
+connection: { url: "http://database:8080" }
+maxSf: 0.1
+batch: 2000        # rows of each batch of the load
+unsupported: {}     # id or category of a case: why

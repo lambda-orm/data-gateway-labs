@@ -1,0 +1,15 @@
+name: ferretdb
+family: dialects
+dialect: FerretDB
+connection: { url: "mongodb://lab:lab@database:27017/", database: tpch, transactions: false }
+maxSf: 0.01
+batch: 1000        # rows of each batch of the load
+unsupported:        # id or category of a case: why
+  subquery.average: λORM does not support subqueries on FerretDB
+  write.upsert.insert: λORM does not support upsert on FerretDB yet
+  write.upsert.update: λORM does not support upsert on FerretDB yet
+  bulk.merge: λORM does not support upsert on FerretDB yet
+  transaction: the gateway does not use the transactions of FerretDB (transactions false)
+  error.foreignKey.parent: FerretDB does not check the foreign keys
+  error.foreignKey.children: FerretDB does not check the foreign keys
+

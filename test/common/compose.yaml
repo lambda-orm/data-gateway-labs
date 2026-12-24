@@ -1,6 +1,20 @@
 # The services every test shares; the compose.yaml of each test takes them with `extends` and adds its database.
 # The variables come from common/start; their defaults are for a `docker compose up` by hand.
 services:
+  # the database of the tests of clients, performance and concurrency
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+      POSTGRES_DB: tpch
+    healthcheck:
+      # by TCP: while the image creates the database, the server listens only on its socket
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "lab", "-d", "tpch"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
   # writes the workspace of the gateway (lambdaORM.yaml, .env and its configuration) from the common model and lab.yaml
   config:
     build: ./tools

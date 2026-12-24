@@ -4,79 +4,79 @@
     "category": "write",
     "operation": "execute",
     "query": "Parts.insert()",
-    "data": {"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000)", "expect": {"result": [{"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "data": {"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"},
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000 && p.partKey < 900100000)", "expect": {"result": [{"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000 && p.partKey < 900100000)"}]
   },
   {
     "id": "write.insert.include",
     "category": "write",
     "operation": "execute",
     "query": "Orders.insert().include(p => p.lineItems)",
-    "data": {"orderKey": 900000001, "custKey": 1, "orderStatus": "O", "totalPrice": 201.25, "orderDate": "1998-01-01", "orderPriority": "1-URGENT", "clerk": "test", "shipPriority": 0, "comment": "test", "lineItems": [{"partKey": 1, "suppKey": 2, "lineNumber": 1, "quantity": 1, "extendedPrice": 100.5, "discount": 0.05, "tax": 0.02, "returnFlag": "N", "lineStatus": "O", "shipDate": "1998-01-02", "commitDate": "1998-01-03", "receiptDate": "1998-01-04", "shipInstruct": "NONE", "shipMode": "AIR", "comment": "test"}, {"partKey": 1, "suppKey": 2, "lineNumber": 2, "quantity": 2, "extendedPrice": 100.5, "discount": 0.05, "tax": 0.02, "returnFlag": "N", "lineStatus": "O", "shipDate": "1998-01-02", "commitDate": "1998-01-03", "receiptDate": "1998-01-04", "shipInstruct": "NONE", "shipMode": "AIR", "comment": "test"}]},
-    "verify": [{"operation": "execute", "query": "Orders.filter(p => p.orderKey >= 900000000).include(p => p.lineItems.map(l => [l.lineNumber, l.quantity, l.shipDate])).map(p => [p.orderKey, p.totalPrice]).sort(p => p.orderKey)", "expect": {"result": [{"orderKey": 900000001, "totalPrice": 201.25, "lineItems": [{"lineNumber": 1, "quantity": 1, "shipDate": "1998-01-02"}, {"lineNumber": 2, "quantity": 2, "shipDate": "1998-01-02"}]}]}}],
-    "cleanup": [{"operation": "execute", "query": "LineItems.delete().filter(p => p.orderKey >= 900000000)"}, {"operation": "execute", "query": "Orders.delete().filter(p => p.orderKey >= 900000000)"}]
+    "data": {"orderKey": 900100001, "custKey": 1, "orderStatus": "O", "totalPrice": 201.25, "orderDate": "1998-01-01", "orderPriority": "1-URGENT", "clerk": "test", "shipPriority": 0, "remark": "test", "lineItems": [{"partKey": 1, "suppKey": 2, "lineNumber": 1, "quantity": 1, "extendedPrice": 100.5, "discount": 0.05, "tax": 0.02, "returnFlag": "N", "lineStatus": "O", "shipDate": "1998-01-02", "commitDate": "1998-01-03", "receiptDate": "1998-01-04", "shipInstruct": "NONE", "shipMode": "AIR", "remark": "test"}, {"partKey": 1, "suppKey": 2, "lineNumber": 2, "quantity": 2, "extendedPrice": 100.5, "discount": 0.05, "tax": 0.02, "returnFlag": "N", "lineStatus": "O", "shipDate": "1998-01-02", "commitDate": "1998-01-03", "receiptDate": "1998-01-04", "shipInstruct": "NONE", "shipMode": "AIR", "remark": "test"}]},
+    "verify": [{"operation": "execute", "query": "Orders.filter(p => p.orderKey >= 900100000 && p.orderKey < 900200000).include(p => p.lineItems.map(l => [l.lineNumber, l.quantity, l.shipDate])).map(p => [p.orderKey, p.totalPrice]).sort(p => p.orderKey)", "expect": {"result": [{"orderKey": 900100001, "totalPrice": 201.25, "lineItems": [{"lineNumber": 1, "quantity": 1, "shipDate": "1998-01-02"}, {"lineNumber": 2, "quantity": 2, "shipDate": "1998-01-02"}]}]}}],
+    "cleanup": [{"operation": "execute", "query": "LineItems.delete().filter(p => p.orderKey >= 900100000 && p.orderKey < 900200000)"}, {"operation": "execute", "query": "Orders.delete().filter(p => p.orderKey >= 900100000 && p.orderKey < 900200000)"}]
   },
   {
     "id": "write.update.key",
     "category": "write",
-    "setup": [{"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}, {"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900000002, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}],
+    "setup": [{"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900200001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}, {"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900200002, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}],
     "operation": "execute",
     "query": "Parts.update()",
-    "data": {"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 7, "container": "box", "retailPrice": 20.25, "comment": "test"},
+    "data": {"partKey": 900200001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 7, "container": "box", "retailPrice": 20.25, "remark": "test"},
     "expect": {"result": 1},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => [p.partKey, p.size, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900000001, "size": 7, "retailPrice": 20.25}, {"partKey": 900000002, "size": 1, "retailPrice": 10.55}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900200000 && p.partKey < 900300000).map(p => [p.partKey, p.partSize, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900200001, "partSize": 7, "retailPrice": 20.25}, {"partKey": 900200002, "partSize": 1, "retailPrice": 10.55}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900200000 && p.partKey < 900300000)"}]
   },
   {
     "id": "write.update.map",
     "category": "write",
-    "setup": [{"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}, {"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900000002, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}],
+    "setup": [{"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900300001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}, {"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900300002, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}],
     "operation": "execute",
-    "query": "Parts.update(p => ({ size: size })).filter(p => p.partKey == partKey)",
-    "data": {"partKey": 900000001, "size": 7},
+    "query": "Parts.update(p => ({ partSize: newSize })).filter(p => p.partKey == partKey)",
+    "data": {"partKey": 900300001, "newSize": 7},
     "expect": {"result": 1},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => [p.partKey, p.size, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900000001, "size": 7, "retailPrice": 10.55}, {"partKey": 900000002, "size": 1, "retailPrice": 10.55}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900300000 && p.partKey < 900400000).map(p => [p.partKey, p.partSize, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900300001, "partSize": 7, "retailPrice": 10.55}, {"partKey": 900300002, "partSize": 1, "retailPrice": 10.55}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900300000 && p.partKey < 900400000)"}]
   },
   {
     "id": "write.updateAll",
     "category": "write",
-    "setup": [{"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}, {"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900000002, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}],
+    "setup": [{"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900400001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}, {"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900400002, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}],
     "operation": "execute",
-    "query": "Parts.updateAll(p => ({ size: p.size + 1 })).filter(p => p.partKey >= 900000000)",
+    "query": "Parts.updateAll(p => ({ partSize: p.partSize + 1 })).filter(p => p.partKey >= 900400000 && p.partKey < 900500000)",
     "expect": {"result": 2},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => [p.partKey, p.size, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900000001, "size": 2, "retailPrice": 10.55}, {"partKey": 900000002, "size": 2, "retailPrice": 10.55}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900400000 && p.partKey < 900500000).map(p => [p.partKey, p.partSize, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900400001, "partSize": 2, "retailPrice": 10.55}, {"partKey": 900400002, "partSize": 2, "retailPrice": 10.55}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900400000 && p.partKey < 900500000)"}]
   },
   {
     "id": "write.delete",
     "category": "write",
-    "setup": [{"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}, {"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900000002, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}],
+    "setup": [{"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900500001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}, {"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900500002, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}],
     "operation": "execute",
     "query": "Parts.delete().filter(p => p.partKey == key)",
-    "data": {"key": 900000001},
+    "data": {"key": 900500001},
     "expect": {"result": 1},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => [p.partKey, p.size, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900000002, "size": 1, "retailPrice": 10.55}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900500000 && p.partKey < 900600000).map(p => [p.partKey, p.partSize, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900500002, "partSize": 1, "retailPrice": 10.55}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900500000 && p.partKey < 900600000)"}]
   },
   {
     "id": "write.upsert.insert",
     "category": "write",
     "operation": "execute",
     "query": "Parts.upsert()",
-    "data": {"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => [p.partKey, p.size, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900000001, "size": 1, "retailPrice": 10.55}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "data": {"partKey": 900600001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"},
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900600000 && p.partKey < 900700000).map(p => [p.partKey, p.partSize, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900600001, "partSize": 1, "retailPrice": 10.55}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900600000 && p.partKey < 900700000)"}]
   },
   {
     "id": "write.upsert.update",
     "category": "write",
-    "setup": [{"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}],
+    "setup": [{"operation": "execute", "query": "Parts.insert()", "data": {"partKey": 900700001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}],
     "operation": "execute",
     "query": "Parts.upsert()",
-    "data": {"partKey": 900000001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 9, "container": "box", "retailPrice": 10.55, "comment": "test"},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => [p.partKey, p.size, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900000001, "size": 9, "retailPrice": 10.55}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "data": {"partKey": 900700001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 9, "container": "box", "retailPrice": 10.55, "remark": "test"},
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900700000 && p.partKey < 900800000).map(p => [p.partKey, p.partSize, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 900700001, "partSize": 9, "retailPrice": 10.55}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900700000 && p.partKey < 900800000)"}]
   }
 ]

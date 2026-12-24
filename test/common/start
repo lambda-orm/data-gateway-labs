@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs a test. The start of each test calls it with its folder: common/start <folder> [options]
 set -uo pipefail
+{ # bash reads the whole block before it runs it: editing this file does not break a test that is running
 cd "$(dirname "$0")" && COMMON=$PWD && cd - > /dev/null
 cd "$1" && TEST_DIR=$PWD && shift || exit 2
 NAME=$(basename "$(dirname "$TEST_DIR")")/$(basename "$TEST_DIR")
@@ -118,11 +119,17 @@ image_of() {
   echo "${image:-unknown}"
 }
 
+# the client of the step run, when its image says it; else it is dgw
+client() {
+  docker compose --profile steps config --format json 2> /dev/null | sed -n 's/.*"image": "\(.*test-client.*\|.*test-performance.*\)".*/\1/p' | head -1 \
+    | xargs -r docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' 2> /dev/null | sed -n 's/^CLIENT=//p'
+}
+
 write_run() {
   cat > "$RESULTS_DIR/raw/run.json" <<JSON
 {
   "status": "$status", "started": "$started", "startMs": $start_ms, "sf": "$sf",
-  "gatewayImage": "$image", "databaseImage": "$(image_of database)",
+  "client": "$(client)", "gatewayImage": "$image", "databaseImage": "$(image_of database)",
   "machine": "$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1), $(nproc) threads, $(awk '/MemTotal/ {printf "%.0f GB", $2 / 1048576}' /proc/meminfo)",
   "docker": "$(docker version --format '{{.Server.Version}}')"
 }
@@ -136,7 +143,7 @@ docker compose --profile steps down -v --remove-orphans > /dev/null 2>&1
 
 up() {
   log 'step up: the containers (the first time, it downloads their images)'
-  run docker compose build --quiet config || return 1
+  run docker compose --profile steps build --quiet || return 1
   local begin; begin=$(now)
   run docker compose up -d --quiet-pull --wait database gateway || return 1
   start_ms=$(($(now) - begin))
@@ -164,3 +171,4 @@ else
   docker compose --profile steps down -v --remove-orphans > /dev/null 2>&1
 fi
 exit $code
+}

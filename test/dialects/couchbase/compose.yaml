@@ -1,0 +1,26 @@
+# Couchbase and the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-dialects-couchbase
+services:
+  database:
+    image: couchbase/server:community-7.6.2
+    # the healthcheck creates the cluster, the bucket and its primary index: what exists already, fails and it goes on
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          a=http://127.0.0.1:8091; u=Administrator:password;
+          curl -s $$a/clusterInit -d hostname=127.0.0.1 -d services=kv,n1ql,index -d memoryQuota=1024
+          -d indexMemoryQuota=512 -d username=Administrator -d password=password -d port=SAME -d indexerStorageMode=forestdb;
+          curl -s -u $$u $$a/pools/default/buckets -d name=tpch -d ramQuota=1024 -d bucketType=couchbase;
+          curl -s -u $$u http://127.0.0.1:8093/query/service -d 'statement=CREATE PRIMARY INDEX IF NOT EXISTS ON `tpch`'
+          | grep -q '"status": "success"'
+      interval: 3s
+      timeout: 20s
+      retries: 60
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run: { extends: { file: ../../common/compose.yaml, service: run } }
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

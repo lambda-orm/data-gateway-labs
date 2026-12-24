@@ -1,0 +1,21 @@
+# Oracle and the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-dialects-oracle
+services:
+  database:
+    image: gvenzl/oracle-free:23-slim-faststart
+    environment:
+      ORACLE_PASSWORD: lab
+      APP_USER: lab
+      APP_USER_PASSWORD: lab
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run: { extends: { file: ../../common/compose.yaml, service: run } }
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

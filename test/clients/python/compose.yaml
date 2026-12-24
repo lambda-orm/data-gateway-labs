@@ -1,0 +1,16 @@
+# The client of Python on PostgreSQL, with the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-clients-python
+services:
+  database:
+    extends: { file: ../../common/compose.yaml, service: postgres }
+    tmpfs: ["/var/lib/postgresql/data"]
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run:
+    extends: { file: ../../common/compose.yaml, service: step }
+    build: ./app
+    image: data-gateway-labs/test-client-python
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

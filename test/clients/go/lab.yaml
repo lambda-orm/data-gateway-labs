@@ -1,0 +1,10 @@
+name: go
+family: clients
+dialect: PostgreSQL
+connection: { host: database, port: 5432, user: lab, password: lab, database: tpch }
+maxSf: 1
+batch: 10000        # rows of each batch of the load
+# the types of the engine: by the type of the property, or for one property (Entity.property)
+dbTypes:
+  decimal: numeric(15,2)
+unsupported: {}     # id or category of a case: why

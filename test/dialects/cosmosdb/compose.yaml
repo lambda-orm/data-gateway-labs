@@ -1,0 +1,29 @@
+# Cosmos DB and the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-dialects-cosmosdb
+services:
+  database:
+    # the emulator of Linux of Azure Cosmos DB, with its well known key
+    image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview
+    command: ["--protocol", "http"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://127.0.0.1:8081/"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+  # creates the database and its container
+  setup:
+    image: data-gateway-labs/test-tools
+    command: ["python", "/setup.py"]
+    volumes: ["./setup.py:/setup.py:ro"]
+    depends_on:
+      database: { condition: service_healthy }
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway:
+    extends: { file: ../../common/compose.yaml, service: gateway }
+    depends_on:
+      setup: { condition: service_completed_successfully }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run: { extends: { file: ../../common/compose.yaml, service: run } }
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

@@ -3,8 +3,8 @@
     "id": "filter.comparison",
     "category": "filter",
     "operation": "execute",
-    "query": "Orders.filter(p => p.totalPrice > min && p.totalPrice <= max && p.orderStatus != status).map(p => ({ n: count(1) }))",
-    "data": {"min": 100000, "max": 200000, "status": "F"},
+    "query": "Orders.filter(p => p.totalPrice > low && p.totalPrice <= high && p.orderStatus != status).map(p => ({ n: count(1) }))",
+    "data": {"low": 100000, "high": 200000, "status": "F"},
     "reference": "select count(*) as n from Orders where totalPrice > 100000 and totalPrice <= 200000 and orderStatus <> 'F'",
     "repeat": 5
   },
@@ -62,6 +62,15 @@
   },
   {
     "id": "filter.date.range",
+    "category": "filter",
+    "operation": "execute",
+    "query": "Orders.filter(p => p.orderDate >= since && p.orderDate < until).map(p => ({ n: count(1) }))",
+    "data": {"since": "1994-01-01", "until": "1995-01-01"},
+    "reference": "select count(*) as n from Orders where orderDate >= date '1994-01-01' and orderDate < date '1995-01-01'",
+    "repeat": 5
+  },
+  {
+    "id": "filter.variable.reserved",
     "category": "filter",
     "operation": "execute",
     "query": "Orders.filter(p => p.orderDate >= from && p.orderDate < to).map(p => ({ n: count(1) }))",

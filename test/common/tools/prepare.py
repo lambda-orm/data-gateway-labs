@@ -8,7 +8,7 @@ import subprocess
 
 import duckdb
 
-from lib import DATABASE, SF, connect, dgw, entities, fail, lab, log, to_json, write_json
+from lib import DATABASE, SF, connect, dgw, entities, fail, lab, log, settle, to_json, write_json
 
 lab = lab()
 state = {'tables': []}
@@ -19,6 +19,8 @@ def save():
 
 
 def abort(message):
+    if len(message) > 3000:     # an error of the gateway brings all the data of its batch
+        message = f'{message[:3000]}… ({len(message)} characters)'
     state['error'] = message
     save()
     fail(message)
@@ -92,6 +94,7 @@ def load(db, entity, table, columns):
             abort(f'load of {entity}, rows {rows + 1} to {rows + len(chunk)}: {error}')
         rows += len(chunk)
         elapsed += ms
+    settle(lab)
     out, error, _ = dgw('execute', f'{entity}.map(p => ({{ n: count(1) }}))', '--compact')
     if error:
         abort(f'count of {entity}: {error}')
@@ -112,12 +115,13 @@ out, error, _ = dgw('version', '--compact')
 if error:
     abort(f'the gateway does not answer: {error}')
 state['versions'] = {'gateway': json.loads(out).get('gateway'), 'dgw': dgw_version()}
-log('push')
-out, error, ms = dgw('push', '--yes')
-if error:
-    abort(f'push: {error}')
-state['pushMs'] = round(ms)
-save()
+if lab.get('push', True):
+    log('push')
+    out, error, ms = dgw('push', '--yes')
+    if error:
+        abort(f'push: {error}')
+    state['pushMs'] = round(ms)
+    save()
 with connect() as db:
     for entity in entities():
         load(db, *entity)

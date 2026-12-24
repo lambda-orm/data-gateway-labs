@@ -1,0 +1,20 @@
+name: redis
+family: dialects
+dialect: Redis
+connection: { url: "redis://database:6379/0" }
+maxSf: 0.01
+batch: 1000        # rows of each batch of the load
+push: false         # it has no DDL: the first write creates what it needs
+cleanup: false      # it only deletes by the key: what the cases wrote stays until the end
+unsupported:        # id or category of a case: why
+  join.one: λORM does not read a field of a relation on Redis in the same query (use include)
+  join.several: λORM does not read a field of a relation on Redis in the same query (use include)
+  aggregate.group.relation: λORM does not read a field of a relation on Redis in the same query (use include)
+  tpch.q03: λORM does not read a field of a relation on Redis in the same query (use include)
+  tpch.q05: λORM does not read a field of a relation on Redis in the same query (use include)
+  write.updateAll: λORM only updates and deletes by the key on Redis
+  bulk.updateAll: λORM only updates and deletes by the key on Redis
+  bulk.delete: λORM only updates and deletes by the key on Redis
+  error.foreignKey.parent: Redis has no foreign keys
+  error.foreignKey.children: Redis has no foreign keys
+

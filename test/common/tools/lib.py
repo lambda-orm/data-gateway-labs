@@ -26,12 +26,17 @@ def lab():
 
 
 def entities():
-    """The entities of the model in the order of their dependencies: [(entity, table, {property: column})]"""
+    """The entities of TPC-H in the order of their dependencies: [(entity, table, {property: column})]"""
     with open('/model/lambdaORM.yaml') as file:
         model = yaml.safe_load(file)
     # the model declares each entity after the ones it refers to
     return [(e['name'], e['mapping'], {p['name']: p['mapping'] for p in e['properties']})
-            for e in model['infrastructure']['mappings'][0]['entities']]
+            for e in model['infrastructure']['mappings'][0]['entities'] if e['name'] != 'Notes']
+
+
+def settle(settings):
+    """Waits until the engine lets read what was written, when it is not at once (settleMs of lab.yaml)"""
+    time.sleep(settings.get('settleMs', 0) / 1000)
 
 
 def write_json(name, value):

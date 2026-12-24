@@ -2,6 +2,8 @@
 # (c_custkey is Customers.custKey). `dgw push` creates the tables from it. The relations are declared in the child, and
 # `target` names the inverse (Customers.orders, Orders.lineItems).
 # The foreign keys have an index: without it, each deleted part or supplier reads the whole LineItems.
+# The comments of TPC-H are `remark` and p_size is `partSize`: `comment` and `size` are reserved words of Oracle, and
+# only Notes tests them.
 # Nothing of an engine goes here: tools/config.py puts the dialect, the connection and the types of each lab.yaml.
 domain:
   entities:
@@ -10,14 +12,14 @@ domain:
       properties:
         - { name: regionKey, type: integer, required: true }
         - { name: name, length: 25, required: true }
-        - { name: comment, length: 152 }
+        - { name: remark, length: 152 }
     - name: Nations
       primaryKey: [nationKey]
       properties:
         - { name: nationKey, type: integer, required: true }
         - { name: name, length: 25, required: true }
         - { name: regionKey, type: integer, required: true }
-        - { name: comment, length: 152 }
+        - { name: remark, length: 152 }
       relations:
         - { name: region, from: regionKey, entity: Regions, to: regionKey, target: nations }
     - name: Parts
@@ -28,10 +30,10 @@ domain:
         - { name: mfgr, length: 25, required: true }
         - { name: brand, length: 10, required: true }
         - { name: type, length: 25, required: true }
-        - { name: size, type: integer, required: true }
+        - { name: partSize, type: integer, required: true }
         - { name: container, length: 10, required: true }
         - { name: retailPrice, type: decimal, required: true }
-        - { name: comment, length: 23, required: true }
+        - { name: remark, length: 23, required: true }
     - name: Suppliers
       primaryKey: [suppKey]
       properties:
@@ -41,7 +43,7 @@ domain:
         - { name: nationKey, type: integer, required: true }
         - { name: phone, length: 15, required: true }
         - { name: acctBal, type: decimal, required: true }
-        - { name: comment, length: 101, required: true }
+        - { name: remark, length: 101, required: true }
       relations:
         - { name: nation, from: nationKey, entity: Nations, to: nationKey, target: suppliers }
     - name: PartSupps
@@ -53,7 +55,7 @@ domain:
         - { name: suppKey, type: integer, required: true }
         - { name: availQty, type: integer, required: true }
         - { name: supplyCost, type: decimal, required: true }
-        - { name: comment, length: 199, required: true }
+        - { name: remark, length: 199, required: true }
       relations:
         - { name: part, from: partKey, entity: Parts, to: partKey, target: partSupps }
         - { name: supplier, from: suppKey, entity: Suppliers, to: suppKey, target: partSupps }
@@ -67,7 +69,7 @@ domain:
         - { name: phone, length: 15, required: true }
         - { name: acctBal, type: decimal, required: true }
         - { name: mktSegment, length: 10, required: true }
-        - { name: comment, length: 117, required: true }
+        - { name: remark, length: 117, required: true }
       relations:
         - { name: nation, from: nationKey, entity: Nations, to: nationKey, target: customers }
     - name: Orders
@@ -83,7 +85,7 @@ domain:
         - { name: orderPriority, length: 15, required: true }
         - { name: clerk, length: 15, required: true }
         - { name: shipPriority, type: integer, required: true }
-        - { name: comment, length: 79, required: true }
+        - { name: remark, length: 79, required: true }
       relations:
         - { name: customer, from: custKey, entity: Customers, to: custKey, target: orders }
     - name: LineItems
@@ -107,11 +109,18 @@ domain:
         - { name: receiptDate, type: date, required: true }
         - { name: shipInstruct, length: 25, required: true }
         - { name: shipMode, length: 10, required: true }
-        - { name: comment, length: 44, required: true }
+        - { name: remark, length: 44, required: true }
       relations:
         - { name: order, from: orderKey, entity: Orders, to: orderKey, target: lineItems }
         - { name: part, from: partKey, entity: Parts, to: partKey, target: lineItems }
         - { name: supplier, from: suppKey, entity: Suppliers, to: suppKey, target: lineItems }
+    # not of TPC-H: properties with names that are reserved words of some engines (the case type.reservedNames)
+    - name: Notes
+      primaryKey: [id]
+      properties:
+        - { name: id, type: integer, required: true }
+        - { name: comment, length: 50 }
+        - { name: size, type: integer }
 infrastructure:
   views:
     - name: default
@@ -129,14 +138,14 @@ infrastructure:
           properties:
             - { name: regionKey, mapping: r_regionkey }
             - { name: name, mapping: r_name }
-            - { name: comment, mapping: r_comment }
+            - { name: remark, mapping: r_comment }
         - name: Nations
           mapping: nation
           properties:
             - { name: nationKey, mapping: n_nationkey }
             - { name: name, mapping: n_name }
             - { name: regionKey, mapping: n_regionkey }
-            - { name: comment, mapping: n_comment }
+            - { name: remark, mapping: n_comment }
         - name: Parts
           mapping: part
           properties:
@@ -145,10 +154,10 @@ infrastructure:
             - { name: mfgr, mapping: p_mfgr }
             - { name: brand, mapping: p_brand }
             - { name: type, mapping: p_type }
-            - { name: size, mapping: p_size }
+            - { name: partSize, mapping: p_size }
             - { name: container, mapping: p_container }
             - { name: retailPrice, mapping: p_retailprice }
-            - { name: comment, mapping: p_comment }
+            - { name: remark, mapping: p_comment }
         - name: Suppliers
           mapping: supplier
           properties:
@@ -158,7 +167,7 @@ infrastructure:
             - { name: nationKey, mapping: s_nationkey }
             - { name: phone, mapping: s_phone }
             - { name: acctBal, mapping: s_acctbal }
-            - { name: comment, mapping: s_comment }
+            - { name: remark, mapping: s_comment }
         - name: PartSupps
           mapping: partsupp
           properties:
@@ -166,7 +175,7 @@ infrastructure:
             - { name: suppKey, mapping: ps_suppkey }
             - { name: availQty, mapping: ps_availqty }
             - { name: supplyCost, mapping: ps_supplycost }
-            - { name: comment, mapping: ps_comment }
+            - { name: remark, mapping: ps_comment }
         - name: Customers
           mapping: customer
           properties:
@@ -177,7 +186,7 @@ infrastructure:
             - { name: phone, mapping: c_phone }
             - { name: acctBal, mapping: c_acctbal }
             - { name: mktSegment, mapping: c_mktsegment }
-            - { name: comment, mapping: c_comment }
+            - { name: remark, mapping: c_comment }
         - name: Orders
           mapping: orders
           properties:
@@ -189,7 +198,7 @@ infrastructure:
             - { name: orderPriority, mapping: o_orderpriority }
             - { name: clerk, mapping: o_clerk }
             - { name: shipPriority, mapping: o_shippriority }
-            - { name: comment, mapping: o_comment }
+            - { name: remark, mapping: o_comment }
         - name: LineItems
           mapping: lineitem
           properties:
@@ -208,7 +217,13 @@ infrastructure:
             - { name: receiptDate, mapping: l_receiptdate }
             - { name: shipInstruct, mapping: l_shipinstruct }
             - { name: shipMode, mapping: l_shipmode }
-            - { name: comment, mapping: l_comment }
+            - { name: remark, mapping: l_comment }
+        - name: Notes
+          mapping: note
+          properties:
+            - { name: id, mapping: n_id }
+            - { name: comment, mapping: n_comment }
+            - { name: size, mapping: n_size }
   sources:
     - { name: tpch, dialect: PostgreSQL, mapping: tpch, connection: "${CNN_TPCH}" }
   stages:

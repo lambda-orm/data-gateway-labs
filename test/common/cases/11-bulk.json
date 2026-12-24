@@ -4,81 +4,81 @@
     "category": "bulk",
     "operation": "execute",
     "query": "Parts.bulkInsert()",
-    "data": {"$repeat": 1, "from": 900000000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}},
+    "data": {"$repeat": 1, "from": 900800000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}},
     "expect": {"rows": 1},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => ({ n: count(1), size: sum(p.size), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 1, "size": 1, "price": 10.55}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900800000 && p.partKey < 900900000).map(p => ({ n: count(1), total: sum(p.partSize), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 1, "total": 1, "price": 10.55}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900800000 && p.partKey < 900900000)"}]
   },
   {
     "id": "bulk.insert.100",
     "category": "bulk",
     "operation": "execute",
     "query": "Parts.bulkInsert()",
-    "data": {"$repeat": 100, "from": 900000000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}},
+    "data": {"$repeat": 100, "from": 900900000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}},
     "expect": {"rows": 100},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => ({ n: count(1), size: sum(p.size), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 100, "size": 100, "price": 1055.0}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900900000 && p.partKey < 901000000).map(p => ({ n: count(1), total: sum(p.partSize), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 100, "total": 100, "price": 1055.0}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900900000 && p.partKey < 901000000)"}]
   },
   {
     "id": "bulk.insert.1000",
     "category": "bulk",
     "operation": "execute",
     "query": "Parts.bulkInsert()",
-    "data": {"$repeat": 1000, "from": 900000000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}},
+    "data": {"$repeat": 1000, "from": 901000000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}},
     "expect": {"rows": 1000},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => ({ n: count(1), size: sum(p.size), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 1000, "size": 1000, "price": 10550.0}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 901000000 && p.partKey < 901100000).map(p => ({ n: count(1), total: sum(p.partSize), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 1000, "total": 1000, "price": 10550.0}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 901000000 && p.partKey < 901100000)"}]
   },
   {
     "id": "bulk.insert.10000",
     "category": "bulk",
     "operation": "execute",
     "query": "Parts.bulkInsert()",
-    "data": {"$repeat": 10000, "from": 900000000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}},
+    "data": {"$repeat": 10000, "from": 901100000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}},
     "expect": {"rows": 10000},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => ({ n: count(1), size: sum(p.size), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 10000, "size": 10000, "price": 105500.0}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 901100000 && p.partKey < 901200000).map(p => ({ n: count(1), total: sum(p.partSize), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 10000, "total": 10000, "price": 105500.0}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 901100000 && p.partKey < 901200000)"}]
   },
   {
     "id": "bulk.insert.include",
     "category": "bulk",
     "operation": "execute",
     "query": "Orders.bulkInsert().include(p => p.lineItems)",
-    "data": {"$repeat": 500, "from": 900000000, "row": {"orderKey": "$n", "custKey": 1, "orderStatus": "O", "totalPrice": 201.25, "orderDate": "1998-01-01", "orderPriority": "1-URGENT", "clerk": "test", "shipPriority": 0, "comment": "test", "lineItems": [{"partKey": 1, "suppKey": 2, "lineNumber": 1, "quantity": 1, "extendedPrice": 100.5, "discount": 0.05, "tax": 0.02, "returnFlag": "N", "lineStatus": "O", "shipDate": "1998-01-02", "commitDate": "1998-01-03", "receiptDate": "1998-01-04", "shipInstruct": "NONE", "shipMode": "AIR", "comment": "test"}, {"partKey": 1, "suppKey": 2, "lineNumber": 2, "quantity": 2, "extendedPrice": 100.5, "discount": 0.05, "tax": 0.02, "returnFlag": "N", "lineStatus": "O", "shipDate": "1998-01-02", "commitDate": "1998-01-03", "receiptDate": "1998-01-04", "shipInstruct": "NONE", "shipMode": "AIR", "comment": "test"}, {"partKey": 1, "suppKey": 2, "lineNumber": 3, "quantity": 3, "extendedPrice": 100.5, "discount": 0.05, "tax": 0.02, "returnFlag": "N", "lineStatus": "O", "shipDate": "1998-01-02", "commitDate": "1998-01-03", "receiptDate": "1998-01-04", "shipInstruct": "NONE", "shipMode": "AIR", "comment": "test"}]}},
+    "data": {"$repeat": 500, "from": 901200000, "row": {"orderKey": "$n", "custKey": 1, "orderStatus": "O", "totalPrice": 201.25, "orderDate": "1998-01-01", "orderPriority": "1-URGENT", "clerk": "test", "shipPriority": 0, "remark": "test", "lineItems": [{"partKey": 1, "suppKey": 2, "lineNumber": 1, "quantity": 1, "extendedPrice": 100.5, "discount": 0.05, "tax": 0.02, "returnFlag": "N", "lineStatus": "O", "shipDate": "1998-01-02", "commitDate": "1998-01-03", "receiptDate": "1998-01-04", "shipInstruct": "NONE", "shipMode": "AIR", "remark": "test"}, {"partKey": 1, "suppKey": 2, "lineNumber": 2, "quantity": 2, "extendedPrice": 100.5, "discount": 0.05, "tax": 0.02, "returnFlag": "N", "lineStatus": "O", "shipDate": "1998-01-02", "commitDate": "1998-01-03", "receiptDate": "1998-01-04", "shipInstruct": "NONE", "shipMode": "AIR", "remark": "test"}, {"partKey": 1, "suppKey": 2, "lineNumber": 3, "quantity": 3, "extendedPrice": 100.5, "discount": 0.05, "tax": 0.02, "returnFlag": "N", "lineStatus": "O", "shipDate": "1998-01-02", "commitDate": "1998-01-03", "receiptDate": "1998-01-04", "shipInstruct": "NONE", "shipMode": "AIR", "remark": "test"}]}},
     "expect": {"rows": 500},
-    "verify": [{"operation": "execute", "query": "Orders.filter(p => p.orderKey >= 900000000).map(p => ({ n: count(1), total: sum(p.totalPrice) }))", "expect": {"result": [{"n": 500, "total": 100625}]}}, {"operation": "execute", "query": "LineItems.filter(p => p.orderKey >= 900000000).map(p => ({ n: count(1), quantity: sum(p.quantity) }))", "expect": {"result": [{"n": 1500, "quantity": 3000}]}}],
-    "cleanup": [{"operation": "execute", "query": "LineItems.delete().filter(p => p.orderKey >= 900000000)"}, {"operation": "execute", "query": "Orders.delete().filter(p => p.orderKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Orders.filter(p => p.orderKey >= 901200000 && p.orderKey < 901300000).map(p => ({ n: count(1), total: sum(p.totalPrice) }))", "expect": {"result": [{"n": 500, "total": 100625}]}}, {"operation": "execute", "query": "LineItems.filter(p => p.orderKey >= 901200000 && p.orderKey < 901300000).map(p => ({ n: count(1), quantity: sum(p.quantity) }))", "expect": {"result": [{"n": 1500, "quantity": 3000}]}}],
+    "cleanup": [{"operation": "execute", "query": "LineItems.delete().filter(p => p.orderKey >= 901200000 && p.orderKey < 901300000)"}, {"operation": "execute", "query": "Orders.delete().filter(p => p.orderKey >= 901200000 && p.orderKey < 901300000)"}]
   },
   {
     "id": "bulk.merge",
     "category": "bulk",
-    "setup": [{"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 500, "from": 900000000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}}],
+    "setup": [{"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 500, "from": 901300000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}],
     "operation": "execute",
     "query": "Parts.bulkMerge()",
-    "data": {"$repeat": 1000, "from": 900000000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 3, "container": "box", "retailPrice": 10.55, "comment": "test"}},
+    "data": {"$repeat": 1000, "from": 901300000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 3, "container": "box", "retailPrice": 10.55, "remark": "test"}},
     "expect": {"rows": 1000},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => ({ n: count(1), size: sum(p.size), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 1000, "size": 3000, "price": 10550}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 901300000 && p.partKey < 901400000).map(p => ({ n: count(1), total: sum(p.partSize), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 1000, "total": 3000, "price": 10550}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 901300000 && p.partKey < 901400000)"}]
   },
   {
     "id": "bulk.updateAll",
     "category": "bulk",
-    "setup": [{"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 5000, "from": 900000000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}}],
+    "setup": [{"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 1000, "from": 901400000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}, {"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 1000, "from": 901401000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}, {"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 1000, "from": 901402000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}, {"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 1000, "from": 901403000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}, {"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 1000, "from": 901404000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}],
     "operation": "execute",
-    "query": "Parts.updateAll(p => ({ size: p.size * 2 })).filter(p => p.partKey >= 900000000)",
+    "query": "Parts.updateAll(p => ({ partSize: p.partSize * 2 })).filter(p => p.partKey >= 901400000 && p.partKey < 901500000)",
     "expect": {"result": 5000},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => ({ n: count(1), size: sum(p.size), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 5000, "size": 10000, "price": 52750}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 901400000 && p.partKey < 901500000).map(p => ({ n: count(1), total: sum(p.partSize), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 5000, "total": 10000, "price": 52750}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 901400000 && p.partKey < 901500000)"}]
   },
   {
     "id": "bulk.delete",
     "category": "bulk",
-    "setup": [{"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 5000, "from": 900000000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "size": 1, "container": "box", "retailPrice": 10.55, "comment": "test"}}}],
+    "setup": [{"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 1000, "from": 901500000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}, {"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 1000, "from": 901501000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}, {"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 1000, "from": 901502000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}, {"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 1000, "from": 901503000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}, {"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 1000, "from": 901504000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}],
     "operation": "execute",
-    "query": "Parts.delete().filter(p => p.partKey >= from)",
-    "data": {"from": 900001000},
+    "query": "Parts.delete().filter(p => p.partKey >= since && p.partKey < until)",
+    "data": {"since": 901501000, "until": 901505000},
     "expect": {"result": 4000},
-    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 900000000).map(p => ({ n: count(1), size: sum(p.size), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 1000, "size": 1000, "price": 10550}]}}],
-    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 900000000)"}]
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 901500000 && p.partKey < 901600000).map(p => ({ n: count(1), total: sum(p.partSize), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 1000, "total": 1000, "price": 10550}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 901500000 && p.partKey < 901600000)"}]
   }
 ]
