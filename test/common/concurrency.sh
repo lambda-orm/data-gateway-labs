@@ -132,17 +132,21 @@ ramp() {
 }
 
 # the phases of elastic, while k6 calls: replicas that arrive, one that leaves and one that dies
+phases() {
+  run sleep 3 || return 1
+  event start; run sleep "$seconds" || return 1
+  event add; scale "$1" && run sleep "$seconds" || return 1
+  event remove; drain "$(project)-gateway-$1"; docker stop "$(project)-gateway-$1" > /dev/null; run sleep "$seconds" || return 1
+  event kill; docker kill "$(project)-gateway-$(($1 - 1))" > /dev/null; run sleep "$seconds" || return 1
+  event end
+}
+
 elastic() {
   local from=${replicas%%,*} to=${replicas##*,} loading
   scale "$from" || return 1
   STEP_SECONDS=5 load warmup 10 || return 1
   STEP_SECONDS=$((seconds * 4 + 30)) STEP=1 load elastic "$steps" & loading=$!
-  sleep 3
-  event start; sleep "$seconds"
-  event add; scale "$to"; sleep "$seconds"
-  event remove; drain "$(project)-gateway-$to"; docker stop "$(project)-gateway-$to" > /dev/null; sleep "$seconds"
-  event kill; docker kill "$(project)-gateway-$((to - 1))" > /dev/null; sleep "$seconds"
-  event end
+  phases "$to"
   docker stop -t 15 "$(project)-run" > /dev/null 2>&1
   wait "$loading"
 }
