@@ -13,9 +13,13 @@ import sys
 
 import duckdb
 
-from lib import DATABASE, RAW, RESULTS, dgw, entities, lab, log, read_json, to_json
+import concurrency
+import performance
+from lib import DATABASE, RAW, RESULTS, dgw, entities, lab, log, percentile, read_json, table, to_json
 
 EXIT = {'PASSED': 0, 'FAILED': 1, 'SETUP FAILED': 3, 'STOPPED': 4}
+# the families whose cases are not only a result: their module judges them and writes their tables
+FAMILIES = {'performance': performance, 'concurrency': concurrency}
 STATES = ['ok', 'wrong', 'error', 'unsupported', 'not run']
 
 
@@ -147,10 +151,6 @@ def check(step, line, references):
 
 # ── the cases ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-def percentile(values, p):
-    return sorted(values)[max(0, math.ceil(len(values) * p) - 1)]
-
-
 def judge(case, lines, unsupported, references):
     """The case with its state, its times and its problems"""
     result = {'id': case['id'], 'category': case['category'], 'state': 'not run', 'rows': None, 'median': None,
@@ -205,15 +205,6 @@ def read_results():
 
 # ── the report ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-def cell(text):
-    return str(text).replace('|', '\\|').replace('\n', ' ')
-
-
-def table(header, rows, right=()):
-    lines = [f"| {' | '.join(header)} |", '|' + '|'.join('--:' if h in right else '---' for h in header) + '|']
-    return '\n'.join(lines + [f"| {' | '.join('' if c is None else cell(c) for c in row)} |" for row in rows])
-
-
 def markdown(report):
     env, prepare, count = report['environment'], report['preparation'], report['count']
     lines = [f"# {report['test']}: {report['status']}", '',
@@ -235,7 +226,9 @@ def markdown(report):
     if failed:
         lines += ['## Failures', '', 'Their queries, data and SQL are in `errors.log`.', '',
                   table(['Case', 'State', 'Problem'], [(c['id'], c['state'], c['problems'][0]['why'][:300]) for c in failed]), '']
-    if report['cases']:
+    if family := FAMILIES.get(report['test'].split('/')[0]):
+        lines += family.sections(report)
+    elif report['cases']:
         lines += ['## Cases', '', 'Milliseconds.' if report['environment'].get('Client') else
                   'Milliseconds; the time of dgw includes the start of its process.', '',
                   table(['Case', 'Category', 'State', 'Rows', 'Median', 'p95'],
@@ -258,6 +251,9 @@ def errors(report):
         blocks.append(f'== preparation\n{error}\n')
     for case in report['cases']:
         for problem in case['problems']:
+            if not problem['query']:    # a check of concurrency
+                blocks.append(f"== {case['id']}: {problem['state']}\nproblem:  {problem['why']}\n")
+                continue
             where = '' if problem['step'] == 'run' else f" ({problem['step']} {problem['run']})"
             data = None if problem['data'] is None else json.dumps(problem['data'], ensure_ascii=False)
             plan, error, _ = dgw('plan', problem['query'], '--compact', timeout=20) \
@@ -294,7 +290,11 @@ def main():
     settings = lab()
     cases = read_json('cases.json', [])
     lines, references = read_results(), References()
-    judged = [judge(case, lines.get(case['id'], []), settings.get('unsupported') or {}, references) for case in cases]
+    if settings['family'] == 'concurrency':
+        judged = concurrency.judge_all(settings) if run['status'] != 'setup failed' else []
+    else:
+        judges = FAMILIES.get(settings['family'], sys.modules[__name__])
+        judged = [judges.judge(case, lines.get(case['id'], []), settings.get('unsupported') or {}, references) for case in cases]
     count = {state: sum(c['state'] == state for c in judged) for state in STATES}
     if run['status'] == 'stopped':
         status = 'STOPPED'

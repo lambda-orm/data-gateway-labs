@@ -8,9 +8,10 @@ import subprocess
 
 import duckdb
 
-from lib import DATABASE, SF, connect, dgw, entities, fail, lab, log, settle, to_json, write_json
+from lib import DATABASE, SF, connect, dgw, entities, fail, lab, log, read_json, settle, to_json, write_json
 
 lab = lab()
+performance = lab['family'] == 'performance'
 state = {'tables': []}
 
 
@@ -62,18 +63,21 @@ def dgw_version():
 
 
 def cases():
+    if lab['family'] == 'concurrency':      # its load is in ../k6
+        return write_json('cases.json', [])
     only = os.environ.get('ONLY', '')
     found = []
-    for path in sorted(glob.glob('/cases/*.json')):
+    for path in ['/queries/performance.json'] if performance else sorted(glob.glob('/cases/*.json')):
         with open(path) as file:
             found += json.load(file)
     ids = [case['id'] for case in found]
     if repeated := {i for i in ids if ids.count(i) > 1}:
         abort(f'cases with the same id: {sorted(repeated)}')
-    known = set(ids) | {case['category'] for case in found}
+    known = set(ids) | {case.get('category', case.get('shape')) for case in found}
     if unknown := set(lab.get('unsupported') or {}) - known:
         abort(f'lab.yaml: unsupported names no case nor category: {sorted(unknown)}')
-    chosen = [expand(case) for case in found if only in case['id'] or only in case['category']]
+    chosen = [expand(case) for case in found
+              if only in case['id'] or only in case.get('category', case.get('shape'))]
     if not chosen:
         abort(f'no case has "{only}" in its id or its category')
     write_json('cases.json', chosen)
@@ -106,6 +110,28 @@ def load(db, entity, table, columns):
         abort(f'{entity}: {rows} rows were loaded, but the database has {counted}')
 
 
+def sizes():
+    """sizes.json: the bytes of the JSON of each query. They depend only on the data: they are measured once"""
+    path = f'{os.path.dirname(DATABASE)}/sizes.json'
+    known = {}
+    if os.path.exists(path):
+        with open(path) as file:
+            known = json.load(file)
+    for case in read_json('cases.json'):
+        key = json.dumps([case['query'], case.get('data')])
+        if key not in known:
+            args = ['dgw', case['operation'], case['query'], '--compact', '--timeout', '600s', '-d', json.dumps(case.get('data') or {})]
+            with subprocess.Popen(args, stdout=subprocess.PIPE) as process:
+                size = sum(len(chunk) for chunk in iter(lambda: process.stdout.read(2**20), b''))
+            if process.returncode:
+                continue    # the query fails: its test says why
+            known[key] = size
+            log(f"{case['id']}: {size / 2**20:.1f} MB")
+    with open(path, 'w') as file:
+        json.dump(known, file, indent=1)
+    write_json('sizes.json', {case['id']: known.get(json.dumps([case['query'], case.get('data')])) for case in read_json('cases.json')})
+
+
 if float(SF) > lab.get('maxSf', 1):
     abort(f"the scale factor of {lab['name']} can be {lab['maxSf']} at most")
 save()
@@ -115,14 +141,23 @@ out, error, _ = dgw('version', '--compact')
 if error:
     abort(f'the gateway does not answer: {error}')
 state['versions'] = {'gateway': json.loads(out).get('gateway'), 'dgw': dgw_version()}
-if lab.get('push', True):
+if lab.get('push', True) and not os.environ.get('DATA_READY'):
     log('push')
     out, error, ms = dgw('push', '--yes')
     if error:
         abort(f'push: {error}')
     state['pushMs'] = round(ms)
     save()
-with connect() as db:
-    for entity in entities():
-        load(db, *entity)
+if os.environ.get('DATA_READY'):
+    log('the data were already loaded')
+else:
+    with connect() as db:
+        for entity in entities():
+            load(db, *entity)
+if performance:
+    sizes()
+if lab['name'] == 'consistency':        # the row all the callers change
+    _, error, _ = dgw('execute', 'Parts.updateAll(p => ({ partSize: 0 })).filter(p => p.partKey == 1)')
+    if error:
+        abort(f'the row of the counter: {error}')
 log('prepared')

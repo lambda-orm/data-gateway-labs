@@ -15,12 +15,32 @@ services:
       timeout: 5s
       retries: 60
 
+  # its data stay in a volume, one for each scale factor: loading them takes longer than the tests, that only read
+  postgres-performance:
+    extends: postgres
+    command: [postgres, -c, shared_buffers=1GB, -c, max_wal_size=4GB]
+    shm_size: 1g
+    cpus: 4
+    mem_limit: 4g
+    volumes:
+      - tpch:/var/lib/postgresql/data
+
+  postgres-concurrency:
+    extends: postgres
+    command: [postgres, -c, "max_connections=${MAX_CONNECTIONS:-200}", -c, shared_buffers=512MB]
+    shm_size: 1g
+    cpus: 8
+    mem_limit: 4g
+    tmpfs: ["/var/lib/postgresql/data"]
+
   # writes the workspace of the gateway (lambdaORM.yaml, .env and its configuration) from the common model and lab.yaml
   config:
     build: ./tools
     image: data-gateway-labs/test-tools
     user: "0:0"
     command: ["python", "config.py"]
+    environment:
+      POOL: ${POOL:-}
     volumes:
       - ./tools:/tools:ro
       - ./model:/model:ro
@@ -51,6 +71,47 @@ services:
       timeout: 5s
       retries: 60
 
+  gateway-performance:
+    extends: gateway
+    cpus: 4
+    mem_limit: 4g
+
+  # a replica: `docker compose up --scale gateway=N`
+  gateway-concurrency:
+    extends: gateway
+    cpus: 2
+    mem_limit: 2g
+
+  balancer:
+    image: haproxy:3.2-alpine
+    cpus: 2
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+
+  # the load: k6 calls the gateway by the balancer
+  k6:
+    extends: step
+    image: grafana/k6:1.4.2
+    # at the end, the CPU it used: if it is at its limit, what it measured is not the gateway
+    entrypoint:
+      - sh
+      - -c
+      - |
+        k6 run --quiet --no-usage-report --log-format raw "$$0"; code=$$?
+        sed -n 's/^usage_usec /run-1,/p' /sys/fs/cgroup/cpu.stat > /results/raw/$$OUT.k6
+        exit $$code
+    environment:
+      DATA_GATEWAY_URL: http://balancer:9291/tpch
+      VUS: ${VUS:-10}
+      SECONDS: ${STEP_SECONDS:-10}
+      MIX: ${MIX:-mixed}
+      STEP: ${STEP:-0}
+      OUT: ${OUT:-step}
+    volumes:
+      - ./k6:/k6:ro
+    cpus: 6
+    ulimits: { nofile: 65536 }
+
   # a step: a container with the tools, that runs and ends
   step:
     image: data-gateway-labs/test-tools
@@ -62,10 +123,13 @@ services:
       DATA_GATEWAY_API_KEY: test-local-api-key
       SF: ${SF:-0.01}
       ONLY: ${ONLY:-}
+      CASE: ${CASE:-}
+      DATA_READY: ${DATA_READY:-}
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./tools:/tools:ro
       - ./cases:/cases:ro
+      - ./queries:/queries:ro
       - ./model:/model:ro
       - ${TEST_DIR:-${PWD}}/lab.yaml:/lab.yaml:ro
       - ${DATA_DIR:-/tmp/data-gateway-labs/tpch}:/data
@@ -85,3 +149,4 @@ services:
 
 volumes:
   workspace:
+  tpch:

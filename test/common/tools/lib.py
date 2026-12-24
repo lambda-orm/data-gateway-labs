@@ -2,6 +2,7 @@
 import datetime
 import decimal
 import json
+import math
 import os
 import subprocess
 import sys
@@ -68,6 +69,21 @@ def dgw(*args, stdin=None, timeout=600):
     done = subprocess.run(['dgw', *args, '--timeout', f'{timeout}s'], input=stdin, capture_output=True, text=True)
     ms = (time.perf_counter() - start) * 1000
     return done.stdout, None if done.returncode == 0 else (done.stderr.strip() or f'exit code {done.returncode}'), ms
+
+
+# ── the reports ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+def percentile(values, p):
+    return sorted(values)[max(0, math.ceil(len(values) * p) - 1)]
+
+
+def cell(text):
+    return str(text).replace('|', '\\|').replace('\n', ' ')
+
+
+def table(header, rows, right=()):
+    lines = [f"| {' | '.join(header)} |", '|' + '|'.join('--:' if h in right else '---' for h in header) + '|']
+    return '\n'.join(lines + [f"| {' | '.join('' if c is None else cell(c) for c in row)} |" for row in rows])
 
 
 def connect():

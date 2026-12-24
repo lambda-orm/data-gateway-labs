@@ -4,8 +4,19 @@ set -uo pipefail
 { # bash reads the whole block before it runs it: editing this file does not break a test that is running
 cd "$(dirname "$0")" && COMMON=$PWD && cd - > /dev/null
 cd "$1" && TEST_DIR=$PWD && shift || exit 2
-NAME=$(basename "$(dirname "$TEST_DIR")")/$(basename "$TEST_DIR")
+FAMILY=$(basename "$(dirname "$TEST_DIR")")
+NAME=$FAMILY/$(basename "$TEST_DIR")
 STATE=$TEST_DIR/.run
+
+# what a family can change
+family_usage() { :; }
+family_option() { return 1; }      # reads an option of its own: leaves in shift_by how many words it took
+family_check() { :; }              # the options make sense together
+before_up() { :; }
+run_cases() { step run; }
+exclusive=''                       # its times need the machine alone: no other test can be running
+if [ -f "$COMMON/$FAMILY.sh" ]; then . "$COMMON/$FAMILY.sh"; fi
+default_sf=$(sed -n 's/^sf: *\([0-9.]*\).*/\1/p' "$TEST_DIR/lab.yaml")
 
 usage() {
   cat <<TEXT
@@ -14,17 +25,18 @@ It runs in the background; ./stop stops it.
 
   ./start [options]
 
-  --sf <n>         scale factor of the data of TPC-H (default 0.01)
+  --sf <n>         scale factor of the data of TPC-H (default ${default_sf:-0.01})
   --only <text>    only the cases with the text in their id or their category
   --image <image>  the image of the gateway (default flaviorita/data-gateway:latest)
   --wait           wait for the end and exit with the result: 0 passed, 1 failed cases, 3 the preparation failed, 4 stopped
   --keep           leave the containers up at the end; ./stop removes them
 TEXT
+  family_usage
 }
 
 worker=''
 if [ "${1:-}" = --worker ]; then worker=1; shift; fi
-sf=0.01 only='' image=flaviorita/data-gateway:latest wait='' keep=''
+sf=${default_sf:-0.01} only='' image=flaviorita/data-gateway:latest wait='' keep=''
 options=("$@")
 while [ $# -gt 0 ]; do
   case $1 in
@@ -34,10 +46,13 @@ while [ $# -gt 0 ]; do
     --wait) wait=1; shift ;;
     --keep) keep=1; shift ;;
     -h | --help) usage; exit 0 ;;
-    *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
+    *)
+      if ! family_option "$@"; then echo "unknown option, or without its value: $1" >&2; usage >&2; exit 2; fi
+      shift "$shift_by" ;;
   esac
 done
 if ! [[ $sf =~ ^[0-9]+(\.[0-9]+)?$ ]] || ! [[ $sf =~ [1-9] ]]; then echo "--sf needs a number greater than 0" >&2; exit 2; fi
+family_check || exit 2
 
 # ── the terminal: starts the worker and gives the terminal back ───────────────────────────────────────────────────────
 if [ -z "$worker" ]; then
@@ -46,13 +61,18 @@ if [ -z "$worker" ]; then
   # the worker keeps the lock while it lives
   exec 9> "$STATE/lock"
   if ! flock -n 9; then echo "$NAME is already running: ./stop stops it" >&2; exit 2; fi
+  # and one for every test: shared, or exclusive for the ones that measure
+  mkdir -p "$COMMON/.run"
+  exec 8> "$COMMON/.run/lock"
+  if [ -n "$exclusive" ] && ! flock -n -x 8; then echo "$NAME measures times: it needs that no other test is running" >&2; exit 2; fi
+  if [ -z "$exclusive" ] && ! flock -n -s 8; then echo "a test that measures times is running: wait for its end" >&2; exit 2; fi
   RESULTS_DIR=$TEST_DIR/results/$(date +%Y-%m-%dT%H-%M-%S)_sf$sf
   mkdir -p "$RESULTS_DIR/raw"
   export RESULTS_DIR
   setsid "$COMMON/start" "$TEST_DIR" --worker "${options[@]}" > "$RESULTS_DIR/run.log" 2>&1 < /dev/null &
   pid=$!
   echo "$pid" > "$STATE/pid"
-  exec 9>&-
+  exec 8>&- 9>&-
   echo "$NAME is running"
   echo "  results: $RESULTS_DIR"
   echo "  log:     tail -f $RESULTS_DIR/run.log"
@@ -144,14 +164,15 @@ docker compose --profile steps down -v --remove-orphans > /dev/null 2>&1
 up() {
   log 'step up: the containers (the first time, it downloads their images)'
   run docker compose --profile steps build --quiet || return 1
+  before_up || return 1
   local begin; begin=$(now)
   run docker compose up -d --quiet-pull --wait database gateway || return 1
   start_ms=$(($(now) - begin))
 }
 
 if up && step prepare; then
-  sample_stats 9>&- & stats=$!
-  step run
+  sample_stats 8>&- 9>&- & stats=$!
+  run_cases
   kill "$stats" 2> /dev/null
 elif [ "$status" != stopped ]; then
   status='setup failed'

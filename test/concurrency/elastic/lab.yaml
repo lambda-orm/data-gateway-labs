@@ -1,0 +1,18 @@
+name: elastic
+family: concurrency
+sf: 0.1             # the scale factor by default
+dialect: PostgreSQL
+connection: { host: database, port: 5432, user: lab, password: lab, database: tpch }
+maxSf: 1
+batch: 10000        # rows of each batch of the load
+dbTypes:
+  decimal: numeric(15,2)
+# the load: what the options of start change
+replicas: "1,3"      # the ones it starts with, and the ones it gets
+steps: "50"
+seconds: 15         # of each phase
+mix: mixed          # reads, writes or mixed (80 % of reads)
+pool: 20            # connections of each replica
+# a step answers well with up to these errors (a share) and milliseconds
+maxErrors: 0.01
+maxP95: 2000

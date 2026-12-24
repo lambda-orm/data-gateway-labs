@@ -26,6 +26,9 @@ if unknown := set(db_types) - used:
     raise SystemExit(f'lab.yaml: dbTypes that no property has: {sorted(unknown)}')
 model['infrastructure']['sources'][0]['dialect'] = lab['dialect']
 
+if pool := os.environ.get('POOL'):     # the connections of each replica (concurrency)
+    lab['connection']['max'] = int(pool)
+
 target = f'{WORKSPACE}/tpch'
 os.makedirs(f'{target}/orm_state', exist_ok=True)
 with open(f'{target}/lambdaORM.yaml', 'w') as file:
