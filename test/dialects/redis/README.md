@@ -3,7 +3,7 @@
 ## Goal
 
 Checks that the λORM Data Gateway works on **Redis 7** (`redis:7-alpine`): it loads the 8 entities of TPC-H through the
-gateway (`bulkInsert`) and runs the 75 cases that every engine shares ([common/cases](../../common/cases)) with `dgw`:
+gateway (`bulkInsert`) and runs the 76 cases that every engine shares ([common/cases](../../common/cases)) with `dgw`:
 reads, filters, relations, aggregates, streaming, writes, transactions, errors and types. The expected results of the
 reads come from DuckDB, on the same data.
 

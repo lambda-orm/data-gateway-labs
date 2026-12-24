@@ -4,6 +4,8 @@ services:
   database:
     image: solr:9.7
     command: ["solr-precreate", "tpch"]
+    # λORM commits each document it writes: in memory, a commit does not wait for the disk
+    tmpfs: ["/var/solr:uid=8983,gid=8983"]
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://127.0.0.1:8983/solr/tpch/admin/ping"]
       interval: 2s

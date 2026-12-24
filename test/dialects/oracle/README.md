@@ -3,7 +3,7 @@
 ## Goal
 
 Checks that the λORM Data Gateway works on **Oracle 23ai Free** (`gvenzl/oracle-free:23-slim-faststart`): it creates the
-8 tables of TPC-H from the model (`push`), loads them through the gateway (`bulkInsert`) and runs the 75 cases that
+8 tables of TPC-H from the model (`push`), loads them through the gateway (`bulkInsert`) and runs the 76 cases that
 every engine shares ([common/cases](../../common/cases)) with `dgw`: reads, filters, relations, aggregates, streaming,
 writes, transactions, errors and types. The expected results of the reads come from DuckDB, on the same data.
 

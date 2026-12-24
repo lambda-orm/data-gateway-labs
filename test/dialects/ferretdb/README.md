@@ -3,14 +3,14 @@
 ## Goal
 
 Checks that the λORM Data Gateway works on **FerretDB 2.1** (`ghcr.io/ferretdb/ferretdb:2.1.0`): it creates the 8 tables
-of TPC-H from the model (`push`), loads them through the gateway (`bulkInsert`) and runs the 75 cases that every engine
+of TPC-H from the model (`push`), loads them through the gateway (`bulkInsert`) and runs the 76 cases that every engine
 shares ([common/cases](../../common/cases)) with `dgw`: reads, filters, relations, aggregates, streaming, writes,
 transactions, errors and types. The expected results of the reads come from DuckDB, on the same data.
 
 ## Requirements
 
 Docker with Compose, `bash` and `flock` (Linux). Nothing else is installed: `dgw`, DuckDB and Python run in containers.
-The first run downloads the images; the next ones take about 8 minutes.
+The first run downloads the images; the next ones take about 4 minutes.
 
 ## Run it
 

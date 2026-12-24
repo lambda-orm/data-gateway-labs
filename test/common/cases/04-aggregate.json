@@ -8,6 +8,14 @@
     "repeat": 5
   },
   {
+    "id": "aggregate.empty",
+    "category": "aggregate",
+    "operation": "execute",
+    "query": "Orders.filter(p => p.orderKey == 0).map(p => ({ count: count(1) }))",
+    "reference": "select count(*) as \"count\" from Orders where orderKey = 0",
+    "repeat": 5
+  },
+  {
     "id": "aggregate.group",
     "category": "aggregate",
     "operation": "execute",

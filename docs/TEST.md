@@ -1,7 +1,7 @@
-# Tests de la Data Gateway: diseño
+# Tests de la Data Gateway
 
-Estado: **paso 1 implementado** (la base común y [`dialects/postgres`](../test/dialects/postgres/README.md)); el resto es
-diseño acordado. Ver el [orden de implementación](#orden-de-implementación) y las [decisiones](#decisiones).
+Estado: **implementado**, las cuatro familias y el resumen. Los errores de la gateway que encontraron están en
+[TEST_ERRORS.md](TEST_ERRORS.md). Cada test tiene su `README.md`, que alcanza para usarlo; aquí está el diseño.
 
 Los laboratorios de `labs/` son tutoriales: enseñan algo paso a paso. Los tests de este documento son otra cosa y van
 aparte, en `test/`: **prueban que todo funcione**. Se lanzan con un comando, corren solos y dejan un reporte.
@@ -95,6 +95,19 @@ corriendo, lo dice y termina bien.
 Códigos de salida con `--wait`: `0` todo bien, `1` hay casos fallidos, `2` uso incorrecto, `3` falló la preparación,
 `4` detenido.
 
+### Varios tests seguidos
+
+`test/all` corre varios, de a uno, y al final escribe un resumen con la última corrida de cada test: una matriz caso × motor
+y otra caso × cliente.
+
+```sh
+test/all                                     # los dialectos y los clientes
+test/all dialects/mysql clients performance  # un test, o familias enteras
+test/all --summary                           # solo el resumen de lo que ya corrió
+```
+
+Las demás opciones (`--image`, `--sf`, `--only`) pasan al `start` de cada uno.
+
 ## Resultados
 
 Cada corrida tiene su carpeta, que no va a git:
@@ -138,14 +151,16 @@ Si un caso declarado `unsupported` funciona, el reporte lo señala: hay que actu
 
 ```text
 test/
+  all                 corre varios tests y arma el resumen
   common/
     compose.yaml      los servicios comunes: gateway, prepare y report
     start  stop       los scripts que usan todos los tests
+    performance.sh  concurrency.sh   lo que esas familias agregan a start
+    haproxy.cfg  k6/  el balanceador y la carga de concurrencia
     tools/            Dockerfile y programas de prepare, run (dialectos) y report, en Python
     model/            el lambdaORM.yaml de TPC-H, común a todos
     cases/            los casos de dialectos y clientes, en JSON
-    queries/          las consultas grandes y las mezclas de carga
-    data/             genera TPC-H; los archivos quedan en ~/.cache/data-gateway-labs/tpch, fuera de git
+    queries/          las consultas grandes de rendimiento
   dialects/
     postgres/
       README.md       el objetivo del test, cómo lanzarlo y cómo detenerlo
@@ -162,6 +177,7 @@ test/
   performance/
     node/  go/  python/  rust/  csharp/  java-client/  java-jpa/  kotlin/
       README.md  start  stop  compose.yaml  lab.yaml  app/
+    compare           la última corrida de cada lenguaje, lado a lado
   concurrency/
     load/  scale/  elastic/  consistency/
       README.md  start  stop  compose.yaml  lab.yaml
@@ -244,18 +260,19 @@ describe y `prepare` las genera. Los clientes reciben los casos con sus datos co
 | **Lectura simple** | por clave; todas las columnas; `map` de algunas; `distinct`; `sort` de varios campos; `page` al principio y al final |
 | **Filtros** | comparaciones, `between`, listas, texto (`startsWith`, `includes`), fechas, combinaciones de `&&` y `\|\|` |
 | **Relaciones** | filtrar y proyectar por una relación (join) de uno y de varios niveles; `include` a uno, a muchos y anidado |
-| **Agregados** | `sum`, `avg`, `min`, `max`, `count`; agrupados; `having`; agrupados por una función de fecha (`year`) |
+| **Agregados** | `sum`, `avg`, `min`, `max`, `count`; agrupados; `having`; agrupados por una función de fecha (`year`); sobre un conjunto vacío |
 | **Subconsultas** | comparar contra un agregado de otra consulta |
 | **TPC-H** | Q1, Q3, Q5 y Q6 para empezar |
 | **Streaming** | `dgw stream` de una tabla entera, con lotes de distinto tamaño |
 | **Transacciones** | un script que confirma; uno que falla después de escribir y no deja nada |
 | **Errores** | clave duplicada, clave foránea inexistente, campo obligatorio ausente, sintaxis inválida: se espera **el mismo código de error** en todos |
-| **Tipos y bordes** | nulos, decimales, fechas límite, acentos, emojis, comillas, texto vacío |
+| **Tipos y bordes** | nulos, decimales, fechas límite, acentos, emojis, comillas, texto vacío, propiedades con nombre reservado |
 
 ### Reglas para que sean repetibles
 
 - **Primero las lecturas, después las escrituras.** Las lecturas se comparan con los datos originales.
-- **Las escrituras usan claves propias**, desde 900 000 000, y cada caso borra lo suyo.
+- **Las escrituras usan claves propias**, desde 900 000 000: un rango distinto para cada caso, que además borra lo suyo. Así un
+  caso no afecta a otro ni siquiera en los motores que no permiten borrar por rango.
 - **Al comparar** se normalizan las fechas (`1994-02-01` y `1994-02-01T00:00:00.000Z` son iguales), los decimales llevan
   tolerancia y el orden solo importa si la consulta tiene `sort`.
 - **Al medir** hay una ejecución de calentamiento que no cuenta y después `repeat` ejecuciones.
@@ -274,6 +291,19 @@ dbTypes: { decimal: "decimal(15,2)" }   # por tipo, o por propiedad: Orders.orde
 unsupported: {}             # id o categoría del caso: motivo
 ```
 
+Hay ajustes opcionales, para los motores que los necesitan:
+
+| Ajuste | Qué hace |
+|---|---|
+| `sf` | scale factor por defecto, en vez de `0.01` |
+| `push: false` | el motor no tiene DDL: la primera escritura crea lo que falta |
+| `settleMs` | cuánto esperar para poder leer lo escrito (CrateDB) |
+| `cleanup: false` | no borra lo que escriben los casos: el motor solo borra por clave |
+| `timeout` | segundos máximos de cada ejecución; `60` por defecto |
+
+**`unsupported` es solo para dos cosas:** lo que el motor no tiene, y lo que la gateway rechaza con un mensaje claro. Una
+respuesta equivocada sin aviso queda como falla.
+
 ### Motores
 
 La primera entrega incluye todos los de las etapas A, B y C: 22 motores. Las etapas son el orden en que se hacen.
@@ -282,7 +312,7 @@ La primera entrega incluye todos los de las etapas A, B y C: 22 motores. Las eta
 |---|---|---|
 | **A** | PostgreSQL, MySQL, MariaDB, SQL Server, Oracle, MongoDB | los principales: deben pasar todos los casos |
 | **B** | TimescaleDB, Greenplum, CrateDB, H2, libSQL, FerretDB | hablan el protocolo de uno de la etapa A, con diferencias |
-| **C** | Redis, Valkey, etcd, CouchDB, Couchbase, Elasticsearch, OpenSearch, Solr, DynamoDB, Cosmos DB | documentos y clave-valor: buena parte de la consulta se resuelve en memoria; solo `0.01` o menos |
+| **C** | Redis, Valkey, etcd, CouchDB, Couchbase, Elasticsearch, OpenSearch, Solr, DynamoDB, Cosmos DB | documentos y clave-valor: buena parte de la consulta se resuelve en memoria; `0.01` como máximo, y `0.001` por defecto en los más lentos |
 
 Quedan fuera Cassandra, ScyllaDB, Firebird y Virtuoso: necesitan una gateway compilada con las features `cassandra` u
 `odbc`, que la imagen publicada no trae. Se agregarán si alguna vez las incluye.
@@ -501,16 +531,24 @@ La implementación del paso 1 agregó estos, medidos con PostgreSQL 17:
 
 Los tipos propios de un motor (`numeric`, `bigint`) no pueden ir en el modelo común: cada `lab.yaml` ajusta los suyos.
 
+Los motores y las otras familias agregaron estos. Los que son errores están en [TEST_ERRORS.md](TEST_ERRORS.md):
+
+| Hallazgo | Consecuencia |
+|---|---|
+| Por debajo de scale factor 0.01, `dbgen` repite claves en `partsupp` | `prepare` arma el 0.001 recortando el 0.01: 8 800 filas |
+| En los motores de búsqueda y en algunos de documentos, λORM escribe de a un documento | esos tests usan `0.001` |
+| `comment` y `size` son palabras reservadas en Oracle | el modelo usa `remark` y `partSize`; la entidad `Notes`, con esos nombres, prueba el caso |
+| `docker stats` tarda varios segundos con muchos contenedores | la CPU de cada paso se lee de los cgroups |
+| Un balanceador puede mandar una llamada por una conexión que la gateway está cerrando | `elastic` saca la réplica de HAProxy antes de detenerla |
+
 ## Orden de implementación
 
-1. ✅ **Base:** datos, modelo, imagen de herramientas, `start`, `stop` y reporte, con `dialects/postgres` completo, incluido su
-   `README.md`, que sirve de modelo para los demás.
-2. **Etapa A** de dialectos. Es donde el catálogo de casos se ajusta.
-3. **Etapas B y C** de dialectos.
-4. **Clientes:** `dgw` y `node` para fijar el contrato; después los demás.
-5. **Rendimiento:** `java-client` y `java-jpa` primero, que fijan las consultas y la comparación; después los demás.
-6. **Concurrencia:** `load`, `scale`, `consistency` y `elastic`, en ese orden.
-7. **Resumen:** un comando que corre varios tests en serie y arma dos matrices, caso × motor y caso × cliente.
+1. ✅ **Base:** datos, modelo, imagen de herramientas, `start`, `stop` y reporte, con `dialects/postgres`.
+2. ✅ **Etapas A, B y C** de dialectos.
+3. ✅ **Clientes.**
+4. ✅ **Rendimiento.**
+5. ✅ **Concurrencia.**
+6. ✅ **Resumen:** `test/all`.
 
 ## Decisiones
 
