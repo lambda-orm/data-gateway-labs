@@ -1,0 +1,88 @@
+[
+  {
+    "id": "filter.comparison",
+    "category": "filter",
+    "operation": "execute",
+    "query": "Orders.filter(p => p.totalPrice > min && p.totalPrice <= max && p.orderStatus != status).map(p => ({ n: count(1) }))",
+    "data": {"min": 100000, "max": 200000, "status": "F"},
+    "reference": "select count(*) as n from Orders where totalPrice > 100000 and totalPrice <= 200000 and orderStatus <> 'F'",
+    "repeat": 5
+  },
+  {
+    "id": "filter.between",
+    "category": "filter",
+    "operation": "execute",
+    "query": "LineItems.filter(p => between(p.discount, 0.03, 0.05)).map(p => ({ n: count(1) }))",
+    "reference": "select count(*) as n from LineItems where discount between 0.03 and 0.05",
+    "repeat": 5
+  },
+  {
+    "id": "filter.list.literal",
+    "category": "filter",
+    "operation": "execute",
+    "query": "Orders.filter(p => in(p.orderPriority, [\"1-URGENT\", \"2-HIGH\"])).map(p => ({ n: count(1) }))",
+    "reference": "select count(*) as n from Orders where orderPriority in ('1-URGENT', '2-HIGH')",
+    "repeat": 5
+  },
+  {
+    "id": "filter.list.variable",
+    "category": "filter",
+    "operation": "execute",
+    "query": "Orders.filter(p => in(p.orderStatus, statuses)).map(p => ({ n: count(1) }))",
+    "data": {"statuses": ["F", "P"]},
+    "reference": "select count(*) as n from Orders where orderStatus in ('F', 'P')",
+    "repeat": 5
+  },
+  {
+    "id": "filter.text.startsWith",
+    "category": "filter",
+    "operation": "execute",
+    "query": "Parts.filter(p => startsWith(p.type, prefix)).map(p => ({ n: count(1) }))",
+    "data": {"prefix": "PROMO"},
+    "reference": "select count(*) as n from Parts where type like 'PROMO%'",
+    "repeat": 5
+  },
+  {
+    "id": "filter.text.includes",
+    "category": "filter",
+    "operation": "execute",
+    "query": "Parts.filter(p => includes(p.name, text)).map(p => ({ n: count(1) }))",
+    "data": {"text": "green"},
+    "reference": "select count(*) as n from Parts where name like '%green%'",
+    "repeat": 5
+  },
+  {
+    "id": "filter.date.equal",
+    "category": "filter",
+    "operation": "execute",
+    "query": "Orders.filter(p => p.orderDate == day).map(p => ({ n: count(1) }))",
+    "data": {"day": "1995-01-01"},
+    "reference": "select count(*) as n from Orders where orderDate = date '1995-01-01'",
+    "repeat": 5
+  },
+  {
+    "id": "filter.date.range",
+    "category": "filter",
+    "operation": "execute",
+    "query": "Orders.filter(p => p.orderDate >= from && p.orderDate < to).map(p => ({ n: count(1) }))",
+    "data": {"from": "1994-01-01", "to": "1995-01-01"},
+    "reference": "select count(*) as n from Orders where orderDate >= date '1994-01-01' and orderDate < date '1995-01-01'",
+    "repeat": 5
+  },
+  {
+    "id": "filter.date.parts",
+    "category": "filter",
+    "operation": "execute",
+    "query": "Orders.filter(p => year(p.orderDate) == 1995 && month(p.orderDate) == 3).map(p => ({ n: count(1) }))",
+    "reference": "select count(*) as n from Orders where year(orderDate) = 1995 and month(orderDate) = 3",
+    "repeat": 5
+  },
+  {
+    "id": "filter.and.or.not",
+    "category": "filter",
+    "operation": "execute",
+    "query": "Orders.filter(p => (p.orderStatus == \"F\" || p.orderStatus == \"P\") && !(p.totalPrice < 100000)).map(p => ({ n: count(1) }))",
+    "reference": "select count(*) as n from Orders where (orderStatus = 'F' or orderStatus = 'P') and not (totalPrice < 100000)",
+    "repeat": 5
+  }
+]

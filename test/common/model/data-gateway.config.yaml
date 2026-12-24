@@ -1,0 +1,16 @@
+# The gateway of the tests: the schema tpch and one user. The key is public: it is only for the tests, and the gateway
+# is published only on 127.0.0.1
+orm:
+  schemas:
+    - path: tpch
+      workspace: /workspace/tpch
+authorization:
+  users:
+    test: { roles: [tpch.default.owner], keys: [{ name: test, value: test-local-api-key }] }
+authentication:
+  adapter: local
+  type: apikey
+scripts: { enabled: true }
+transports:
+  http: { port: 9291 }
+  management: { port: 9292 }

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "join.one",
+    "category": "relation",
+    "operation": "execute",
+    "query": "Orders.filter(p => p.customer.mktSegment == segment).map(p => ({ key: p.orderKey, customer: p.customer.name }))",
+    "data": {"segment": "BUILDING"},
+    "reference": "select o.orderKey as \"key\", c.name as customer from Orders o join Customers c using (custKey) where c.mktSegment = 'BUILDING'",
+    "repeat": 5
+  },
+  {
+    "id": "join.several",
+    "category": "relation",
+    "operation": "execute",
+    "query": "Orders.filter(p => p.customer.nation.region.name == region).map(p => ({ key: p.orderKey, nation: p.customer.nation.name }))",
+    "data": {"region": "ASIA"},
+    "reference": "select o.orderKey as \"key\", n.name as nation from Orders o join Customers c using (custKey) join Nations n using (nationKey) join Regions r using (regionKey) where r.name = 'ASIA'",
+    "repeat": 5
+  },
+  {
+    "id": "include.one",
+    "category": "relation",
+    "operation": "execute",
+    "query": "Orders.filter(p => p.orderKey <= 100).include(p => p.customer.map(c => c.name)).map(p => p.orderKey)",
+    "reference": "select o.orderKey, {name: c.name} as customer from Orders o join Customers c using (custKey) where o.orderKey <= 100",
+    "repeat": 5
+  },
+  {
+    "id": "include.many",
+    "category": "relation",
+    "operation": "execute",
+    "query": "Orders.filter(p => p.orderKey <= 100).include(p => p.lineItems.map(l => [l.lineNumber, l.quantity])).map(p => p.orderKey)",
+    "reference": "select o.orderKey, list({lineNumber: l.lineNumber, quantity: l.quantity}) as lineItems from Orders o join LineItems l using (orderKey) where o.orderKey <= 100 group by o.orderKey",
+    "repeat": 5
+  },
+  {
+    "id": "include.nested",
+    "category": "relation",
+    "operation": "execute",
+    "query": "Orders.filter(p => p.orderKey <= 100).include(p => [p.customer.include(c => c.nation.map(n => n.name)).map(c => c.name), p.lineItems.include(l => l.part.map(t => t.name)).map(l => l.lineNumber)]).map(p => p.orderKey)",
+    "reference": "select o.orderKey, {name: any_value(c.name), nation: {name: any_value(n.name)}} as customer, list({lineNumber: l.lineNumber, part: {name: t.name}}) as lineItems from Orders o join Customers c using (custKey) join Nations n using (nationKey) join LineItems l using (orderKey) join Parts t using (partKey) where o.orderKey <= 100 group by o.orderKey",
+    "repeat": 5
+  },
+  {
+    "id": "include.filtered",
+    "category": "relation",
+    "operation": "execute",
+    "query": "Customers.filter(p => p.custKey <= 100).include(p => p.orders.filter(o => o.orderStatus == \"F\").map(o => o.orderKey)).map(p => p.custKey)",
+    "reference": "select c.custKey, list({orderKey: o.orderKey}) filter (where o.orderKey is not null) as orders from Customers c left join Orders o on o.custKey = c.custKey and o.orderStatus = 'F' where c.custKey <= 100 group by c.custKey",
+    "repeat": 5
+  }
+]

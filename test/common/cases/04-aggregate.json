@@ -1,0 +1,50 @@
+[
+  {
+    "id": "aggregate.all",
+    "category": "aggregate",
+    "operation": "execute",
+    "query": "LineItems.map(p => ({ sum: sum(p.quantity), avg: avg(p.discount), min: min(p.extendedPrice), max: max(p.shipDate), count: count(1) }))",
+    "reference": "select sum(quantity) as \"sum\", avg(discount) as \"avg\", min(extendedPrice) as \"min\", max(shipDate) as \"max\", count(*) as \"count\" from LineItems",
+    "repeat": 5
+  },
+  {
+    "id": "aggregate.group",
+    "category": "aggregate",
+    "operation": "execute",
+    "query": "LineItems.map(p => ({ mode: p.shipMode, status: p.lineStatus, quantity: sum(p.quantity) }))",
+    "reference": "select shipMode as mode, lineStatus as status, sum(quantity) as quantity from LineItems group by all",
+    "repeat": 5
+  },
+  {
+    "id": "aggregate.group.relation",
+    "category": "aggregate",
+    "operation": "execute",
+    "query": "LineItems.map(p => ({ region: p.supplier.nation.region.name, quantity: sum(p.quantity) })).sort(p => p.region)",
+    "reference": "select r.name as region, sum(l.quantity) as quantity from LineItems l join Suppliers s using (suppKey) join Nations n using (nationKey) join Regions r using (regionKey) group by r.name order by region",
+    "repeat": 5
+  },
+  {
+    "id": "aggregate.group.year",
+    "category": "aggregate",
+    "operation": "execute",
+    "query": "Orders.map(p => ({ year: year(p.orderDate), orders: count(1), total: sum(p.totalPrice) })).sort(p => p.year)",
+    "reference": "select year(orderDate) as year, count(*) as orders, sum(totalPrice) as total from Orders group by all order by year",
+    "repeat": 5
+  },
+  {
+    "id": "aggregate.having",
+    "category": "aggregate",
+    "operation": "execute",
+    "query": "Orders.having(p => count(1) > 25).map(p => ({ customer: p.custKey, orders: count(1) })).sort(p => p.customer)",
+    "reference": "select custKey as customer, count(*) as orders from Orders group by custKey having count(*) > 25 order by customer",
+    "repeat": 5
+  },
+  {
+    "id": "subquery.average",
+    "category": "subquery",
+    "operation": "execute",
+    "query": "Customers.filter(p => p.acctBal > Customers.map(c => ({ average: avg(c.acctBal) }))).map(p => p.custKey)",
+    "reference": "select custKey from Customers where acctBal > (select avg(acctBal) from Customers)",
+    "repeat": 5
+  }
+]

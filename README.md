@@ -36,6 +36,12 @@ This repository contains the labs of the [λORM Data Gateway](https://github.com
 
 [The Data Gateway from a Python application](https://github.com/lambda-orm/data-gateway-labs/tree/main/labs/python)
 
+## Tests
+
+`test/`: the automatic tests of the gateway, that run in Docker with one command and write a report.
+
+- [PostgreSQL](https://github.com/lambda-orm/data-gateway-labs/tree/main/test/dialects/postgres)
+
 ## Source
 
 `source/`: the data the labs load (`countries/data.json`).

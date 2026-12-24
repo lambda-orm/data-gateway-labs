@@ -1,0 +1,76 @@
+[
+  {
+    "id": "read.key",
+    "category": "read",
+    "operation": "execute",
+    "query": "Orders.filter(p => p.orderKey == key)",
+    "data": {"key": 1},
+    "reference": "select * from Orders where orderKey = 1",
+    "repeat": 5
+  },
+  {
+    "id": "read.compositeKey",
+    "category": "read",
+    "operation": "execute",
+    "query": "PartSupps.filter(p => p.partKey == part && p.suppKey == supp)",
+    "data": {"part": 1, "supp": 2},
+    "reference": "select * from PartSupps where partKey = 1 and suppKey = 2",
+    "repeat": 5
+  },
+  {
+    "id": "read.all",
+    "category": "read",
+    "operation": "execute",
+    "query": "Customers",
+    "reference": "select * from Customers",
+    "repeat": 5
+  },
+  {
+    "id": "read.map",
+    "category": "read",
+    "operation": "execute",
+    "query": "Customers.map(p => ({ key: p.custKey, name: p.name, balance: p.acctBal }))",
+    "reference": "select custKey as \"key\", name, acctBal as balance from Customers",
+    "repeat": 5
+  },
+  {
+    "id": "read.expressions",
+    "category": "read",
+    "operation": "execute",
+    "query": "Parts.map(p => ({ key: p.partKey, name: upper(p.name), length: len(p.name), double: p.retailPrice * 2 }))",
+    "reference": "select partKey as \"key\", upper(name) as name, length(name) as length, retailPrice * 2 as double from Parts",
+    "repeat": 5
+  },
+  {
+    "id": "read.distinct",
+    "category": "read",
+    "operation": "execute",
+    "query": "Orders.distinct(p => ({ status: p.orderStatus, priority: p.orderPriority }))",
+    "reference": "select distinct orderStatus as status, orderPriority as priority from Orders",
+    "repeat": 5
+  },
+  {
+    "id": "read.sort",
+    "category": "read",
+    "operation": "execute",
+    "query": "Customers.map(p => ({ key: p.custKey, nation: p.nationKey, balance: p.acctBal })).sort(p => [p.nation, desc(p.balance), p.key])",
+    "reference": "select custKey as \"key\", nationKey as nation, acctBal as balance from Customers order by nation, balance desc, \"key\"",
+    "repeat": 5
+  },
+  {
+    "id": "read.page.first",
+    "category": "read",
+    "operation": "execute",
+    "query": "Orders.map(p => ({ key: p.orderKey, total: p.totalPrice })).sort(p => p.key).page(1, 100)",
+    "reference": "select orderKey as \"key\", totalPrice as total from Orders order by \"key\" limit 100",
+    "repeat": 5
+  },
+  {
+    "id": "read.page.deep",
+    "category": "read",
+    "operation": "execute",
+    "query": "Orders.map(p => ({ key: p.orderKey, total: p.totalPrice })).sort(p => p.key).page(150, 100)",
+    "reference": "select orderKey as \"key\", totalPrice as total from Orders order by \"key\" limit 100 offset 14900",
+    "repeat": 5
+  }
+]

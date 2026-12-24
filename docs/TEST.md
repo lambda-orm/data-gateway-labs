@@ -1,6 +1,7 @@
 # Tests de la Data Gateway: diseño
 
-Estado: **diseño acordado**, nada implementado todavía. Las decisiones tomadas están [al final](#decisiones).
+Estado: **paso 1 implementado** (la base común y [`dialects/postgres`](../test/dialects/postgres/README.md)); el resto es
+diseño acordado. Ver el [orden de implementación](#orden-de-implementación) y las [decisiones](#decisiones).
 
 Los laboratorios de `labs/` son tutoriales: enseñan algo paso a paso. Los tests de este documento son otra cosa y van
 aparte, en `test/`: **prueban que todo funcione**. Se lanzan con un comando, corren solos y dejan un reporte.
@@ -55,12 +56,15 @@ también servicios, que corren uno detrás del otro y terminan:
 
 ```sh
 docker compose up -d --wait database gateway
-docker compose up -d prepare    # espera a que termine con `docker wait`
-docker compose up -d run        # igual
-docker compose logs gateway > "$RESULTS/gateway.log"
-docker compose up -d report     # corre siempre, también si un paso falló
+docker compose run --rm prepare
+docker compose run --rm run
+docker compose logs gateway > "$RESULTS_DIR/gateway.log"
+docker compose run --rm report     # corre siempre, también si un paso falló
 docker compose --profile steps down -v
 ```
+
+Antes que la gateway corre un cuarto servicio, `config`: arma su `lambdaORM.yaml` con el modelo común y lo propio de
+`lab.yaml` (dialecto, conexión y tipos).
 
 Los pasos llevan el perfil `steps`, para que un `docker compose up` a mano levante solo la base y la gateway. Lo común
 (la gateway, `prepare` y `report`) está en `common/compose.yaml`, y cada test lo toma con `extends`. Los contenedores
@@ -68,7 +72,7 @@ comparten la carpeta de resultados y se hablan por la red de compose.
 
 ### Qué hace `stop`
 
-1. Detiene el paso en curso con `docker compose stop`.
+1. Detiene el paso en curso.
 2. Escribe el reporte con lo que llegó a correr. El estado queda en `STOPPED` y los demás casos, en `not run`.
 3. Baja los contenedores y borra los volúmenes de la corrida. Los resultados quedan.
 
@@ -104,6 +108,7 @@ results/2026-12-24T18-30-00_sf0.01/
   database.log    el log del contenedor de la base
   stats.csv       CPU y memoria de cada contenedor durante la prueba (docker stats)
   errors.log      solo si hubo errores
+  raw/            los casos tal como corrieron y todos los resultados
 ```
 
 **`errors.log` existe solo si hubo errores.** Por cada uno: el caso, la consulta, sus datos, lo esperado, lo recibido,
@@ -207,18 +212,28 @@ Un caso es una consulta de λORM con sus datos y lo que se espera:
 
 ```json
 {
-  "id": "read.tpch.q06",
-  "category": "aggregate",
+  "id": "tpch.q06",
+  "category": "tpch",
   "operation": "execute",
   "query": "LineItems.filter(p => p.shipDate >= from && p.shipDate < to && between(p.discount, 0.05, 0.07) && p.quantity < 24).map(p => ({ revenue: sum(p.extendedPrice * p.discount) }))",
   "data": { "from": "1994-01-01", "to": "1995-01-01" },
-  "reference": "select sum(l_extendedprice * l_discount) as revenue from lineitem where l_shipdate >= date '1994-01-01' and l_shipdate < date '1995-01-01' and l_discount between 0.05 and 0.07 and l_quantity < 24",
+  "reference": "select sum(extendedPrice * discount) as revenue from LineItems where shipDate >= date '1994-01-01' and shipDate < date '1995-01-01' and discount between 0.05 and 0.07 and quantity < 24",
   "repeat": 5
 }
 ```
 
-`reference` es el SQL que corre DuckDB para obtener lo esperado. Las escrituras usan en su lugar `expect` (lo que
-devuelven) y `verify` (una lectura posterior que confirma lo que quedó escrito).
+`reference` es el SQL que corre DuckDB para obtener lo esperado, con los nombres del modelo. Las escrituras usan en su
+lugar:
+
+| Campo | Qué es |
+|---|---|
+| `setup` | lo que se escribe antes |
+| `expect` | lo que devuelve: `result` (el valor), `rows` (cuántas filas) o `error` (el código) |
+| `verify` | lecturas posteriores que confirman lo que quedó escrito, cada una con su `expect` |
+| `cleanup` | lo que borra lo que el caso escribió |
+
+Las filas de las escrituras masivas no están en el archivo: `{ "$repeat": 1000, "from": 900000000, "row": {…} }` las
+describe y `prepare` las genera. Los clientes reciben los casos con sus datos completos, en `raw/cases.json`.
 
 ### Catálogo inicial
 
@@ -255,6 +270,7 @@ dialect: MySQL
 connection: { host: database, port: 3306, user: lab, password: lab, database: tpch }
 maxSf: 1
 batch: 10000                # filas por lote en la carga
+dbTypes: { decimal: "decimal(15,2)" }   # por tipo, o por propiedad: Orders.orderKey
 unsupported: {}             # id o categoría del caso: motivo
 ```
 
@@ -302,7 +318,7 @@ máquina. Todos cumplen el mismo contrato:
 - **Escribe** en la carpeta de resultados una línea JSON por ejecución:
 
 ```json
-{"id":"read.tpch.q06","run":1,"ms":12.4,"rows":1,"result":[{"revenue":1193053.2253}],"error":null}
+{"id":"tpch.q06","step":"run","run":1,"ms":12.4,"rows":1,"result":[{"revenue":1193053.2253}],"error":null}
 ```
 
 El programa **no decide si está bien**: eso lo hace el paso `report`, igual para todos. Así ningún cliente se valida a sí mismo.
@@ -475,11 +491,19 @@ También aparecieron límites que el diseño tiene en cuenta:
 | Una condición dentro de un agregado (`sum(a == b ? 1 : 0)`) da error | Q12 y Q14 quedan fuera hasta encontrar otra forma de escribirlas |
 | Un filtro del tipo "tiene alguna línea que…" con `exists` o `some` da error | Q4, Q21 y Q22 quedan fuera por ahora |
 
+La implementación del paso 1 agregó estos, medidos con PostgreSQL 17:
+
+| Hallazgo | Consecuencia |
+|---|---|
+| Insertar la fecha `9999-12-31` da `internal` (500, `error serializing parameter`), en 9.36.0 y en 9.38.5; con `2262-04-12` funciona | caso `type.date.max`: falla hasta que se corrija en la gateway |
+| Una consulta cortada (`p.name == `) da `internal` (500) en 9.36.0; en 9.38.5 ya da `invalid` | caso `error.syntax`: falla con la versión vieja |
+| PostgreSQL no crea índices para las claves foráneas: borrar 4 000 `Parts` tardaba 8 s | el modelo los declara; ahora tarda 0,1 s |
+
 Los tipos propios de un motor (`numeric`, `bigint`) no pueden ir en el modelo común: cada `lab.yaml` ajusta los suyos.
 
 ## Orden de implementación
 
-1. **Base:** datos, modelo, imagen de herramientas, `start`, `stop` y reporte, con `dialects/postgres` completo, incluido su
+1. ✅ **Base:** datos, modelo, imagen de herramientas, `start`, `stop` y reporte, con `dialects/postgres` completo, incluido su
    `README.md`, que sirve de modelo para los demás.
 2. **Etapa A** de dialectos. Es donde el catálogo de casos se ajusta.
 3. **Etapas B y C** de dialectos.
