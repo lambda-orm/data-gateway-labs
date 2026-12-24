@@ -27,6 +27,23 @@ def abort(message):
     fail(message)
 
 
+def reduce(db, share):
+    """Less data than the 0.01, for the engines that write a row at a time: below it, dbgen repeats keys of partsupp.
+    It leaves the first parts, customers and orders, and what refers to the others goes to the ones that stay"""
+    parts, customers, orders = (round(rows * share) for rows in (2000, 1500, 15000))
+    db.execute(f'''
+        delete from part where p_partkey > {parts};
+        delete from partsupp where ps_partkey > {parts};
+        delete from customer where c_custkey > {customers};
+        delete from orders where o_orderkey > (select o_orderkey from orders order by o_orderkey offset {orders - 1} limit 1);
+        update orders set o_custkey = (o_custkey - 1) % {customers} + 1;
+        delete from lineitem where l_orderkey not in (select o_orderkey from orders);
+        update lineitem set l_partkey = (l_partkey - 1) % {parts} + 1;
+        update lineitem set l_suppkey = (select ps_suppkey from (
+            select *, row_number() over (partition by ps_partkey order by ps_suppkey) as n from partsupp) s
+          where ps_partkey = l_partkey and n = (l_linenumber - 1) % 4 + 1)''')
+
+
 def generate():
     os.makedirs(os.path.dirname(DATABASE), exist_ok=True)
     # two tests can start at the same time: only one generates, the other waits
@@ -40,7 +57,9 @@ def generate():
             os.remove(partial)
         db = duckdb.connect(partial, config={'extension_directory': '/opt/duckdb'})
         db.execute('load tpch')
-        db.execute(f'call dbgen(sf={float(SF)})')
+        db.execute(f'call dbgen(sf={max(float(SF), 0.01)})')
+        if float(SF) < 0.01:
+            reduce(db, float(SF) / 0.01)
         db.close()
         os.rename(partial, DATABASE)
 

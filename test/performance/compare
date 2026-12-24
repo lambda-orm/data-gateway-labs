@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The last run of each language, side by side. It leaves the table in results/, and prints where
+set -euo pipefail
+cd "$(dirname "$0")/.."
+file=performance/results/compare_$(date +%Y-%m-%dT%H-%M-%S).md
+mkdir -p performance/results
+docker run --rm -v "$PWD:/tests:ro" -v "$PWD/common/tools:/tools:ro" data-gateway-labs/test-tools python compare.py performance > "$file" \
+  || { rm -f "$file"; exit 1; }
+echo "$PWD/$file"

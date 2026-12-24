@@ -1,5 +1,6 @@
 name: couchdb
 family: dialects
+sf: 0.001           # the scale factor by default: λORM writes a document at a time, and each one takes milliseconds
 dialect: CouchDB
 connection: { url: "http://database:5984", database: tpch, user: lab, password: lab }
 maxSf: 0.01

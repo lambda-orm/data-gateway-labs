@@ -1,5 +1,6 @@
 name: opensearch
 family: dialects
+sf: 0.001           # the scale factor by default: λORM writes a document at a time, and each one takes milliseconds
 dialect: OpenSearch
 connection: { url: "http://database:9200" }
 maxSf: 0.01

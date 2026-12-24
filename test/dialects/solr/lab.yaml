@@ -1,5 +1,6 @@
 name: solr
 family: dialects
+sf: 0.001           # the scale factor by default: λORM writes a document at a time, and each one takes milliseconds
 dialect: Solr
 connection: { url: "http://database:8983/solr", core: tpch }
 maxSf: 0.01
