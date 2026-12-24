@@ -247,8 +247,8 @@ lote no ayuda. Hay que leer por páginas.
 - Esos motores tienen escritura por lotes: `_bulk` con un solo refresco al final, `_bulk_docs` en CouchDB, un `update`
   con muchos documentos en Solr.
 - Para poder correr, el test de Elasticsearch y el de OpenSearch hacen que el refresco sea inmediato
-  (`max_refresh_listeners: 0`), el de Solr guarda en memoria, y todos usan scale factor 0.001. Aun así,
-  `bulk.insert.10000` pasa los 60 segundos.
+  (`max_refresh_listeners: 0`), el de Solr guarda en memoria, y todos usan scale factor 0.001. Aun así, `bulk.insert.10000`
+  pasa los 60 segundos en Elasticsearch y OpenSearch.
 - También se nota al leer: contar 60 000 filas en Cosmos DB pasa los 120 segundos de `server.timeout`, porque las trae
   todas.
 
