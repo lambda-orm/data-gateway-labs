@@ -539,6 +539,8 @@ Los motores y las otras familias agregaron estos. Los que son errores están en 
 | En los motores de búsqueda y en algunos de documentos, λORM escribe de a un documento | esos tests usan `0.001` |
 | `comment` y `size` son palabras reservadas en Oracle | el modelo usa `remark` y `partSize`; la entidad `Notes`, con esos nombres, prueba el caso |
 | `docker stats` tarda varios segundos con muchos contenedores | la CPU de cada paso se lee de los cgroups |
+| Con 2 CPU por réplica, la base llegaba a su límite con 2 réplicas y `scale` medía la base | 1 CPU por réplica, 12 para la base, y consultas más chicas: 4 réplicas dan 2,3 veces las llamadas de una |
+| En una sola máquina, los núcleos no son todos iguales y se reparten entre los contenedores | la eficiencia de `scale` (58 % con 4) es un piso: con una máquina por réplica debería ser mayor |
 | Un balanceador puede mandar una llamada por una conexión que la gateway está cerrando | `elastic` saca la réplica de HAProxy antes de detenerla |
 
 ## Orden de implementación

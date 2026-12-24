@@ -18,7 +18,7 @@ const READS = {
 	aggregate: () => {
 		const from = orderKey()
 		return ['LineItems.filter(p => p.orderKey >= from && p.orderKey < to).map(p => ({ flag: p.returnFlag, lines: count(1), price: sum(p.extendedPrice) }))',
-			{ from, to: from + 4000 }]
+			{ from, to: from + 400 }]
 	}
 }
 const WRITES = {

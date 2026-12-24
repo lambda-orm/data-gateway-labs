@@ -12,7 +12,7 @@ family_option() {
 }
 
 # the file that says that the volume has all the data, of this model
-mark() { echo "/data/lab-$(cat "$COMMON/model/lambdaORM.yaml" "$COMMON/tools/prepare.py" | md5sum | cut -c1-12)"; }
+mark() { echo "/data/lab-$(md5sum < "$COMMON/model/lambdaORM.yaml" | cut -c1-12)"; }
 
 before_up() {
   local image; image=$(docker compose config --format json database | sed -n 's/.*"image": "\(.*\)".*/\1/p' | head -1)

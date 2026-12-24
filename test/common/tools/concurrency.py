@@ -10,7 +10,7 @@ import sys
 from lib import RAW, dgw, lab, read_json, table
 
 # the CPUs of compose.yaml
-CPUS = {'gateway': 2, 'database': 8, 'run': 6, 'balancer': 2}
+CPUS = {'gateway': 1, 'database': 12, 'run': 6, 'balancer': 2}
 BUSY = 0.85     # from this share of its CPU, a container is at its limit
 NOTICE = 3      # seconds the balancer has to notice that a replica died: it asks each second, twice
 
@@ -246,7 +246,7 @@ def sections(report):
     lines = ['## Load', '', table(['', ''], [
         ('Replicas', setup.get('replicas')), ('Calls at the same time', setup.get('steps')), ('Seconds of each step', setup.get('seconds')),
         ('Mix', setup.get('mix')), ('Pool of each replica', setup.get('pool')),
-        ('CPU', 'gateway 2 each replica, database 8, k6 6, HAProxy 2')]), '',
+        ('CPU', 'gateway 1 each replica, database 12, k6 6, HAProxy 2')]), '',
         '## Checks', '', table(['Check', 'State', 'What'], [(c['id'], c['state'], c['what']) for c in report['cases']]), '']
     done = steps()
     report['steps'] = [{'replicas': n, 'calls': vus, **s} for n, vus, s in done]

@@ -9,7 +9,7 @@ errors, or a p95 over 2 seconds. It fails if it does not get to `minimum` (50).
 ## Requirements
 
 Docker with Compose, `bash` and `flock` (Linux). Nothing else is installed: `dgw`, k6, DuckDB and Python run in
-containers. The first run downloads the images.
+containers. The first run downloads the images; the next ones take about 3 minutes.
 
 ## Run it
 
@@ -71,7 +71,7 @@ k6 ──> HAProxy ───────┼─> gateway 2 ─┼──> PostgreS
                       └─> gateway N ─┘
 ```
 
-- Each replica has 2 CPUs, the database 8, k6 6 and HAProxy 2: `start` warns if the machine has fewer than they add up
+- Each replica has 1 CPU, the database 12, k6 6 and HAProxy 2: `start` warns if the machine has fewer than they add up
   to.
 - Replicas × pool has to fit in the connections of the database (200): `start` checks it.
 - HAProxy sends a call again only when it did not get to a replica: one that got there could be a write.

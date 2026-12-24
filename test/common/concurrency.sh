@@ -39,8 +39,8 @@ family_check() {
   if [ $(($(most "$replicas") * pool)) -gt $((MAX_CONNECTIONS - 10)) ]; then
     echo "$(most "$replicas") replicas with a pool of $pool are more than the $((MAX_CONNECTIONS - 10)) connections of the database" >&2; return 1
   fi
-  # the ones compose.yaml gives: 2 to each replica, 8 to the database, 6 to k6 and 2 to HAProxy
-  cpus=$(($(most "$replicas") * 2 + 16))
+  # the ones compose.yaml gives: 1 to each replica, 12 to the database, 6 to k6 and 2 to HAProxy
+  cpus=$(($(most "$replicas") + 20))
   if [ "$cpus" -gt "$(nproc)" ]; then echo "WARNING: the containers can use $cpus CPUs and the machine has $(nproc): the result is not valid" >&2; fi
   export POOL=$pool MIX=$mix STEP_SECONDS=$seconds
 }

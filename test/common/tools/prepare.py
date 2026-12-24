@@ -160,6 +160,7 @@ out, error, _ = dgw('version', '--compact')
 if error:
     abort(f'the gateway does not answer: {error}')
 state['versions'] = {'gateway': json.loads(out).get('gateway'), 'dgw': dgw_version()}
+save()
 if lab.get('push', True) and not os.environ.get('DATA_READY'):
     log('push')
     out, error, ms = dgw('push', '--yes')
