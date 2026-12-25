@@ -51,6 +51,7 @@ OpenSearch, Solr, DynamoDB, Couchbase y Cosmos DB.
 | [E19](#e19) | baja | borrar un padre con hijos da `internal` y no `foreign_key` | SQL Server | `error.foreignKey.children` |
 | [E20](#e20) | baja | lo que no está soportado da `internal` (500) y no `invalid` | MongoDB | `write.upsert.*` |
 | [E21](#e21) | baja | detalles de `dgw` y de la documentación | — | — |
+| [E22](#e22) | alta | JPA no escribe una columna mapeada también como relación de solo lectura | proveedor de JPA 0.2.2 | `write.insert.include`, `bulk.insert.include`, `error.foreignKey.parent`, `type.date`, `type.date.max` |
 
 ## La última pasada
 
@@ -81,8 +82,8 @@ El 2026-12-24, con la gateway 9.38.5, los 76 casos en los 22 motores:
 | elasticsearch | 0.001 | 52 | 10 | 4 | 10 |
 | opensearch | 0.001 | 52 | 10 | 4 | 10 |
 
-- **Clientes:** los ocho dan el mismo resultado, 75 `ok` y un `error`, que es E6. No apareció ningún error propio de un
-  cliente.
+- **Clientes:** ocho dan el mismo resultado, 75 `ok` y un `error`, que es E6. El noveno, `java-jpa` (agregado el
+  2026-12-25), da 67 `ok`, 5 fallos, que son E22, y 4 `unsupported`.
 - **Rendimiento:** los ocho lenguajes pasan, con un millón de filas.
 - **Concurrencia:** pasan los cuatro tests. Una réplica con 1 CPU responde unas 4 300 llamadas por segundo; cuatro, unas
   10 100.
@@ -272,6 +273,28 @@ busca `foreign key`. El `insert` sin padre sí da `foreign_key`.
   not found`.
 - `data-gateway/lab/tpch` tiene `{ dbType: numeric(15,2) }` sin comillas: en YAML se corta en la coma, y un `push`
   fallaría.
+
+### E22
+
+**El proveedor de JPA no escribe una columna mapeada dos veces: como campo y como relación de solo lectura.** Es un
+mapeo habitual, para tener la clave a mano sin leer la relación:
+
+```java
+@Column(name = "o_custkey")
+public Integer custKey;
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "o_custkey", insertable = false, updatable = false)
+public Customer customer;
+```
+
+- **Al insertar**, `custKey` no viaja: `Cannot be null property custKey in entity Orders`. Si la columna admitiera nulos,
+  por lo que dice el código se guardaría un nulo sin aviso (esto no se probó).
+- **Al modificar, el cambio se pierde sin aviso**: se lee el pedido 1 (`custKey` 370), se le pone 1 y el `commit` termina
+  bien, pero la base sigue con 370. Comprobado con un programa aparte: ningún caso lo cubre.
+- Causa, en `data-gateway/packages/client-java/jpa/core`: `EntityModel.java:1031` agrega a `notInserted` y `notUpdated`
+  la propiedad de la relación (`custKey`), y `Session.entityOp` la saca de la fila aunque haya un campo que sí la escribe.
+- Solución: que una propiedad quede fuera solo si **ninguno** de los campos que la mapean la escribe.
+- Sin ese doble mapeo pasan todos esos casos menos `type.date.max`, que ahí falla por E6.
 
 ## No son errores, pero conviene saberlos
 

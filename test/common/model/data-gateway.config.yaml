@@ -11,6 +11,8 @@ authentication:
   adapter: local
   type: apikey
 scripts: { enabled: true }
+# the flush of JPA writes in an interactive transaction
+transactions: { enabled: true }
 transports:
   http: { port: 9291 }
   management: { port: 9292 }

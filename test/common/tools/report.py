@@ -167,7 +167,7 @@ def judge(case, lines, unsupported, references):
             result['problems'].append({'step': line['step'], 'run': line['run'], 'state': state, 'why': why,
                                        'query': step['query'], 'data': step.get('data'), 'operation': step['operation'],
                                        'expected': step.get('reference') or step.get('expect'),
-                                       'received': line['error'] or line['result']})
+                                       'received': line['error'] or line['result'], 'sent': line.get('sent')})
     runs = [line for line in lines if line['step'] == 'run']
     if runs:
         times = [line['ms'] for line in runs]
@@ -266,6 +266,7 @@ def errors(report):
                 f"== {case['id']}{where}: {problem['state']}",
                 f"problem:  {cut(problem['why'])}",
                 f"query:    {problem['query']}",
+                *([f"sent:     {problem['sent']}"] if problem.get('sent') else []),     # JPA: its JPQL
                 f"data:     {short(problem['data'], 4000)}",
                 f"expected: {short(problem['expected'], 4000)}",
                 f"received: {short(problem['received'], 4000)}",

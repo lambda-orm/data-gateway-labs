@@ -169,7 +169,7 @@ test/
       lab.yaml        dialecto, conexión, ajustes del mapping y lo que no soporta
     mysql/  mariadb/  sqlserver/  oracle/  mongodb/  …
   clients/
-    dgw/  node/  go/  python/  rust/  csharp/  java/  kotlin/
+    dgw/  node/  go/  python/  rust/  csharp/  java/  java-jpa/  kotlin/
       README.md
       start  stop
       compose.yaml  lab.yaml
@@ -336,6 +336,7 @@ corre el cliente:
 | `rust` | `lambdaorm-data-gateway-client` (crates.io) | |
 | `csharp` | `LambdaOrm.DataGateway.Client` | |
 | `java` | `io.github.lambda-orm:data-gateway-client` | |
+| `java-jpa` | `io.github.lambda-orm:data-gateway-jpa-3.2` | los mismos casos, pedidos con entidades y JPQL |
 | `kotlin` | el mismo cliente de Java | prueba su uso desde Kotlin |
 
 ### Cómo corre los mismos casos
@@ -362,8 +363,14 @@ La suite `data-gateway/packages/conformance` ya prueba el protocolo de los clien
 tests prueban lo que ella no cubre: el paquete **publicado**, contra una **imagen** de la gateway, con volumen y
 midiendo tiempos. Empiezan solo por REST; WebSocket sería una opción posterior (`--transport ws`).
 
-JPA no está en esta familia: no ejecuta el texto de λORM, así que no puede correr los mismos casos. Sí está en la de
-rendimiento.
+### Java: el cliente y JPA
+
+JPA no ejecuta el texto de λORM. Su programa tiene la traducción de cada caso: JPQL para las consultas
+(`app/src/main/resources/queries.json`), y `persist`, `merge` o una transacción para las escrituras. Los datos y lo
+esperado son los mismos. Un caso sin traducción da error, así uno nuevo no pasa inadvertido.
+
+- Lo que JPA no puede expresar figura como `unsupported`: leer por lotes (`stream`) y un `include` con filtro.
+- El proveedor necesita `transactions: { enabled: true }` en la gateway, para que un `flush` escriba.
 
 ## Familia 3: rendimiento por lenguaje
 
