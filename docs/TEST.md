@@ -1,7 +1,8 @@
 # Tests de la Data Gateway
 
 Estado: **implementado**, las cuatro familias y el resumen. Los errores de la gateway que encontraron están en
-[TEST_ERRORS.md](TEST_ERRORS.md). Cada test tiene su `README.md`, que alcanza para usarlo; aquí está el diseño.
+[TEST_ERRORS.md](TEST_ERRORS.md). La lista de los tests, cómo lanzarlos y sus comparaciones están en
+[test/README.md](../test/README.md) y en el `README.md` de cada familia; aquí está el diseño.
 
 Los laboratorios de `labs/` son tutoriales: enseñan algo paso a paso. Los tests de este documento son otra cosa y van
 aparte, en `test/`: **prueban que todo funcione**. Se lanzan con un comando, corren solos y dejan un reporte.
@@ -151,6 +152,7 @@ Si un caso declarado `unsupported` funciona, el reporte lo señala: hay que actu
 
 ```text
 test/
+  README.md           las familias; cada una tiene el suyo, con la lista de sus tests y sus comparaciones
   all                 corre varios tests y arma el resumen
   common/
     compose.yaml      los servicios comunes: gateway, prepare y report
