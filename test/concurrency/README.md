@@ -18,10 +18,10 @@ commands are relative to this folder.
 
 | Test | What it does | What it is for | It passes if | Run it | Takes |
 |---|---|---|---|---|--:|
-| [load](load/README.md) | one replica, from 1 to 400 calls at the same time | find how much one replica answers well | it answers well with 50 calls or more | [▶ start](load/start) `./load/start` | 3 min |
-| [scale](scale/README.md) | the same steps of load with 1, 2 and 4 replicas | know how much more several replicas answer | every replica gets its part, and the calls per second grow at least 1.3 times | [▶ start](scale/start) `./scale/start` | 5 min |
-| [elastic](elastic/README.md) | with a constant load, adds replicas, takes one out and kills another | know if the gateway can change its size without a stop | adding and taking out give no errors, and killing one only loses the calls until HAProxy notices | [▶ start](elastic/start) `./elastic/start` | 2 min |
-| [consistency](consistency/README.md) | writes at the same time on the same data, from 3 replicas | know if concurrent writes are safe | nothing is lost and nothing is duplicated | [▶ start](consistency/start) `./consistency/start` | 2 min |
+| [load](load/README.md) | one replica, from 1 to 400 calls at the same time | find how much one replica answers well | it answers well with 50 calls or more ([`load.minimum`](../CASES.md#loadminimum)) | [▶ start](load/start) `./load/start` | 3 min |
+| [scale](scale/README.md) | the same steps of load with 1, 2 and 4 replicas | know how much more several replicas answer | every replica gets its part, and the calls per second grow at least 1.3 times ([`scale.shared`](../CASES.md#scaleshared), [`scale.gain`](../CASES.md#scalegain)) | [▶ start](scale/start) `./scale/start` | 5 min |
+| [elastic](elastic/README.md) | with a constant load, adds replicas, takes one out and kills another | know if the gateway can change its size without a stop | adding and taking out give no errors, and killing one only loses the calls until HAProxy notices ([`elastic.add`](../CASES.md#elasticadd), [`elastic.remove`](../CASES.md#elasticremove), [`elastic.kill`](../CASES.md#elastickill)) | [▶ start](elastic/start) `./elastic/start` | 2 min |
+| [consistency](consistency/README.md) | writes at the same time on the same data, from 3 replicas | know if concurrent writes are safe | nothing is lost and nothing is duplicated ([`consistency.unique`](../CASES.md#consistencyunique), [`consistency.counter`](../CASES.md#consistencycounter), [`consistency.transaction`](../CASES.md#consistencytransaction)) | [▶ start](consistency/start) `./consistency/start` | 2 min |
 
 ## Run them
 
@@ -41,7 +41,8 @@ CPU: `start` warns if the machine has fewer than they add up to (24 with 4 repli
 ## Results
 
 Runs of 2026-12-24, gateway 9.38.5, on an Intel Core i7-14700HX with 28 threads and 31 GB. Each replica has 1 CPU and 20
-connections, the database 12 CPUs, k6 6 and HAProxy 2. The mix is 80 % of reads and 20 % of writes. The four tests pass.
+connections, the database 12 CPUs, k6 6 and HAProxy 2. The [mix of queries](../CASES.md#the-mix-of-queries) is 80 % of
+reads and 20 % of writes. The four tests pass.
 
 ### load: one replica
 
@@ -90,9 +91,9 @@ connections, the database 12 CPUs, k6 6 and HAProxy 2. The mix is 80 % of reads 
 
 | Check | Result |
 |---|---|
-| 50 callers insert the same 200 keys | 200 confirmed, 9 800 rejected with `unique`, 200 rows |
-| 50 callers add 1 to the same row, 40 times each | 2 000 confirmed, and the row has 2 000 |
-| 2 000 transactions, half of them with an error | 1 000 whole and 1 000 undone: 1 000 orders and 3 000 lines |
+| [`consistency.unique`](../CASES.md#consistencyunique): 50 callers insert the same 200 keys | 200 confirmed, 9 800 rejected with `unique`, 200 rows |
+| [`consistency.counter`](../CASES.md#consistencycounter): 50 callers add 1 to the same row, 40 times each | 2 000 confirmed, and the row has 2 000 |
+| [`consistency.transaction`](../CASES.md#consistencytransaction): 2 000 transactions, half of them with an error | 1 000 whole and 1 000 undone: 1 000 orders and 3 000 lines |
 
 ## Good to know
 

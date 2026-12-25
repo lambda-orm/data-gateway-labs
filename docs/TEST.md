@@ -152,6 +152,7 @@ Si un caso declarado `unsupported` funciona, el reporte lo señala: hay que actu
 
 ```text
 test/
+  CASES.md            qué es cada caso: su consulta, sus datos y lo que debe responder
   README.md           las familias; cada una tiene el suyo, con la lista de sus tests y sus comparaciones
   all                 corre varios tests y arma el resumen
   common/

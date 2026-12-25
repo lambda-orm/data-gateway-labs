@@ -8,10 +8,10 @@ one at a time, on PostgreSQL 17:
 
 | Query | What it brings | Sizes |
 |---|---|---|
-| `flat` | `LineItems`, 16 columns | 10 000, 100 000 and 1 000 000 rows |
-| `narrow` | `LineItems`, 3 columns | 100 000 and 1 000 000 rows |
-| `nested` | `Orders` with their customer and their lines | 10 000 and 100 000 orders |
-| `aggregate` | Q1 of TPC-H: 4 rows | the work is of the database |
+| [`flat`](../../CASES.md#query-flat) | `LineItems`, 16 columns | 10 000, 100 000 and 1 000 000 rows |
+| [`narrow`](../../CASES.md#query-narrow) | `LineItems`, 3 columns | 100 000 and 1 000 000 rows |
+| [`nested`](../../CASES.md#query-nested) | `Orders` with their customer and their lines | 10 000 and 100 000 orders |
+| [`aggregate`](../../CASES.md#query-aggregate) | Q1 of TPC-H: 4 rows | the work is of the database |
 
 Each one with `execute` (the whole list) and with `stream` (by batches); the largest ones only with `stream`. Every row
 is read into a type of the language. A result with other rows or another checksum than the ones of DuckDB is `wrong`,

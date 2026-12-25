@@ -3,9 +3,9 @@
 ## Goal
 
 Checks that the λORM Data Gateway works on **etcd 3.5** (`quay.io/coreos/etcd:v3.5.17`): it loads the 8 entities of
-TPC-H through the gateway (`bulkInsert`) and runs the 76 cases that every engine shares
-([common/cases](../../common/cases)) with `dgw`: reads, filters, relations, aggregates, streaming, writes, transactions,
-errors and types. The expected results of the reads come from DuckDB, on the same data.
+TPC-H through the gateway (`bulkInsert`) and runs the 76 cases that every engine shares ([what each one
+is](../../CASES.md)) with `dgw`: reads, filters, relations, aggregates, streaming, writes, transactions, errors and
+types. The expected results of the reads come from DuckDB, on the same data.
 
 ## Requirements
 
@@ -72,7 +72,11 @@ Each run has its folder in `results/`, that is not in git:
 
 These cases count as `unsupported`, not as failures (`unsupported` of [lab.yaml](lab.yaml)):
 
-- λORM does not read a field of a relation on etcd in the same query (use include): `join.one`, `join.several`,
-  `aggregate.group.relation`, `tpch.q03`, `tpch.q05`.
-- λORM only updates and deletes by the key on etcd: `write.updateAll`, `bulk.updateAll`, `bulk.delete`.
-- etcd has no foreign keys: `error.foreignKey.parent`, `error.foreignKey.children`.
+- λORM does not read a field of a relation on etcd in the same query (use include):
+  [`join.one`](../../CASES.md#joinone), [`join.several`](../../CASES.md#joinseveral),
+  [`aggregate.group.relation`](../../CASES.md#aggregategrouprelation), [`tpch.q03`](../../CASES.md#tpchq03),
+  [`tpch.q05`](../../CASES.md#tpchq05).
+- λORM only updates and deletes by the key on etcd: [`write.updateAll`](../../CASES.md#writeupdateall),
+  [`bulk.updateAll`](../../CASES.md#bulkupdateall), [`bulk.delete`](../../CASES.md#bulkdelete).
+- etcd has no foreign keys: [`error.foreignKey.parent`](../../CASES.md#errorforeignkeyparent),
+  [`error.foreignKey.children`](../../CASES.md#errorforeignkeychildren).

@@ -30,28 +30,28 @@ OpenSearch, Solr, DynamoDB, Couchbase y Cosmos DB.
 
 | # | Gravedad | Error | Motores | Caso |
 |---|---|---|---|---|
-| [E1](#e1) | alta | una subconsulta tira el hilo y corta la conexión | en memoria | `subquery.average` |
-| [E2](#e2) | alta | una relación de dos niveles o más responde mal | MongoDB, FerretDB | `join.several`, `aggregate.group.relation`, `tpch.q03`, `tpch.q05` |
-| [E3](#e3) | alta | un `insert` con una clave que existe la pisa sin avisar | en memoria | `error.unique`, `transaction.rollback.database` |
-| [E4](#e4) | alta | los decimales se truncan al sumarlos | Elasticsearch, OpenSearch | `bulk.insert.1`, `.100`, `.1000`, `bulk.merge` |
-| [E5](#e5) | alta | `between` no incluye el límite superior (**corregido en λORM 0.2.2**) | MongoDB, FerretDB, en memoria | `filter.between`, `tpch.q06` |
-| [E6](#e6) | alta | la fecha `9999-12-31` da error o se pierde | todos los SQL menos H2 y libSQL | `type.date.max` |
-| [E7](#e7) | alta | los emojis se pierden | SQL Server | `type.text.emoji` |
-| [E8](#e8) | alta | las claves foráneas se declaran pero no se controlan | libSQL | `error.foreignKey.parent`, `.children` |
-| [E9](#e9) | media | contar sobre un conjunto vacío no devuelve `0` | MongoDB, FerretDB, en memoria | `aggregate.empty`, y `filter.date.equal` con scale factor 0.001 |
-| [E10](#e10) | media | un `bulkInsert` grande pasa el máximo de parámetros | MySQL, MariaDB, H2, CrateDB, libSQL | `bulk.insert.10000` |
-| [E11](#e11) | media | `bulkInsert` con una propiedad de nombre reservado | Oracle | `type.reservedNames.bulk` |
-| [E12](#e12) | media | `distinct` de un objeto da error | en memoria | `read.distinct` |
-| [E13](#e13) | media | `having` con `count(1)` da error | en memoria | `aggregate.having` |
-| [E14](#e14) | media | un script no lee lo que él mismo escribió | en memoria | `transaction.commit` |
-| [E15](#e15) | media | `update` por clave incluye la clave en el `SET` | CrateDB | `write.update.key` |
-| [E16](#e16) | media | leer una tabla grande por `stream` da "Response is too large" | libSQL | `stream.batch.5000` |
-| [E17](#e17) | media | un texto vacío se guarda como nulo | Solr | `type.text.empty` |
-| [E18](#e18) | media | escribe de a un documento, y espera cada uno | los de búsqueda y documentos | `bulk.insert.10000`, y la carga |
-| [E19](#e19) | baja | borrar un padre con hijos da `internal` y no `foreign_key` | SQL Server | `error.foreignKey.children` |
-| [E20](#e20) | baja | lo que no está soportado da `internal` (500) y no `invalid` | MongoDB | `write.upsert.*` |
+| [E1](#e1) | alta | una subconsulta tira el hilo y corta la conexión | en memoria | [`subquery.average`](../test/CASES.md#subqueryaverage) |
+| [E2](#e2) | alta | una relación de dos niveles o más responde mal | MongoDB, FerretDB | [`join.several`](../test/CASES.md#joinseveral), [`aggregate.group.relation`](../test/CASES.md#aggregategrouprelation), [`tpch.q03`](../test/CASES.md#tpchq03), [`tpch.q05`](../test/CASES.md#tpchq05) |
+| [E3](#e3) | alta | un `insert` con una clave que existe la pisa sin avisar | en memoria | [`error.unique`](../test/CASES.md#errorunique), [`transaction.rollback.database`](../test/CASES.md#transactionrollbackdatabase) |
+| [E4](#e4) | alta | los decimales se truncan al sumarlos | Elasticsearch, OpenSearch | [`bulk.insert.1`](../test/CASES.md#bulkinsert1), `.100`, `.1000`, [`bulk.merge`](../test/CASES.md#bulkmerge) |
+| [E5](#e5) | alta | `between` no incluye el límite superior (**corregido en λORM 0.2.2**) | MongoDB, FerretDB, en memoria | [`filter.between`](../test/CASES.md#filterbetween), [`tpch.q06`](../test/CASES.md#tpchq06) |
+| [E6](#e6) | alta | la fecha `9999-12-31` da error o se pierde | todos los SQL menos H2 y libSQL | [`type.date.max`](../test/CASES.md#typedatemax) |
+| [E7](#e7) | alta | los emojis se pierden | SQL Server | [`type.text.emoji`](../test/CASES.md#typetextemoji) |
+| [E8](#e8) | alta | las claves foráneas se declaran pero no se controlan | libSQL | [`error.foreignKey.parent`](../test/CASES.md#errorforeignkeyparent), `.children` |
+| [E9](#e9) | media | contar sobre un conjunto vacío no devuelve `0` | MongoDB, FerretDB, en memoria | [`aggregate.empty`](../test/CASES.md#aggregateempty), y [`filter.date.equal`](../test/CASES.md#filterdateequal) con scale factor 0.001 |
+| [E10](#e10) | media | un `bulkInsert` grande pasa el máximo de parámetros | MySQL, MariaDB, H2, CrateDB, libSQL | [`bulk.insert.10000`](../test/CASES.md#bulkinsert10000) |
+| [E11](#e11) | media | `bulkInsert` con una propiedad de nombre reservado | Oracle | [`type.reservedNames.bulk`](../test/CASES.md#typereservednamesbulk) |
+| [E12](#e12) | media | `distinct` de un objeto da error | en memoria | [`read.distinct`](../test/CASES.md#readdistinct) |
+| [E13](#e13) | media | `having` con `count(1)` da error | en memoria | [`aggregate.having`](../test/CASES.md#aggregatehaving) |
+| [E14](#e14) | media | un script no lee lo que él mismo escribió | en memoria | [`transaction.commit`](../test/CASES.md#transactioncommit) |
+| [E15](#e15) | media | `update` por clave incluye la clave en el `SET` | CrateDB | [`write.update.key`](../test/CASES.md#writeupdatekey) |
+| [E16](#e16) | media | leer una tabla grande por `stream` da "Response is too large" | libSQL | [`stream.batch.5000`](../test/CASES.md#streambatch5000) |
+| [E17](#e17) | media | un texto vacío se guarda como nulo | Solr | [`type.text.empty`](../test/CASES.md#typetextempty) |
+| [E18](#e18) | media | escribe de a un documento, y espera cada uno | los de búsqueda y documentos | [`bulk.insert.10000`](../test/CASES.md#bulkinsert10000), y la carga |
+| [E19](#e19) | baja | borrar un padre con hijos da `internal` y no `foreign_key` | SQL Server | [`error.foreignKey.children`](../test/CASES.md#errorforeignkeychildren) |
+| [E20](#e20) | baja | lo que no está soportado da `internal` (500) y no `invalid` | MongoDB | [`write.upsert.*`](../test/CASES.md#writeupsertinsert) |
 | [E21](#e21) | baja | detalles de `dgw` y de la documentación | — | — |
-| [E22](#e22) | alta | JPA no escribe una columna mapeada también como relación de solo lectura | proveedor de JPA 0.2.2 | `write.insert.include`, `bulk.insert.include`, `error.foreignKey.parent`, `type.date`, `type.date.max` |
+| [E22](#e22) | alta | JPA no escribe una columna mapeada también como relación de solo lectura | proveedor de JPA 0.2.2 | [`write.insert.include`](../test/CASES.md#writeinsertinclude), [`bulk.insert.include`](../test/CASES.md#bulkinsertinclude), [`error.foreignKey.parent`](../test/CASES.md#errorforeignkeyparent), [`type.date`](../test/CASES.md#typedate), [`type.date.max`](../test/CASES.md#typedatemax) |
 
 ## La última pasada
 

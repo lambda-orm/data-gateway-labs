@@ -13,6 +13,8 @@ gateway; these tests check that it works.
 | [**Performance**](performance/README.md) | 8 | large queries, up to a million rows, from each language | know how long each language takes, and how much memory and CPU it uses | the language | `./all performance` |
 | [**Concurrency**](concurrency/README.md) | 4 | many calls at the same time, with one or several replicas | know how much the gateway holds, and if it improves with more replicas | the load and the replicas | `./all concurrency` |
 
+**[The cases](CASES.md)** says what each one is: its query, its data and what it has to answer.
+
 The README of each category has the list of its tests, with the purpose of each one and how to run it, and the
 comparison of their results.
 

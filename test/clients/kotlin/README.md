@@ -3,9 +3,9 @@
 ## Goal
 
 Checks that the client of **Kotlin** (`data-gateway-client`, the client of Java, used from Kotlin) sends every operation
-well and reads every answer and every error well. It runs the same 76 cases of the engines
-([common/cases](../../common/cases)), always on PostgreSQL 17: a case that passes with another client and fails here is
-a problem of this client. The expected results of the reads come from DuckDB.
+well and reads every answer and every error well. It runs the same 76 cases of the engines ([what each one
+is](../../CASES.md)), always on PostgreSQL 17: a case that passes with another client and fails here is a problem of
+this client. The expected results of the reads come from DuckDB.
 
 ## Requirements
 

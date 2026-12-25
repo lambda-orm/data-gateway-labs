@@ -1,6 +1,7 @@
 # Tests: clients
 
-The same 76 cases with each client of the gateway, one test for each.
+The same [76 cases](../CASES.md#the-76-cases-of-dialects-and-clients) with each client of the gateway, one test for
+each.
 
 **Purpose:** to know if every client gives the same result. The engine (PostgreSQL 17), the data and the cases are
 always the same: the only thing that changes is the client. Each test uses the **published** package, in a container
@@ -58,8 +59,8 @@ Requirements: Docker with Compose, `bash` and `flock` (Linux). Nothing else is i
 | Java with JPA | 67 | 5 | 67 | 5 | 4 |
 | Kotlin | 75 | 1 | 76 | 0 | 0 |
 
-- The failure of 9.38.5 that the other eight share is `type.date.max` (E6), an error of the gateway and not of the
-  clients.
+- The failure of 9.38.5 that the other eight share is [`type.date.max`](../CASES.md#typedatemax) (E6), an error of the
+  gateway and not of the clients.
 - **The five failures of JPA** are of its provider (E22): it does not write a column that is mapped both as a field and
   as a read-only relation. An insert fails, and **an update is lost without an error**. They need a new version of the
   provider.

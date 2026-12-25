@@ -2,10 +2,10 @@
 
 ## Goal
 
-Checks that the provider of **JPA** of the gateway (`data-gateway-jpa-3.2`) reads and writes well. It runs the same 76 cases
-of the engines ([common/cases](../../common/cases)), always on PostgreSQL 17, but asked as an application of JPA does:
-with entities and JPQL, and not with the text of λORM. A case that passes in [java](../java) and fails here is a problem
-of the provider. The expected results of the reads come from DuckDB.
+Checks that the provider of **JPA** of the gateway (`data-gateway-jpa-3.2`) reads and writes well. It runs the same 76
+cases of the engines ([what each one is](../../CASES.md)), always on PostgreSQL 17, but asked as an application of JPA
+does: with entities and JPQL, and not with the text of λORM. A case that passes in [java](../java) and fails here is a
+problem of the provider. The expected results of the reads come from DuckDB.
 
 ## Requirements
 
@@ -89,5 +89,5 @@ expected.
 
 These cases count as `unsupported`, not as failures (`unsupported` of [lab.yaml](lab.yaml)):
 
-- A `JOIN FETCH` brings the whole relation, without a filter: `include.filtered`.
+- A `JOIN FETCH` brings the whole relation, without a filter: [`include.filtered`](../../CASES.md#includefiltered).
 - JPA does not read by batches: `stream`.

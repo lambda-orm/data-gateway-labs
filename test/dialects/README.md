@@ -1,6 +1,6 @@
 # Tests: dialects
 
-The same 76 cases on 22 database engines, one test for each.
+The same [76 cases](../CASES.md#the-76-cases-of-dialects-and-clients) on 22 database engines, one test for each.
 
 **Purpose:** to know if λORM does the same on every engine. The client (`dgw`), the data (TPC-H) and the cases are
 always the same: the only thing that changes is the engine. A case that passes on one and fails on another is a problem
@@ -67,22 +67,23 @@ Requirements: Docker with Compose, `bash` and `flock` (Linux). Nothing else is i
 
 ## What each category of cases checks
 
-The cases are in [common/cases](../common/cases).
+[What each case is](../CASES.md): its query, its data and what it has to answer. They are in
+[common/cases](../common/cases).
 
 | Category | Cases | What it checks |
 |---|--:|---|
-| `read` | 9 | by its key, all the columns, some of them, expressions, `distinct`, `sort`, the first page and a deep one |
-| `filter` | 11 | comparisons, `between`, lists, texts, dates and combinations of conditions |
-| `relation` | 6 | filter and project by a relation (join), and `include` of one, of many, nested and filtered |
-| `aggregate` | 6 | totals, groups, `having`, by year, by a relation and over no rows |
-| `subquery` | 1 | compare with an aggregate of another query |
-| `tpch` | 4 | Q1, Q3, Q5 and Q6 of TPC-H |
-| `stream` | 3 | read a whole table by batches, small and large |
-| `write` | 8 | `insert`, with its lines, `update`, `updateAll`, `delete` and `upsert` |
-| `bulk` | 8 | `bulkInsert` from 1 to 10 000 rows, `bulkMerge`, and update and delete many rows |
-| `transaction` | 3 | a script that confirms, and two that fail and must leave nothing |
-| `error` | 7 | the same code of error on every engine: `unique`, `foreign_key`, `invalid`… |
-| `type` | 10 | nulls, empty texts, accents, emojis, quotes, decimals, limit dates and reserved names |
+| [`read`](../CASES.md#reads) | 9 | by its key, all the columns, some of them, expressions, `distinct`, `sort`, the first page and a deep one |
+| [`filter`](../CASES.md#filters) | 11 | comparisons, `between`, lists, texts, dates and combinations of conditions |
+| [`relation`](../CASES.md#relations) | 6 | filter and project by a relation (join), and `include` of one, of many, nested and filtered |
+| [`aggregate`](../CASES.md#aggregates) | 6 | totals, groups, `having`, by year, by a relation and over no rows |
+| [`subquery`](../CASES.md#subqueries) | 1 | compare with an aggregate of another query |
+| [`tpch`](../CASES.md#tpc-h) | 4 | Q1, Q3, Q5 and Q6 of TPC-H |
+| [`stream`](../CASES.md#streaming) | 3 | read a whole table by batches, small and large |
+| [`write`](../CASES.md#writes) | 8 | `insert`, with its lines, `update`, `updateAll`, `delete` and `upsert` |
+| [`bulk`](../CASES.md#bulk-writes) | 8 | `bulkInsert` from 1 to 10 000 rows, `bulkMerge`, and update and delete many rows |
+| [`transaction`](../CASES.md#transactions) | 3 | a script that confirms, and two that fail and must leave nothing |
+| [`error`](../CASES.md#errors) | 7 | the same code of error on every engine: `unique`, `foreign_key`, `invalid`… |
+| [`type`](../CASES.md#types) | 10 | nulls, empty texts, accents, emojis, quotes, decimals, limit dates and reserved names |
 
 ## Results by engine
 
@@ -115,9 +116,10 @@ The cases are in [common/cases](../common/cases).
 | Elasticsearch 8.17 | 0.001 | 52 | 14 | 65 | 1 | 10 |
 | OpenSearch 2.18 | 0.001 | 52 | 14 | 65 | 1 | 10 |
 
-What still fails with the fixed build: `subquery.average` on the ten engines of documents, search and key-value, and
-`error.foreignKey.children` on SQL Server. Each error, with its cause, is in
-[docs/TEST_ERRORS.md](../../docs/TEST_ERRORS.md) (in Spanish; its table of results is the one of 9.38.5).
+What still fails with the fixed build: [`subquery.average`](../CASES.md#subqueryaverage) on the ten engines of
+documents, search and key-value, and [`error.foreignKey.children`](../CASES.md#errorforeignkeychildren) on SQL Server.
+Each error, with its cause, is in [docs/TEST_ERRORS.md](../../docs/TEST_ERRORS.md) (in Spanish; its table of results is
+the one of 9.38.5).
 
 ## What each engine does not support
 
@@ -125,19 +127,19 @@ They count as `unsupported`, not as failures. Each `lab.yaml` declares its own.
 
 | Engines | Cases | Why |
 |---|---|---|
-| the ten of documents, search and key-value | `join.*`, `aggregate.group.relation`, `tpch.q03`, `tpch.q05` | λORM does not read a field of a relation there in the same query: use `include` |
-| the same ten | `write.updateAll`, `bulk.updateAll`, `bulk.delete` | λORM only updates and deletes by the key |
-| the same ten, MongoDB, FerretDB, Greenplum, CrateDB | `error.foreignKey.*` | the engine has no foreign keys, or does not check them |
-| MongoDB, FerretDB | `subquery.average`, `write.upsert.*`, `bulk.merge` | λORM does not support them there |
-| CrateDB, FerretDB | `transaction.rollback`, `transaction.rollback.database` | without transactions |
-| Oracle | `type.text.empty` | an empty text is a null |
+| the ten of documents, search and key-value | [`join.*`](../CASES.md#relations), [`aggregate.group.relation`](../CASES.md#aggregategrouprelation), [`tpch.q03`](../CASES.md#tpchq03), [`tpch.q05`](../CASES.md#tpchq05) | λORM does not read a field of a relation there in the same query: use `include` |
+| the same ten | [`write.updateAll`](../CASES.md#writeupdateall), [`bulk.updateAll`](../CASES.md#bulkupdateall), [`bulk.delete`](../CASES.md#bulkdelete) | λORM only updates and deletes by the key |
+| the same ten, MongoDB, FerretDB, Greenplum, CrateDB | [`error.foreignKey.*`](../CASES.md#errorforeignkeyparent) | the engine has no foreign keys, or does not check them |
+| MongoDB, FerretDB | [`subquery.average`](../CASES.md#subqueryaverage), [`write.upsert.*`](../CASES.md#writeupsertinsert), [`bulk.merge`](../CASES.md#bulkmerge) | λORM does not support them there |
+| CrateDB, FerretDB | [`transaction.rollback`](../CASES.md#transactionrollback), [`transaction.rollback.database`](../CASES.md#transactionrollbackdatabase) | without transactions |
+| Oracle | [`type.text.empty`](../CASES.md#typetextempty) | an empty text is a null |
 
 ## Times
 
 Median in milliseconds, with the gateway 9.38.5. No other test was running. They include the start of the process of
 `dgw`, and the containers have no limit of CPU: they are good to see orders of magnitude, not to choose an engine.
 
-| Engine | One row by its key | 1 500 rows | 100 orders with their lines | Q1 of TPC-H | Insert 1 000 rows |
+| Engine | One row by its key | 1 500 rows | 28 orders with their lines | Q1 of TPC-H | Insert 1 000 rows |
 |---|--:|--:|--:|--:|--:|
 | PostgreSQL 17 | 6.0 | 21 | 8.2 | 57 | 38 |
 | MySQL 8.4 | 5.2 | 15 | 5.5 | 67 | 41 |
@@ -160,7 +162,7 @@ Median in milliseconds, with the gateway 9.38.5. No other test was running. They
 These use scale factor 0.001, about ten times less data (150 rows in the second column), so they do not compare with the
 ones above:
 
-| Engine | One row by its key | 150 rows | 100 orders with their lines | Q1 of TPC-H | Insert 1 000 rows |
+| Engine | One row by its key | 150 rows | 28 orders with their lines | Q1 of TPC-H | Insert 1 000 rows |
 |---|--:|--:|--:|--:|--:|
 | CouchDB 3.4 | 5.1 | 10 | 235 | 199 | 5 620 |
 | Elasticsearch 8.17 | 6.7 | 12 | 62 | 69 | 6 502 |

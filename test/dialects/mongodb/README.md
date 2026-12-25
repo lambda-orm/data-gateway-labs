@@ -3,9 +3,9 @@
 ## Goal
 
 Checks that the λORM Data Gateway works on **MongoDB 7** (`mongo:7.0`): it creates the 8 tables of TPC-H from the model
-(`push`), loads them through the gateway (`bulkInsert`) and runs the 76 cases that every engine shares
-([common/cases](../../common/cases)) with `dgw`: reads, filters, relations, aggregates, streaming, writes, transactions,
-errors and types. The expected results of the reads come from DuckDB, on the same data.
+(`push`), loads them through the gateway (`bulkInsert`) and runs the 76 cases that every engine shares ([what each one
+is](../../CASES.md)) with `dgw`: reads, filters, relations, aggregates, streaming, writes, transactions, errors and
+types. The expected results of the reads come from DuckDB, on the same data.
 
 ## Requirements
 
@@ -69,6 +69,8 @@ Each run has its folder in `results/`, that is not in git:
 
 These cases count as `unsupported`, not as failures (`unsupported` of [lab.yaml](lab.yaml)):
 
-- λORM does not support subqueries on MongoDB: `subquery.average`.
-- λORM does not support upsert on MongoDB yet: `write.upsert.insert`, `write.upsert.update`, `bulk.merge`.
-- MongoDB has no foreign keys: `error.foreignKey.parent`, `error.foreignKey.children`.
+- λORM does not support subqueries on MongoDB: [`subquery.average`](../../CASES.md#subqueryaverage).
+- λORM does not support upsert on MongoDB yet: [`write.upsert.insert`](../../CASES.md#writeupsertinsert),
+  [`write.upsert.update`](../../CASES.md#writeupsertupdate), [`bulk.merge`](../../CASES.md#bulkmerge).
+- MongoDB has no foreign keys: [`error.foreignKey.parent`](../../CASES.md#errorforeignkeyparent),
+  [`error.foreignKey.children`](../../CASES.md#errorforeignkeychildren).
