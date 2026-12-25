@@ -1,6 +1,6 @@
 # Tests: clients
 
-The same [76 cases](../CASES.md#the-76-cases-of-dialects-and-clients) with each client of the gateway, one test for
+The same [78 cases](../CASES.md#the-78-cases-of-dialects-and-clients) with each client of the gateway, one test for
 each.
 
 **Purpose:** to know if every client gives the same result. The engine (PostgreSQL 17), the data and the cases are
@@ -41,7 +41,7 @@ stops it. The README of each test has all its options.
 
 Requirements: Docker with Compose, `bash` and `flock` (Linux). Nothing else is installed.
 
-## The 76 cases, one by one
+## The 78 cases, one by one
 
 They are the ones of the [dialects](../dialects/README.md). The link of each name has its detail: the data and what it
 has to answer. The longest queries are cut here (`…`).
@@ -70,6 +70,7 @@ has to answer. The longest queries are cut here (`…`).
 | [`filter.list.variable`](../CASES.md#filterlistvariable) | A value of a list that arrives in a variable. | `Orders.filter(p => in(p.orderStatus, statuses)).map(p => ({ n: count(1) }))` |
 | [`filter.text.startsWith`](../CASES.md#filtertextstartswith) | Texts that start with another one. | `Parts.filter(p => startsWith(p.type, prefix)).map(p => ({ n: count(1) }))` |
 | [`filter.text.includes`](../CASES.md#filtertextincludes) | Texts that have another one inside. | `Parts.filter(p => includes(p.name, text)).map(p => ({ n: count(1) }))` |
+| [`filter.text.literal`](../CASES.md#filtertextliteral) | `%` and `_` in the text searched are not wildcards: no part has them. | `Parts.filter(p => includes(p.name, text) \|\| startsWith(p.type, prefix)).map(p => ({ n: count(1) }))` |
 | [`filter.date.equal`](../CASES.md#filterdateequal) | The orders of one day. | `Orders.filter(p => p.orderDate == day).map(p => ({ n: count(1) }))` |
 | [`filter.date.range`](../CASES.md#filterdaterange) | The orders of a year, with the first day inside and the last one outside. | `Orders.filter(p => p.orderDate >= since && p.orderDate < until).map(p => ({ n: count(1) }))` |
 | [`filter.variable.reserved`](../CASES.md#filtervariablereserved) | The same as `filter.date.range`, but its variables are called `from` and `to`, that are reserved words of SQL. | `Orders.filter(p => p.orderDate >= from && p.orderDate < to).map(p => ({ n: count(1) }))` |
@@ -146,6 +147,7 @@ has to answer. The longest queries are cut here (`…`).
 | [`bulk.merge`](../CASES.md#bulkmerge) | Sends 1 000 rows when 500 of them exist: it has to change those and insert the others. | `Parts.bulkMerge()` |
 | [`bulk.updateAll`](../CASES.md#bulkupdateall) | Changes 5 000 rows with one call. | `Parts.updateAll(p => ({ partSize: p.partSize * 2 })).filter(p => p.partKey >= 901400000 && p.partKey < 901500000)` |
 | [`bulk.delete`](../CASES.md#bulkdelete) | Deletes 4 000 of 5 000 rows with one call: the other 1 000 have to stay. | `Parts.delete().filter(p => p.partKey >= since && p.partKey < until)` |
+| [`bulk.deleteList`](../CASES.md#bulkdeletelist) | Deletes 1 000 of 1 100 rows by sending the list of them: the other 100 have to stay. | `Parts.bulkDelete()` |
 
 ### Transactions
 
@@ -184,6 +186,7 @@ has to answer. The longest queries are cut here (`…`).
 
 ## Results by client
 
+- They ran with the 76 cases of then: before `filter.text.literal` and `bulk.deleteList` were added.
 - **9.38.5** is the published image. **9.38.6 fixed** is a local build with the corrections of the errors that these
   tests found, and not `flaviorita/data-gateway:9.38.6`: these tests have not run on that image. The versions of the
   clients are the same in both.

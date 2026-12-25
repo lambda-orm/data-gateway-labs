@@ -52,6 +52,15 @@
     "repeat": 5
   },
   {
+    "id": "filter.text.literal",
+    "category": "filter",
+    "operation": "execute",
+    "query": "Parts.filter(p => includes(p.name, text) || startsWith(p.type, prefix)).map(p => ({ n: count(1) }))",
+    "data": {"text": "%", "prefix": "PROM_"},
+    "reference": "select count(*) as n from Parts where contains(name, '%') or starts_with(type, 'PROM_')",
+    "repeat": 5
+  },
+  {
     "id": "filter.date.equal",
     "category": "filter",
     "operation": "execute",

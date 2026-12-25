@@ -27,6 +27,8 @@
     {"jpql": "SELECT COUNT(o) AS n FROM Orders o WHERE o.orderStatus IN :statuses"},
   "Parts.filter(p => startsWith(p.type, prefix)).map(p => ({ n: count(1) }))":
     {"jpql": "SELECT COUNT(p) AS n FROM Parts p WHERE p.type LIKE CONCAT(:prefix, '%')"},
+  "Parts.filter(p => includes(p.name, text) || startsWith(p.type, prefix)).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(p) AS n FROM Parts p WHERE LOCATE(:text, p.name) > 0 OR LOCATE(:prefix, p.type) = 1"},
   "Parts.filter(p => includes(p.name, text)).map(p => ({ n: count(1) }))":
     {"jpql": "SELECT COUNT(p) AS n FROM Parts p WHERE p.name LIKE CONCAT('%', :text, '%')"},
   "Orders.filter(p => p.orderDate == day).map(p => ({ n: count(1) }))":

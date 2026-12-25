@@ -3,7 +3,7 @@
 ## Goal
 
 Checks that the client of **Rust** (`lambdaorm-data-gateway-client`) sends every operation well and reads every answer
-and every error well. It runs the same 76 cases of the engines ([what each one is](../../CASES.md)), always on
+and every error well. It runs the same 78 cases of the engines ([what each one is](../../CASES.md)), always on
 PostgreSQL 17: a case that passes with another client and fails here is a problem of this client. The expected results
 of the reads come from DuckDB.
 

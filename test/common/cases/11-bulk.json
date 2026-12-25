@@ -80,5 +80,16 @@
     "expect": {"result": 4000},
     "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 901500000 && p.partKey < 901600000).map(p => ({ n: count(1), total: sum(p.partSize), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 1000, "total": 1000, "price": 10550}]}}],
     "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 901500000 && p.partKey < 901600000)"}]
+  },
+  {
+    "id": "bulk.deleteList",
+    "category": "bulk",
+    "setup": [{"operation": "execute", "query": "Parts.bulkInsert()", "data": {"$repeat": 1100, "from": 902400000, "row": {"partKey": "$n", "name": "test part $n", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 10.55, "remark": "test"}}}],
+    "operation": "execute",
+    "query": "Parts.bulkDelete()",
+    "data": {"$repeat": 1000, "from": 902400000, "row": {"partKey": "$n"}},
+    "expect": {"result": 1000},
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 902400000 && p.partKey < 902500000).map(p => ({ n: count(1), total: sum(p.partSize), price: sum(p.retailPrice) }))", "expect": {"result": [{"n": 100, "total": 100, "price": 1055}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 902400000 && p.partKey < 902500000)"}]
   }
 ]

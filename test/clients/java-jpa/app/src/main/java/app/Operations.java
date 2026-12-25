@@ -31,7 +31,7 @@ final class Operations {
 	private static final Map<String, Class<?>> ENTITIES = Stream.of(Region.class, Nation.class, Part.class, Supplier.class,
 		PartSupp.class, Customer.class, Order.class, LineItem.class, Note.class)
 		.collect(Collectors.toMap(type -> type.getAnnotation(Entity.class).name(), type -> type));
-	private static final Pattern WRITE = Pattern.compile("(\\w+)\\.(insert|bulkInsert|update|upsert|bulkMerge)\\(\\)(\\.include\\(p => p\\.lineItems\\))?");
+	private static final Pattern WRITE = Pattern.compile("(\\w+)\\.(insert|bulkInsert|update|upsert|bulkMerge|bulkDelete)\\(\\)(\\.include\\(p => p\\.lineItems\\))?");
 	/** The keys that the cases write: each case has its own */
 	private static final Pattern KEY = Pattern.compile("\\b9\\d{8}\\b");
 	private static final Pattern DATE = Pattern.compile("\\d{4}-\\d\\d-\\d\\d");
@@ -85,10 +85,11 @@ final class Operations {
 		return transaction(em -> {
 			for (Object entity : entities) {
 				if (operation.endsWith("nsert")) em.persist(entity);
+				else if (operation.equals("bulkDelete")) em.remove(em.getReference(type, factory.getPersistenceUnitUtil().getIdentifier(entity)));
 				else em.merge(entity);
 			}
 			// JPA does not say how many rows it wrote: a commit that ends well wrote them all
-			return operation.equals("update") ? new Result(IntNode.valueOf(entities.size()), null) : new Result(null, entities.size());
+			return operation.equals("update") || operation.equals("bulkDelete") ? new Result(IntNode.valueOf(entities.size()), null) : new Result(null, entities.size());
 		});
 	}
 

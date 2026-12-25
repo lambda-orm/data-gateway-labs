@@ -3,7 +3,7 @@
 ## Goal
 
 Checks that the λORM Data Gateway works on **MongoDB 7** (`mongo:7.0`): it creates the 8 tables of TPC-H from the model
-(`push`), loads them through the gateway (`bulkInsert`) and runs the 76 cases that every engine shares ([what each one
+(`push`), loads them through the gateway (`bulkInsert`) and runs the 78 cases that every engine shares ([what each one
 is](../../CASES.md)) with `dgw`: reads, filters, relations, aggregates, streaming, writes, transactions, errors and
 types. The expected results of the reads come from DuckDB, on the same data.
 

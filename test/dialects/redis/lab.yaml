@@ -12,6 +12,7 @@ unsupported:        # id or category of a case: why
   aggregate.group.relation: λORM does not read a field of a relation on Redis in the same query (use include)
   tpch.q03: λORM does not read a field of a relation on Redis in the same query (use include)
   tpch.q05: λORM does not read a field of a relation on Redis in the same query (use include)
+  subquery.average: λORM does not support subqueries on Redis
   write.updateAll: λORM only updates and deletes by the key on Redis
   bulk.updateAll: λORM only updates and deletes by the key on Redis
   bulk.delete: λORM only updates and deletes by the key on Redis

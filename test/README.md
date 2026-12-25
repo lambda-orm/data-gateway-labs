@@ -8,8 +8,8 @@ gateway; these tests check that it works.
 
 | Category | Tests | What it does | Purpose | What changes | Run them all |
 |---|--:|---|---|---|---|
-| [**Dialects**](dialects/README.md) | 22 | the same 76 cases on each database engine | know if λORM does the same on every engine | the engine | `./all dialects` |
-| [**Clients**](clients/README.md) | 9 | the same 76 cases with each client of the gateway | know if every client gives the same result | the client | `./all clients` |
+| [**Dialects**](dialects/README.md) | 22 | the same 78 cases on each database engine | know if λORM does the same on every engine | the engine | `./all dialects` |
+| [**Clients**](clients/README.md) | 9 | the same 78 cases with each client of the gateway | know if every client gives the same result | the client | `./all clients` |
 | [**Performance**](performance/README.md) | 8 | large queries, up to a million rows, from each language | know how long each language takes, and how much memory and CPU it uses | the language | `./all performance` |
 | [**Concurrency**](concurrency/README.md) | 4 | many calls at the same time, with one or several replicas | know how much the gateway holds, and if it improves with more replicas | the load and the replicas | `./all concurrency` |
 

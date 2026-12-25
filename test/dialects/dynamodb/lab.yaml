@@ -12,6 +12,7 @@ unsupported:        # id or category of a case: why
   aggregate.group.relation: λORM does not read a field of a relation on DynamoDB in the same query (use include)
   tpch.q03: λORM does not read a field of a relation on DynamoDB in the same query (use include)
   tpch.q05: λORM does not read a field of a relation on DynamoDB in the same query (use include)
+  subquery.average: λORM does not support subqueries on DynamoDB
   write.updateAll: λORM only updates and deletes by the key on DynamoDB
   bulk.updateAll: λORM only updates and deletes by the key on DynamoDB
   bulk.delete: λORM only updates and deletes by the key on DynamoDB

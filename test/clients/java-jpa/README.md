@@ -2,7 +2,7 @@
 
 ## Goal
 
-Checks that the provider of **JPA** of the gateway (`data-gateway-jpa-3.2`) reads and writes well. It runs the same 76
+Checks that the provider of **JPA** of the gateway (`data-gateway-jpa-3.2`) reads and writes well. It runs the same 78
 cases of the engines ([what each one is](../../CASES.md)), always on PostgreSQL 17, but asked as an application of JPA
 does: with entities and JPQL, and not with the text of λORM. A case that passes in [java](../java) and fails here is a
 problem of the provider. The expected results of the reads come from DuckDB.

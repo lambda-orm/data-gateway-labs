@@ -4,7 +4,7 @@
 
 Checks that the λORM Data Gateway works on **Azure Cosmos DB**
 (`mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview`): it loads the 8 entities of TPC-H through the
-gateway (`bulkInsert`) and runs the 76 cases that every engine shares ([what each one is](../../CASES.md)) with `dgw`:
+gateway (`bulkInsert`) and runs the 78 cases that every engine shares ([what each one is](../../CASES.md)) with `dgw`:
 reads, filters, relations, aggregates, streaming, writes, transactions, errors and types. The expected results of the
 reads come from DuckDB, on the same data.
 
@@ -79,6 +79,7 @@ These cases count as `unsupported`, not as failures (`unsupported` of [lab.yaml]
   [`join.one`](../../CASES.md#joinone), [`join.several`](../../CASES.md#joinseveral),
   [`aggregate.group.relation`](../../CASES.md#aggregategrouprelation), [`tpch.q03`](../../CASES.md#tpchq03),
   [`tpch.q05`](../../CASES.md#tpchq05).
+- λORM does not support subqueries on Cosmos DB: [`subquery.average`](../../CASES.md#subqueryaverage).
 - λORM only updates and deletes by the key on Cosmos DB: [`write.updateAll`](../../CASES.md#writeupdateall),
   [`bulk.updateAll`](../../CASES.md#bulkupdateall), [`bulk.delete`](../../CASES.md#bulkdelete).
 - Cosmos DB has no foreign keys: [`error.foreignKey.parent`](../../CASES.md#errorforeignkeyparent),

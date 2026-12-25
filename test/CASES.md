@@ -5,7 +5,7 @@ the ones of `--only`: `./dialects/postgres/start --only tpch.q03` runs only that
 
 | Where they are used | Cases |
 |---|---|
-| [Dialects](dialects/README.md) and [clients](clients/README.md) | [the 76 cases](#the-76-cases-of-dialects-and-clients) |
+| [Dialects](dialects/README.md) and [clients](clients/README.md) | [the 78 cases](#the-78-cases-of-dialects-and-clients) |
 | [Performance](performance/README.md) | [the 12 queries](#the-12-queries-of-performance) |
 | [Concurrency](concurrency/README.md) | [the 9 checks](#the-9-checks-of-concurrency) and [the mix of queries](#the-mix-of-queries) |
 
@@ -14,7 +14,7 @@ the ones of `--only`: `./dialects/postgres/start --only tpch.q03` runs only that
 for the cases of reserved names. The numbers of rows of this page are with scale factor `0.01`, the default one of most
 of the tests.
 
-## The 76 cases of dialects and clients
+## The 78 cases of dialects and clients
 
 - **A read** has to answer the same as DuckDB on the same data. The order only matters if the query sorts. It runs once
   to warm up and then 5 times; the ones of `stream`, only once.
@@ -25,14 +25,14 @@ of the tests.
 | Category | Cases |
 |---|---|
 | [Reads](#reads) | [`read.key`](#readkey) · [`read.compositeKey`](#readcompositekey) · [`read.all`](#readall) · [`read.map`](#readmap) · [`read.expressions`](#readexpressions) · [`read.distinct`](#readdistinct) · [`read.sort`](#readsort) · [`read.page.first`](#readpagefirst) · [`read.page.deep`](#readpagedeep) |
-| [Filters](#filters) | [`filter.comparison`](#filtercomparison) · [`filter.between`](#filterbetween) · [`filter.list.literal`](#filterlistliteral) · [`filter.list.variable`](#filterlistvariable) · [`filter.text.startsWith`](#filtertextstartswith) · [`filter.text.includes`](#filtertextincludes) · [`filter.date.equal`](#filterdateequal) · [`filter.date.range`](#filterdaterange) · [`filter.variable.reserved`](#filtervariablereserved) · [`filter.date.parts`](#filterdateparts) · [`filter.and.or.not`](#filterandornot) |
+| [Filters](#filters) | [`filter.comparison`](#filtercomparison) · [`filter.between`](#filterbetween) · [`filter.list.literal`](#filterlistliteral) · [`filter.list.variable`](#filterlistvariable) · [`filter.text.startsWith`](#filtertextstartswith) · [`filter.text.includes`](#filtertextincludes) · [`filter.text.literal`](#filtertextliteral) · [`filter.date.equal`](#filterdateequal) · [`filter.date.range`](#filterdaterange) · [`filter.variable.reserved`](#filtervariablereserved) · [`filter.date.parts`](#filterdateparts) · [`filter.and.or.not`](#filterandornot) |
 | [Relations](#relations) | [`join.one`](#joinone) · [`join.several`](#joinseveral) · [`include.one`](#includeone) · [`include.many`](#includemany) · [`include.nested`](#includenested) · [`include.filtered`](#includefiltered) |
 | [Aggregates](#aggregates) | [`aggregate.all`](#aggregateall) · [`aggregate.empty`](#aggregateempty) · [`aggregate.group`](#aggregategroup) · [`aggregate.group.relation`](#aggregategrouprelation) · [`aggregate.group.year`](#aggregategroupyear) · [`aggregate.having`](#aggregatehaving) |
 | [Subqueries](#subqueries) | [`subquery.average`](#subqueryaverage) |
 | [TPC-H](#tpc-h) | [`tpch.q01`](#tpchq01) · [`tpch.q03`](#tpchq03) · [`tpch.q05`](#tpchq05) · [`tpch.q06`](#tpchq06) |
 | [Streaming](#streaming) | [`stream.batch.100`](#streambatch100) · [`stream.batch.5000`](#streambatch5000) · [`stream.include`](#streaminclude) |
 | [Writes](#writes) | [`write.insert`](#writeinsert) · [`write.insert.include`](#writeinsertinclude) · [`write.update.key`](#writeupdatekey) · [`write.update.map`](#writeupdatemap) · [`write.updateAll`](#writeupdateall) · [`write.delete`](#writedelete) · [`write.upsert.insert`](#writeupsertinsert) · [`write.upsert.update`](#writeupsertupdate) |
-| [Bulk writes](#bulk-writes) | [`bulk.insert.1`](#bulkinsert1) · [`bulk.insert.100`](#bulkinsert100) · [`bulk.insert.1000`](#bulkinsert1000) · [`bulk.insert.10000`](#bulkinsert10000) · [`bulk.insert.include`](#bulkinsertinclude) · [`bulk.merge`](#bulkmerge) · [`bulk.updateAll`](#bulkupdateall) · [`bulk.delete`](#bulkdelete) |
+| [Bulk writes](#bulk-writes) | [`bulk.insert.1`](#bulkinsert1) · [`bulk.insert.100`](#bulkinsert100) · [`bulk.insert.1000`](#bulkinsert1000) · [`bulk.insert.10000`](#bulkinsert10000) · [`bulk.insert.include`](#bulkinsertinclude) · [`bulk.merge`](#bulkmerge) · [`bulk.updateAll`](#bulkupdateall) · [`bulk.delete`](#bulkdelete) · [`bulk.deleteList`](#bulkdeletelist) |
 | [Transactions](#transactions) | [`transaction.commit`](#transactioncommit) · [`transaction.rollback`](#transactionrollback) · [`transaction.rollback.database`](#transactionrollbackdatabase) |
 | [Errors](#errors) | [`error.unique`](#errorunique) · [`error.foreignKey.parent`](#errorforeignkeyparent) · [`error.foreignKey.children`](#errorforeignkeychildren) · [`error.required`](#errorrequired) · [`error.syntax`](#errorsyntax) · [`error.entity`](#errorentity) · [`error.property`](#errorproperty) |
 | [Types](#types) | [`type.null`](#typenull) · [`type.text.empty`](#typetextempty) · [`type.reservedNames`](#typereservednames) · [`type.reservedNames.bulk`](#typereservednamesbulk) · [`type.text.accents`](#typetextaccents) · [`type.text.emoji`](#typetextemoji) · [`type.text.quotes`](#typetextquotes) · [`type.decimal`](#typedecimal) · [`type.date`](#typedate) · [`type.date.max`](#typedatemax) |
@@ -205,6 +205,18 @@ Parts.filter(p => includes(p.name, text)).map(p => ({ n: count(1) }))
 
 - **Data:** `{"text": "green"}`
 - **It has to answer:** 1 row, the same as `select count(*) as n from Parts where name like '%green%'`
+
+#### filter.text.literal
+
+The text searched is literal: `%` and `_`, the wildcards of `LIKE` in SQL, are one more character. No part has them, so
+it has to count `0`; with wildcards, it would count them all.
+
+```js
+Parts.filter(p => includes(p.name, text) || startsWith(p.type, prefix)).map(p => ({ n: count(1) }))
+```
+
+- **Data:** `{"text": "%", "prefix": "PROM_"}`
+- **It has to answer:** 1 row, the same as `select count(*) as n from Parts where contains(name, '%') or starts_with(type, 'PROM_')`
 
 #### filter.date.equal
 
@@ -711,6 +723,18 @@ Parts.delete().filter(p => p.partKey >= since && p.partKey < until)
 - **Data:** `{"since": 901501000, "until": 901505000}`
 - **It has to answer:** `4000`, the rows it changed
 - **What has to be left:** `[{"n": 1000, "total": 1000, "price": 10550}]`
+
+#### bulk.deleteList
+
+Deletes 1 000 of 1 100 rows by sending the list of them, each one with its key: the other 100 have to stay.
+
+```js
+Parts.bulkDelete()
+```
+
+- **Data:** 1 000 rows, only with their key, that the test generates
+- **It has to answer:** `1000`, the rows it changed
+- **What has to be left:** `[{"n": 100, "total": 100, "price": 1055}]`
 
 ### Transactions
 

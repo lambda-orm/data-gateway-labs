@@ -1,6 +1,6 @@
 # Tests: dialects
 
-The same [76 cases](../CASES.md#the-76-cases-of-dialects-and-clients) on 22 database engines, one test for each.
+The same [78 cases](../CASES.md#the-78-cases-of-dialects-and-clients) on 22 database engines, one test for each.
 
 **Purpose:** to know if λORM does the same on every engine. The client (`dgw`), the data (TPC-H) and the cases are
 always the same: the only thing that changes is the engine. A case that passes on one and fails on another is a problem
@@ -73,19 +73,19 @@ Requirements: Docker with Compose, `bash` and `flock` (Linux). Nothing else is i
 | Category | Cases | What it checks |
 |---|--:|---|
 | [`read`](../CASES.md#reads) | 9 | by its key, all the columns, some of them, expressions, `distinct`, `sort`, the first page and a deep one |
-| [`filter`](../CASES.md#filters) | 11 | comparisons, `between`, lists, texts, dates and combinations of conditions |
+| [`filter`](../CASES.md#filters) | 12 | comparisons, `between`, lists, texts, dates and combinations of conditions |
 | [`relation`](../CASES.md#relations) | 6 | filter and project by a relation (join), and `include` of one, of many, nested and filtered |
 | [`aggregate`](../CASES.md#aggregates) | 6 | totals, groups, `having`, by year, by a relation and over no rows |
 | [`subquery`](../CASES.md#subqueries) | 1 | compare with an aggregate of another query |
 | [`tpch`](../CASES.md#tpc-h) | 4 | Q1, Q3, Q5 and Q6 of TPC-H |
 | [`stream`](../CASES.md#streaming) | 3 | read a whole table by batches, small and large |
 | [`write`](../CASES.md#writes) | 8 | `insert`, with its lines, `update`, `updateAll`, `delete` and `upsert` |
-| [`bulk`](../CASES.md#bulk-writes) | 8 | `bulkInsert` from 1 to 10 000 rows, `bulkMerge`, and update and delete many rows |
+| [`bulk`](../CASES.md#bulk-writes) | 9 | `bulkInsert` from 1 to 10 000 rows, `bulkMerge`, `bulkDelete`, and update and delete many rows |
 | [`transaction`](../CASES.md#transactions) | 3 | a script that confirms, and two that fail and must leave nothing |
 | [`error`](../CASES.md#errors) | 7 | the same code of error on every engine: `unique`, `foreign_key`, `invalid`… |
 | [`type`](../CASES.md#types) | 10 | nulls, empty texts, accents, emojis, quotes, decimals, limit dates and reserved names |
 
-### The 76 cases, one by one
+### The 78 cases, one by one
 
 The link of each name has its detail: the data and what it has to answer. The longest queries are cut here (`…`).
 
@@ -113,6 +113,7 @@ The link of each name has its detail: the data and what it has to answer. The lo
 | [`filter.list.variable`](../CASES.md#filterlistvariable) | A value of a list that arrives in a variable. | `Orders.filter(p => in(p.orderStatus, statuses)).map(p => ({ n: count(1) }))` |
 | [`filter.text.startsWith`](../CASES.md#filtertextstartswith) | Texts that start with another one. | `Parts.filter(p => startsWith(p.type, prefix)).map(p => ({ n: count(1) }))` |
 | [`filter.text.includes`](../CASES.md#filtertextincludes) | Texts that have another one inside. | `Parts.filter(p => includes(p.name, text)).map(p => ({ n: count(1) }))` |
+| [`filter.text.literal`](../CASES.md#filtertextliteral) | `%` and `_` in the text searched are not wildcards: no part has them. | `Parts.filter(p => includes(p.name, text) \|\| startsWith(p.type, prefix)).map(p => ({ n: count(1) }))` |
 | [`filter.date.equal`](../CASES.md#filterdateequal) | The orders of one day. | `Orders.filter(p => p.orderDate == day).map(p => ({ n: count(1) }))` |
 | [`filter.date.range`](../CASES.md#filterdaterange) | The orders of a year, with the first day inside and the last one outside. | `Orders.filter(p => p.orderDate >= since && p.orderDate < until).map(p => ({ n: count(1) }))` |
 | [`filter.variable.reserved`](../CASES.md#filtervariablereserved) | The same as `filter.date.range`, but its variables are called `from` and `to`, that are reserved words of SQL. | `Orders.filter(p => p.orderDate >= from && p.orderDate < to).map(p => ({ n: count(1) }))` |
@@ -189,6 +190,7 @@ The link of each name has its detail: the data and what it has to answer. The lo
 | [`bulk.merge`](../CASES.md#bulkmerge) | Sends 1 000 rows when 500 of them exist: it has to change those and insert the others. | `Parts.bulkMerge()` |
 | [`bulk.updateAll`](../CASES.md#bulkupdateall) | Changes 5 000 rows with one call. | `Parts.updateAll(p => ({ partSize: p.partSize * 2 })).filter(p => p.partKey >= 901400000 && p.partKey < 901500000)` |
 | [`bulk.delete`](../CASES.md#bulkdelete) | Deletes 4 000 of 5 000 rows with one call: the other 1 000 have to stay. | `Parts.delete().filter(p => p.partKey >= since && p.partKey < until)` |
+| [`bulk.deleteList`](../CASES.md#bulkdeletelist) | Deletes 1 000 of 1 100 rows by sending the list of them: the other 100 have to stay. | `Parts.bulkDelete()` |
 
 #### Transactions
 
@@ -256,8 +258,10 @@ The link of each name has its detail: the data and what it has to answer. The lo
 | Elasticsearch 8.17 | 0.001 | 52 | 14 | 65 | 1 | 10 |
 | OpenSearch 2.18 | 0.001 | 52 | 14 | 65 | 1 | 10 |
 
-What still fails with the fixed build: [`subquery.average`](../CASES.md#subqueryaverage) on the ten engines of
-documents, search and key-value, and [`error.foreignKey.children`](../CASES.md#errorforeignkeychildren) on SQL Server.
+These runs are from before [`filter.text.literal`](../CASES.md#filtertextliteral) and
+[`bulk.deleteList`](../CASES.md#bulkdeletelist) were added, with 76 cases, and from before
+[`subquery.average`](../CASES.md#subqueryaverage) was declared `unsupported` on the ten engines of documents, search and
+key-value: that is their only failure with the fixed build. SQL Server still fails [`error.foreignKey.children`](../CASES.md#errorforeignkeychildren).
 Each error, with its cause, is in [docs/TEST_ERRORS.md](../../docs/TEST_ERRORS.md) (in Spanish; its table of results is
 the one of 9.38.5).
 
@@ -268,6 +272,7 @@ They count as `unsupported`, not as failures. Each `lab.yaml` declares its own.
 | Engines | Cases | Why |
 |---|---|---|
 | the ten of documents, search and key-value | [`join.*`](../CASES.md#relations), [`aggregate.group.relation`](../CASES.md#aggregategrouprelation), [`tpch.q03`](../CASES.md#tpchq03), [`tpch.q05`](../CASES.md#tpchq05) | λORM does not read a field of a relation there in the same query: use `include` |
+| the same ten | [`subquery.average`](../CASES.md#subqueryaverage) | λORM does not support subqueries there: the gateway answers `invalid` and says so |
 | the same ten | [`write.updateAll`](../CASES.md#writeupdateall), [`bulk.updateAll`](../CASES.md#bulkupdateall), [`bulk.delete`](../CASES.md#bulkdelete) | λORM only updates and deletes by the key |
 | the same ten, MongoDB, FerretDB, Greenplum, CrateDB | [`error.foreignKey.*`](../CASES.md#errorforeignkeyparent) | the engine has no foreign keys, or does not check them |
 | MongoDB, FerretDB | [`subquery.average`](../CASES.md#subqueryaverage), [`write.upsert.*`](../CASES.md#writeupsertinsert), [`bulk.merge`](../CASES.md#bulkmerge) | λORM does not support them there |

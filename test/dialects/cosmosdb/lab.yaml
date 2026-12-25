@@ -13,6 +13,7 @@ unsupported:        # id or category of a case: why
   aggregate.group.relation: λORM does not read a field of a relation on Cosmos DB in the same query (use include)
   tpch.q03: λORM does not read a field of a relation on Cosmos DB in the same query (use include)
   tpch.q05: λORM does not read a field of a relation on Cosmos DB in the same query (use include)
+  subquery.average: λORM does not support subqueries on Cosmos DB
   write.updateAll: λORM only updates and deletes by the key on Cosmos DB
   bulk.updateAll: λORM only updates and deletes by the key on Cosmos DB
   bulk.delete: λORM only updates and deletes by the key on Cosmos DB
