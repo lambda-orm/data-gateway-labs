@@ -957,6 +957,21 @@ The data are the ones of scale factor `1`: 6 000 000 `LineItems`. A result is ri
 checksum are the ones of DuckDB. There is an execution to warm up, that does not count. The largest ones have no
 `execute`, because the whole answer would be in memory. [Compare the languages](performance/README.md#comparison).
 
+| Name | What it brings | How it is read | Query |
+|---|---|---|---|
+| [`flat.10k.execute`](#flat10kexecute) | 10 000 `LineItems` with their 16 columns | all in one answer | `LineItems.page(1, 10000)` |
+| [`flat.10k.stream`](#flat10kstream) | 10 000 `LineItems` with their 16 columns | by batches | `LineItems.page(1, 10000)` |
+| [`flat.100k.execute`](#flat100kexecute) | 100 000 `LineItems` with their 16 columns | all in one answer | `LineItems.page(1, 100000)` |
+| [`flat.100k.stream`](#flat100kstream) | 100 000 `LineItems` with their 16 columns | by batches | `LineItems.page(1, 100000)` |
+| [`flat.1m.stream`](#flat1mstream) | 1 000 000 `LineItems` with their 16 columns | by batches | `LineItems.page(1, 1000000)` |
+| [`narrow.100k.execute`](#narrow100kexecute) | 100 000 `LineItems` with only 3 columns | all in one answer | `LineItems.map(p => [p.orderKey, p.lineNumber, p.extendedPrice]).sort(p => [p.orderKey, p.lineNumber]).page(1, 100000)` |
+| [`narrow.100k.stream`](#narrow100kstream) | 100 000 `LineItems` with only 3 columns | by batches | `LineItems.map(p => [p.orderKey, p.lineNumber, p.extendedPrice]).sort(p => [p.orderKey, p.lineNumber]).page(1, 100000)` |
+| [`narrow.1m.stream`](#narrow1mstream) | 1 000 000 `LineItems` with only 3 columns | by batches | `LineItems.map(p => [p.orderKey, p.lineNumber, p.extendedPrice]).sort(p => [p.orderKey, p.lineNumber]).page(1, 1000000)` |
+| [`nested.10k.execute`](#nested10kexecute) | 10 000 `Orders`, each one with its customer and its lines | all in one answer | `Orders.filter(p => p.orderKey <= 40000).include(p => [p.customer, p.lineItems])` |
+| [`nested.10k.stream`](#nested10kstream) | 10 000 `Orders`, each one with its customer and its lines | by batches | `Orders.filter(p => p.orderKey <= 40000).include(p => [p.customer, p.lineItems])` |
+| [`nested.100k.stream`](#nested100kstream) | 100 000 `Orders`, each one with its customer and its lines | by batches | `Orders.filter(p => p.orderKey <= 400000).include(p => [p.customer, p.lineItems])` |
+| [`aggregate.execute`](#aggregateexecute) | Q1 of TPC-H: the totals of almost all the `LineItems`, in 4 rows | all in one answer | `LineItems.filter(p => p.shipDate <= "1998-09-02").map(…).sort(…)` |
+
 ### Query flat
 
 **Many rows with all their columns.** `LineItems` with its 16 columns, without relations. It shows how long a language

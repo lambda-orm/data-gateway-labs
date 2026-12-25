@@ -53,6 +53,25 @@ Requirements: Docker with Compose, `bash` and `flock` (Linux). Nothing else is i
 [`flat.10k.execute`](../CASES.md#flat10kexecute) is the query `flat`, with 10 000 rows, read with `execute`: [what each
 one is](../CASES.md#the-12-queries-of-performance).
 
+### The 12 queries, one by one
+
+They are the rows of the tables of the comparison. The link of each name has its detail.
+
+| Name | What it brings | How it is read | Query |
+|---|---|---|---|
+| [`flat.10k.execute`](../CASES.md#flat10kexecute) | 10 000 `LineItems` with their 16 columns | all in one answer | `LineItems.page(1, 10000)` |
+| [`flat.10k.stream`](../CASES.md#flat10kstream) | 10 000 `LineItems` with their 16 columns | by batches | `LineItems.page(1, 10000)` |
+| [`flat.100k.execute`](../CASES.md#flat100kexecute) | 100 000 `LineItems` with their 16 columns | all in one answer | `LineItems.page(1, 100000)` |
+| [`flat.100k.stream`](../CASES.md#flat100kstream) | 100 000 `LineItems` with their 16 columns | by batches | `LineItems.page(1, 100000)` |
+| [`flat.1m.stream`](../CASES.md#flat1mstream) | 1 000 000 `LineItems` with their 16 columns | by batches | `LineItems.page(1, 1000000)` |
+| [`narrow.100k.execute`](../CASES.md#narrow100kexecute) | 100 000 `LineItems` with only 3 columns | all in one answer | `LineItems.map(p => [p.orderKey, p.lineNumber, p.extendedPrice]).sort(p => [p.orderKey, p.lineNumber]).page(1, 100000)` |
+| [`narrow.100k.stream`](../CASES.md#narrow100kstream) | 100 000 `LineItems` with only 3 columns | by batches | `LineItems.map(p => [p.orderKey, p.lineNumber, p.extendedPrice]).sort(p => [p.orderKey, p.lineNumber]).page(1, 100000)` |
+| [`narrow.1m.stream`](../CASES.md#narrow1mstream) | 1 000 000 `LineItems` with only 3 columns | by batches | `LineItems.map(p => [p.orderKey, p.lineNumber, p.extendedPrice]).sort(p => [p.orderKey, p.lineNumber]).page(1, 1000000)` |
+| [`nested.10k.execute`](../CASES.md#nested10kexecute) | 10 000 `Orders`, each one with its customer and its lines | all in one answer | `Orders.filter(p => p.orderKey <= 40000).include(p => [p.customer, p.lineItems])` |
+| [`nested.10k.stream`](../CASES.md#nested10kstream) | 10 000 `Orders`, each one with its customer and its lines | by batches | `Orders.filter(p => p.orderKey <= 40000).include(p => [p.customer, p.lineItems])` |
+| [`nested.100k.stream`](../CASES.md#nested100kstream) | 100 000 `Orders`, each one with its customer and its lines | by batches | `Orders.filter(p => p.orderKey <= 400000).include(p => [p.customer, p.lineItems])` |
+| [`aggregate.execute`](../CASES.md#aggregateexecute) | Q1 of TPC-H: the totals of almost all the `LineItems`, in 4 rows | all in one answer | `LineItems.filter(p => p.shipDate <= "1998-09-02").map(…).sort(…)` |
+
 ## Comparison
 
 Runs of 2026-12-24, gateway 9.38.5, scale factor 1, Intel Core i7-14700HX. Each program has 2 CPUs and 4 GB; the gateway
