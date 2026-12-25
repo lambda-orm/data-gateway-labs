@@ -114,8 +114,9 @@ and the database, 4 CPUs and 4 GB each.
   100 000 rows.
 - **Fastest:** Node in the wide and nested queries, with Rust close; in a million narrow rows, Rust. Node reads a
   million rows in 2.45 s, Rust in 2.97, and Go, C#, Java and Kotlin in 3.2 to 3.4.
-- **Python** is the slowest by `stream`, up to twice the time of the others (5.36 s for the million), but it is like
-  them with `execute`, and it uses little memory.
+- **Python** is the slowest by `stream` in the largest queries (5.36 s for the million wide rows, and twice the time of
+  the others with narrow ones), but it is like them with `execute`, and it uses little memory.
+- **C#** is the slowest by `stream` in the smallest ones, and like Go and Java in the largest.
 - **Least memory:** Rust, Go and Python by `stream`. Java and Kotlin use between 160 and 320 MB there.
 - **JPA** costs up to 3.8 times the time of the client to read whole entities (2.73 s and 0.71 s for 100 000 rows), and
   little more with 3 columns (0.20 s and 0.17 s). It has no `stream`.
