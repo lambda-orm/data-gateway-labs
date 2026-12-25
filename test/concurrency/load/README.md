@@ -26,7 +26,7 @@ containers.
 | `--replicas <n,n>` | replicas of the gateway, 8 at most | `1` |
 | `--steps <n,n>` | calls at the same time of each step | `1,5,10,20,50,100,200,400` |
 | `--seconds <n>` | how long each step lasts | `15` |
-| `--mix <mix>` | `reads`, `writes` or `mixed` (80 % of reads) | `mixed` |
+| `--mix <mix>` | `reads`, `writes`, `mixed` (80 % of reads) or `includes` (reads with relations of several levels) | `mixed` |
 | `--pool <n>` | connections to the database of each replica | `20` |
 | `--image <image>` | the image of the gateway to test | `flaviorita/data-gateway:latest` |
 | `--wait` | wait for the end and exit with the result | no |

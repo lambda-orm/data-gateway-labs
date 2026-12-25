@@ -11,6 +11,7 @@ one at a time, on PostgreSQL 17:
 | [`flat`](../../CASES.md#query-flat) | `LineItems`, 16 columns | 10 000, 100 000 and 1 000 000 rows |
 | [`narrow`](../../CASES.md#query-narrow) | `LineItems`, 3 columns | 100 000 and 1 000 000 rows |
 | [`nested`](../../CASES.md#query-nested) | `Orders` with their customer and their lines | 10 000 and 100 000 orders |
+| [`include.*`](../../CASES.md#queries-include) | relations of up to 4 levels, with filters, some columns and totals | from 1 000 to 10 000 rows, up to 1 300 000 objects |
 | [`aggregate`](../../CASES.md#query-aggregate) | Q1 of TPC-H: 4 rows | the work is of the database |
 
 Each one with `execute` (the whole list) and with `stream` (by batches); the largest ones only with `stream`. Every row

@@ -7,6 +7,11 @@ const vus = Number(__ENV.VUS), seconds = Number(__ENV.SECONDS), step = Number(__
 const random = max => 1 + Math.floor(Math.random() * max)
 // TPC-H uses 8 of each 32 keys: 1 to 7 and 32
 const orderKey = () => (random(orders / 8) - 1) * 32 + random(7)
+// 20 customers one after the other
+const customers = () => {
+	const from = random(orders / 10 - 20)
+	return { from, to: from + 20 }
+}
 
 const READS = {
 	byKey: () => ['Orders.filter(p => p.orderKey == key)', { key: orderKey() }],
@@ -20,6 +25,18 @@ const READS = {
 		return ['LineItems.filter(p => p.orderKey >= from && p.orderKey < to).map(p => ({ flag: p.returnFlag, lines: count(1), price: sum(p.extendedPrice) }))',
 			{ from, to: from + 400 }]
 	}
+}
+// the mix includes: relations of several levels, with filters, with some columns and with totals
+const INCLUDES = {
+	// a customer with its nation and region, and its orders with their lines, each one with its part and its supplier
+	tree: () => ['Customers.filter(p => p.custKey == key).include(p => [p.nation.include(n => n.region), p.orders.include(o => o.lineItems.include(l => [l.part, l.supplier]))])',
+		{ key: random(orders / 10) }],
+	brief: () => ['Customers.filter(p => p.custKey >= from && p.custKey < to).include(p => [p.nation.map(n => n.name), p.orders.include(o => o.lineItems.include(l => l.part.map(t => t.name)).map(l => [l.quantity, l.extendedPrice])).map(o => [o.orderDate, o.totalPrice])]).map(p => [p.name, p.acctBal])',
+		customers()],
+	filtered: () => ['Customers.filter(p => p.custKey >= from && p.custKey < to).include(p => p.orders.filter(o => o.orderStatus == status).include(o => o.lineItems.filter(l => l.returnFlag == flag && l.quantity >= 30)))',
+		{ ...customers(), status: 'F', flag: 'R' }],
+	grouped: () => ['Customers.filter(p => p.custKey >= from && p.custKey < to).include(p => p.orders.map(o => ({ year: year(o.orderDate), orders: count(1), total: sum(o.totalPrice) })).sort(o => o.year)).map(p => [p.custKey, p.name])',
+		customers()]
 }
 const WRITES = {
 	insert: key => ['Orders.insert().include(p => p.lineItems)', {
@@ -35,9 +52,10 @@ const WRITES = {
 	delete: key => ['LineItems.delete().filter(p => p.orderKey == key)', { key }]
 }
 // what part of the calls are writes
-const WRITE_SHARE = { reads: 0, mixed: 0.2, writes: 1 }[__ENV.MIX]
+const WRITE_SHARE = { reads: 0, mixed: 0.2, writes: 1, includes: 0 }[__ENV.MIX]
+const QUERIES = __ENV.MIX === 'includes' ? INCLUDES : READS
 
-const names = [...Object.keys(READS), ...Object.keys(WRITES)]
+const names = [...Object.keys(QUERIES), ...Object.keys(WRITES)]
 const durations = Object.fromEntries(names.map(name => [name, new Trend(`duration_${name}`)]))
 const duration = new Trend('duration'), failed = new Rate('failed'), done = new Counter('done')
 
@@ -57,8 +75,8 @@ export default function () {
 		[query, data] = WRITES[name](key)
 		written++
 	} else {
-		name = Object.keys(READS)[random(4) - 1];
-		[query, data] = READS[name]()
+		name = Object.keys(QUERIES)[random(4) - 1];
+		[query, data] = QUERIES[name]()
 	}
 	const result = call('execute', { query, data })
 	failed.add(!result.ok)

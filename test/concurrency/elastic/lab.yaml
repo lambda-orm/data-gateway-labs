@@ -11,7 +11,7 @@ dbTypes:
 replicas: "1,3"      # the ones it starts with, and the ones it gets
 steps: "50"
 seconds: 15         # of each phase
-mix: mixed          # reads, writes or mixed (80 % of reads)
+mix: mixed          # reads, writes, mixed (80 % of reads) or includes
 pool: 20            # connections of each replica
 # a step answers well with up to these errors (a share) and milliseconds
 maxErrors: 0.01

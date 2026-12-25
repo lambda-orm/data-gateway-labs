@@ -34,6 +34,9 @@ type lineItem struct {
 	ShipInstruct  string    `json:"shipInstruct"`
 	ShipMode      string    `json:"shipMode"`
 	Remark        string    `json:"remark"`
+	Order         *order    `json:"order"`
+	Part          *part     `json:"part"`
+	Supplier      *supplier `json:"supplier"`
 }
 
 type linePrice struct {
@@ -51,6 +54,8 @@ type customer struct {
 	AcctBal    float64 `json:"acctBal"`
 	MktSegment string  `json:"mktSegment"`
 	Remark     string  `json:"remark"`
+	Nation     *nation `json:"nation"`
+	Orders     []order `json:"orders"`
 }
 
 type order struct {
@@ -63,8 +68,115 @@ type order struct {
 	Clerk         string     `json:"clerk"`
 	ShipPriority  int        `json:"shipPriority"`
 	Remark        string     `json:"remark"`
-	Customer      customer   `json:"customer"`
+	Customer      *customer  `json:"customer"`
 	LineItems     []lineItem `json:"lineItems"`
+}
+
+type region struct {
+	RegionKey int    `json:"regionKey"`
+	Name      string `json:"name"`
+	Remark    string `json:"remark"`
+}
+
+type nation struct {
+	NationKey int     `json:"nationKey"`
+	Name      string  `json:"name"`
+	RegionKey int     `json:"regionKey"`
+	Remark    string  `json:"remark"`
+	Region    *region `json:"region"`
+}
+
+type part struct {
+	PartKey     int     `json:"partKey"`
+	Name        string  `json:"name"`
+	Mfgr        string  `json:"mfgr"`
+	Brand       string  `json:"brand"`
+	Type        string  `json:"type"`
+	PartSize    int     `json:"partSize"`
+	Container   string  `json:"container"`
+	RetailPrice float64 `json:"retailPrice"`
+	Remark      string  `json:"remark"`
+}
+
+type supplier struct {
+	SuppKey   int     `json:"suppKey"`
+	Name      string  `json:"name"`
+	Address   string  `json:"address"`
+	NationKey int     `json:"nationKey"`
+	Phone     string  `json:"phone"`
+	AcctBal   float64 `json:"acctBal"`
+	Remark    string  `json:"remark"`
+	Nation    *nation `json:"nation"`
+}
+
+// a row where the flat line and the chain of its relations are the same type, with another checksum
+type chain struct{ lineItem }
+
+// the same for a customer with its tree
+type tree struct{ customer }
+
+// the rows with only some columns, or with the totals of a relation
+type named struct {
+	Name   string `json:"name"`
+	Region *named `json:"region"`
+}
+
+type group struct {
+	Name  string  `json:"name"`
+	Lines int     `json:"lines"`
+	Total float64 `json:"total"`
+}
+
+type briefCustomer struct {
+	Name    string  `json:"name"`
+	AcctBal float64 `json:"acctBal"`
+	Nation  named   `json:"nation"`
+	Orders  []struct {
+		OrderDate  time.Time `json:"orderDate"`
+		TotalPrice float64   `json:"totalPrice"`
+		LineItems  []struct {
+			Quantity      float64 `json:"quantity"`
+			ExtendedPrice float64 `json:"extendedPrice"`
+			Part          named   `json:"part"`
+			Supplier      named   `json:"supplier"`
+		} `json:"lineItems"`
+	} `json:"orders"`
+}
+
+type customerYears struct {
+	CustKey int    `json:"custKey"`
+	Name    string `json:"name"`
+	Orders  []struct {
+		Year   int     `json:"year"`
+		Orders int     `json:"orders"`
+		Total  float64 `json:"total"`
+	} `json:"orders"`
+}
+
+type customerModes struct {
+	CustKey int    `json:"custKey"`
+	Name    string `json:"name"`
+	Orders  []struct {
+		OrderKey   int     `json:"orderKey"`
+		TotalPrice float64 `json:"totalPrice"`
+		LineItems  []group `json:"lineItems"`
+	} `json:"orders"`
+}
+
+type supplierBrands struct {
+	SuppKey   int     `json:"suppKey"`
+	Name      string  `json:"name"`
+	Nation    named   `json:"nation"`
+	LineItems []group `json:"lineItems"`
+}
+
+type regionTotals struct {
+	Name    string `json:"name"`
+	Nations []struct {
+		Name      string  `json:"name"`
+		Customers []group `json:"customers"`
+		Suppliers []group `json:"suppliers"`
+	} `json:"nations"`
 }
 
 type pricing struct {
@@ -87,6 +199,64 @@ func (o order) value() float64 {
 	sum := o.Customer.AcctBal
 	for _, l := range o.LineItems {
 		sum += l.ExtendedPrice
+	}
+	return sum
+}
+
+
+func (c chain) value() float64 {
+	return c.ExtendedPrice + c.Order.TotalPrice + c.Order.Customer.AcctBal + float64(c.Order.Customer.Nation.Region.RegionKey) +
+		c.Part.RetailPrice + c.Supplier.AcctBal + float64(c.Supplier.Nation.Region.RegionKey)
+}
+func (c tree) value() float64 {
+	sum := c.AcctBal
+	if c.Nation != nil {
+		sum += float64(c.Nation.Region.RegionKey)
+	}
+	for i := range c.Orders {
+		sum += c.Orders[i].TotalPrice
+		for j := range c.Orders[i].LineItems {
+			l := &c.Orders[i].LineItems[j]
+			sum += l.ExtendedPrice
+			if l.Part != nil {
+				sum += l.Part.RetailPrice + l.Supplier.AcctBal
+			}
+		}
+	}
+	return sum
+}
+func (c briefCustomer) value() float64 {
+	sum := c.AcctBal
+	for _, o := range c.Orders {
+		sum += o.TotalPrice
+		for _, l := range o.LineItems {
+			sum += l.ExtendedPrice
+		}
+	}
+	return sum
+}
+func groups(rows []group) (sum float64) {
+	for _, g := range rows {
+		sum += float64(g.Lines) + g.Total
+	}
+	return sum
+}
+func (c customerYears) value() (sum float64) {
+	for _, o := range c.Orders {
+		sum += float64(o.Orders) + o.Total
+	}
+	return sum
+}
+func (c customerModes) value() (sum float64) {
+	for _, o := range c.Orders {
+		sum += o.TotalPrice + groups(o.LineItems)
+	}
+	return sum
+}
+func (s supplierBrands) value() float64 { return groups(s.LineItems) }
+func (r regionTotals) value() (sum float64) {
+	for _, n := range r.Nations {
+		sum += groups(n.Customers) + groups(n.Suppliers)
 	}
 	return sum
 }
@@ -161,6 +331,20 @@ func execute(ctx context.Context, client *gateway.Client, c testCase) line {
 		err = read[linePrice](ctx, client, c, &l, start)
 	case "nested":
 		err = read[order](ctx, client, c, &l, start)
+	case "chain":
+		err = read[chain](ctx, client, c, &l, start)
+	case "tree":
+		err = read[tree](ctx, client, c, &l, start)
+	case "brief":
+		err = read[briefCustomer](ctx, client, c, &l, start)
+	case "years":
+		err = read[customerYears](ctx, client, c, &l, start)
+	case "modes":
+		err = read[customerModes](ctx, client, c, &l, start)
+	case "brands":
+		err = read[supplierBrands](ctx, client, c, &l, start)
+	case "regions":
+		err = read[regionTotals](ctx, client, c, &l, start)
 	default:
 		err = read[pricing](ctx, client, c, &l, start)
 	}

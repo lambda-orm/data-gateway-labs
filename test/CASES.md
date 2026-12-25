@@ -6,7 +6,7 @@ the ones of `--only`: `./dialects/postgres/start --only tpch.q03` runs only that
 | Where they are used | Cases |
 |---|---|
 | [Dialects](dialects/README.md) and [clients](clients/README.md) | [the 78 cases](#the-78-cases-of-dialects-and-clients) |
-| [Performance](performance/README.md) | [the 12 queries](#the-12-queries-of-performance) |
+| [Performance](performance/README.md) | [the 26 queries](#the-26-queries-of-performance) |
 | [Concurrency](concurrency/README.md) | [the 9 checks](#the-9-checks-of-concurrency) and [the mix of queries](#the-mix-of-queries) |
 
 **The data** are the ones of TPC-H: orders (`Orders`) of customers (`Customers`), with their lines (`LineItems`); parts
@@ -966,15 +966,15 @@ Orders.insert()
 
 - **What has to be left:** `[{"orderKey": 903500001, "orderDate": "9999-12-31"}]`
 
-## The 12 queries of performance
+## The 26 queries of performance
 
 In [common/queries/performance.json](common/queries/performance.json). The name has three parts: `flat.10k.execute` is
 the query `flat`, with 10 000 rows, read with `execute`.
 
 | Part | Values |
 |---|---|
-| the query | [`flat`](#query-flat), [`narrow`](#query-narrow), [`nested`](#query-nested), [`aggregate`](#query-aggregate) |
-| the size | `10k`, `100k` and `1m`: 10 000, 100 000 and 1 000 000 rows (orders, in `nested`). `aggregate` has none |
+| the query | [`flat`](#query-flat), [`narrow`](#query-narrow), [`nested`](#query-nested), [`include.*`](#queries-include), [`aggregate`](#query-aggregate) |
+| the size | `10k`, `100k` and `1m`: 10 000, 100 000 and 1 000 000 rows (orders, in `nested`; the rows of the first level, in `include`). `aggregate` and `include.grouped.all` have none |
 | how it is read | `execute` brings the whole list in one answer; `stream` brings it by batches, and the program never has all the rows in memory |
 
 The data are the ones of scale factor `1`: 6 000 000 `LineItems`. A result is right if its number of rows and its
@@ -994,6 +994,20 @@ checksum are the ones of DuckDB. There is an execution to warm up, that does not
 | [`nested.10k.execute`](#nested10kexecute) | 10 000 `Orders`, each one with its customer and its lines | all in one answer | `Orders.filter(p => p.orderKey <= 40000).include(p => [p.customer, p.lineItems])` |
 | [`nested.10k.stream`](#nested10kstream) | 10 000 `Orders`, each one with its customer and its lines | by batches | `Orders.filter(p => p.orderKey <= 40000).include(p => [p.customer, p.lineItems])` |
 | [`nested.100k.stream`](#nested100kstream) | 100 000 `Orders`, each one with its customer and its lines | by batches | `Orders.filter(p => p.orderKey <= 400000).include(p => [p.customer, p.lineItems])` |
+| [`include.chain.10k.execute`](#includechain10kexecute) | 10 000 `LineItems`, each one with its order, customer, part and supplier, up to the regions: 90 000 objects | all in one answer | `LineItems.filter(p => p.orderKey <= last).include(p => [p.order.include(…), p.part, p.supplier.include(…)])` |
+| [`include.chain.10k.stream`](#includechain10kstream) | 10 000 `LineItems`, each one with its order, customer, part and supplier, up to the regions: 90 000 objects | by batches | `LineItems.filter(p => p.orderKey <= last).include(p => [p.order.include(…), p.part, p.supplier.include(…)])` |
+| [`include.tree.1k.execute`](#includetree1kexecute) | 1 000 `Customers` with their nation and region, and their orders with lines, parts and suppliers: 130 000 objects | all in one answer | `Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(…), p.orders.include(o => o.lineItems.include(…))])` |
+| [`include.tree.1k.stream`](#includetree1kstream) | 1 000 `Customers` with their nation and region, and their orders with lines, parts and suppliers: 130 000 objects | by batches | `Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(…), p.orders.include(o => o.lineItems.include(…))])` |
+| [`include.tree.10k.stream`](#includetree10kstream) | 10 000 `Customers`, the same tree: 1 300 000 objects, 342 MB | by batches | `Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(…), p.orders.include(o => o.lineItems.include(…))])` |
+| [`include.brief.1k.execute`](#includebrief1kexecute) | the tree of 1 000 `Customers`, with only 10 columns in all | all in one answer | `Customers.filter(…).include(p => [p.nation.map(…), p.orders.include(…).map(…)]).map(p => [p.name, p.acctBal])` |
+| [`include.brief.1k.stream`](#includebrief1kstream) | the tree of 1 000 `Customers`, with only 10 columns in all | by batches | `Customers.filter(…).include(p => [p.nation.map(…), p.orders.include(…).map(…)]).map(p => [p.name, p.acctBal])` |
+| [`include.filtered.10k.execute`](#includefiltered10kexecute) | 9 000 `Customers`, with the orders and the lines that pass a filter at each level | all in one answer | `Customers.filter(…).include(p => p.orders.filter(…).include(o => o.lineItems.filter(…)))` |
+| [`include.filtered.10k.stream`](#includefiltered10kstream) | 9 000 `Customers`, with the orders and the lines that pass a filter at each level | by batches | `Customers.filter(…).include(p => p.orders.filter(…).include(o => o.lineItems.filter(…)))` |
+| [`include.grouped.10k.execute`](#includegrouped10kexecute) | 10 000 `Customers`, with the totals of their orders by year | all in one answer | `Customers.filter(…).include(p => p.orders.map(o => ({ year: year(o.orderDate), orders: count(1), total: sum(o.totalPrice) })))` |
+| [`include.grouped.10k.stream`](#includegrouped10kstream) | 10 000 `Customers`, with the totals of their orders by year | by batches | `Customers.filter(…).include(p => p.orders.map(o => ({ year: year(o.orderDate), orders: count(1), total: sum(o.totalPrice) })))` |
+| [`include.grouped.level3.1k.execute`](#includegroupedlevel31kexecute) | 1 000 `Customers`, their orders, and the totals of the lines of each one by ship mode | all in one answer | `Customers.filter(…).include(p => p.orders.include(o => o.lineItems.map(l => ({ name: l.shipMode, … }))))` |
+| [`include.grouped.relation.1k.execute`](#includegroupedrelation1kexecute) | 1 000 `Suppliers`, with the totals of their lines by the brand of the part, and `having` | all in one answer | `Suppliers.filter(…).include(p => p.lineItems.having(…).map(l => ({ name: l.part.brand, … })))` |
+| [`include.grouped.all.execute`](#includegroupedallexecute) | the 5 `Regions`, their nations, and the totals of all their customers and suppliers | all in one answer | `Regions.include(p => p.nations.include(n => [n.customers.map(…), n.suppliers.map(…)]))` |
 | [`aggregate.execute`](#aggregateexecute) | Q1 of TPC-H: the totals of almost all the `LineItems`, in 4 rows | all in one answer | `LineItems.filter(p => p.shipDate <= "1998-09-02").map(…).sort(…)` |
 
 ### Query flat
@@ -1071,6 +1085,203 @@ TPC-H uses 8 of each 32 keys: up to the key 40 000 there are 10 000 orders.
 #### nested.100k.stream
 
 100 000 orders with their customer and their lines, by batches (`last` is 400 000). It is measured 3 times.
+
+### Queries include
+
+**What λORM does best: relations inside relations.** One query brings a tree of objects already built, with its filters,
+its columns and its totals at any level. λORM reads each relation for many rows at once and joins them in memory. They are
+one shape each, and all of them check in DuckDB the values of every level, not only the ones of the first.
+
+[java-jpa](performance/java-jpa/README.md) only has `chain` and `tree`: in JPQL a relation that is fetched cannot be
+filtered, nor have some columns, nor totals.
+
+**`page`, `first` and `last` are not supported inside an include**, and no query here uses them: one statement reads the
+relation for all the rows, so the page would be of all of them and not of each one. A page goes on the first entity.
+
+### Query include.chain
+
+**Up, from the line to the region.** Each `LineItems` with the relations of its relations, up to 4 levels: 8 includes. The
+objects at the end of the chain are few and they repeat: 25 nations and 5 regions for all the lines.
+
+```js
+LineItems
+  .filter(p => p.orderKey <= last)
+  .include(p => [
+    p.order.include(o => o.customer.include(c => c.nation.include(n => n.region))),
+    p.part,
+    p.supplier.include(s => s.nation.include(n => n.region))
+  ])
+```
+
+#### include.chain.10k.execute
+
+10 000 `LineItems`, each one with its order, customer, part and supplier, up to the regions: 90 000 objects. In one answer (`last` is 10 000). It is measured 5 times.
+
+#### include.chain.10k.stream
+
+10 000 `LineItems`, each one with its order, customer, part and supplier, up to the regions: 90 000 objects. By batches (`last` is 10 000). It is measured 5 times.
+
+### Query include.tree
+
+**Down, from the customer to the part.** The whole tree of a customer: 7 entities in 4 levels, all with all their columns.
+It is the largest one: λORM reads each relation for many rows at once, and not row by row.
+
+```js
+Customers
+  .filter(p => p.custKey <= last)
+  .include(p => [
+    p.nation.include(n => n.region),
+    p.orders.include(o => o.lineItems.include(l => [l.part, l.supplier]))
+  ])
+```
+
+#### include.tree.1k.execute
+
+1 000 `Customers` with their nation and region, and their orders with lines, parts and suppliers: 130 000 objects. In one answer (`last` is 1 000). It is measured 5 times.
+
+#### include.tree.1k.stream
+
+1 000 `Customers` with their nation and region, and their orders with lines, parts and suppliers: 130 000 objects. By batches (`last` is 1 000). It is measured 5 times.
+
+#### include.tree.10k.stream
+
+10 000 `Customers`, the same tree: 1 300 000 objects, 342 MB. By batches (`last` is 10 000). It is measured 3 times.
+
+### Query include.brief
+
+**The same tree with only the columns that are needed.** Each level has its `map`. Compared with `include.tree`, it shows
+how much is saved by asking only for what is used: the answer goes from 34 MB to 6.
+
+```js
+Customers
+  .filter(p => p.custKey <= last)
+  .include(p => [
+    p.nation.include(n => n.region.map(r => r.name)).map(n => n.name),
+    p.orders
+      .include(o => o.lineItems
+        .include(l => [l.part.map(t => t.name), l.supplier.map(s => s.name)])
+        .map(l => [l.quantity, l.extendedPrice]))
+      .map(o => [o.orderDate, o.totalPrice])
+  ])
+  .map(p => [p.name, p.acctBal])
+```
+
+#### include.brief.1k.execute
+
+The tree of 1 000 `Customers`, with only 10 columns in all. In one answer (`last` is 1 000). It is measured 5 times.
+
+#### include.brief.1k.stream
+
+The tree of 1 000 `Customers`, with only 10 columns in all. By batches (`last` is 1 000). It is measured 5 times.
+
+### Query include.filtered
+
+**A filter at each level.** The customers come even if none of their orders pass, and the orders even if none of their
+lines do.
+
+```js
+Customers
+  .filter(p => p.custKey <= last && p.acctBal > 0)
+  .include(p => p.orders
+    .filter(o => o.orderStatus == status && o.orderDate >= from)
+    .include(o => o.lineItems.filter(l => l.returnFlag == flag && l.quantity >= 30)))
+```
+
+Its data, besides `last`, are `{"status": "F", "from": "1994-01-01", "flag": "R"}`.
+
+#### include.filtered.10k.execute
+
+9 000 `Customers`, with the orders and the lines that pass a filter at each level. In one answer (`last` is 10 000). It is measured 5 times.
+
+#### include.filtered.10k.stream
+
+9 000 `Customers`, with the orders and the lines that pass a filter at each level. By batches (`last` is 10 000). It is measured 5 times.
+
+### Query include.grouped
+
+**Totals inside a relation.** Each customer with its orders grouped by year: the database groups, and λORM puts the groups
+of each customer inside it.
+
+```js
+Customers
+  .filter(p => p.custKey <= last)
+  .include(p => p.orders
+    .map(o => ({ year: year(o.orderDate), orders: count(1), total: sum(o.totalPrice) }))
+    .sort(o => o.year))
+  .map(p => [p.custKey, p.name])
+```
+
+#### include.grouped.10k.execute
+
+10 000 `Customers`, with the totals of their orders by year. In one answer (`last` is 10 000). It is measured 5 times.
+
+#### include.grouped.10k.stream
+
+10 000 `Customers`, with the totals of their orders by year. By batches (`last` is 10 000). It is measured 5 times.
+
+### Query include.grouped.level3
+
+**Totals in the third level.** Each customer, its orders one by one, and the lines of each order grouped.
+
+```js
+Customers
+  .filter(p => p.custKey <= last)
+  .include(p => p.orders
+    .filter(o => o.orderStatus == status)
+    .include(o => o.lineItems
+      .map(l => ({ name: l.shipMode, lines: count(1), total: sum(l.extendedPrice * (1 - l.discount)) })))
+    .map(o => [o.orderKey, o.totalPrice]))
+  .map(p => [p.custKey, p.name])
+```
+
+Its data, besides `last`, are `{"status": "F"}`.
+
+#### include.grouped.level3.1k.execute
+
+1 000 `Customers`, their orders, and the totals of the lines of each one by ship mode. In one answer (`last` is 1 000). It is measured 5 times.
+
+### Query include.grouped.relation
+
+**Totals by a field of another relation, with `having`.** The lines of each supplier grouped by the brand of their part,
+with only the brands of 5 lines or more. The database does the most work here.
+
+```js
+Suppliers
+  .filter(p => p.suppKey <= last)
+  .include(p => [
+    p.nation.map(n => n.name),
+    p.lineItems
+      .filter(l => l.shipDate >= from)
+      .having(l => count(1) >= 5)
+      .map(l => ({ name: l.part.brand, lines: count(1), total: sum(l.extendedPrice) }))
+  ])
+  .map(p => [p.suppKey, p.name])
+```
+
+Its data, besides `last`, are `{"from": "1996-01-01"}`.
+
+#### include.grouped.relation.1k.execute
+
+1 000 `Suppliers`, with the totals of their lines by the brand of the part, and `having`. In one answer (`last` is 1 000). It is measured 5 times.
+
+### Query include.grouped.all
+
+**All the customers and suppliers, in 5 rows.** Two relations with totals, inside another relation.
+
+```js
+Regions
+  .include(p => p.nations
+    .include(n => [
+      n.customers.map(c => ({ name: c.mktSegment, lines: count(1), total: sum(c.acctBal) })),
+      n.suppliers.map(s => ({ lines: count(1), total: sum(s.acctBal) }))
+    ])
+    .map(n => n.name))
+  .map(p => p.name)
+```
+
+#### include.grouped.all.execute
+
+The 5 `Regions`, their nations, and the totals of all their customers and suppliers. In one answer. It is measured 5 times.
 
 ### Query aggregate
 
@@ -1168,6 +1379,16 @@ one.
 | `insert` | write | `Orders.insert().include(p => p.lineItems)` | an order with 3 lines |
 | `update` | write | `Orders.updateAll(p => ({ totalPrice: price })).filter(p => p.orderKey == key)` | the price of that order |
 | `delete` | write | `LineItems.delete().filter(p => p.orderKey == key)` | the lines of that order |
+
+`--mix includes` has only these reads, one of them at random each time. A call brings much more than one of `mixed`, so
+their calls per second are not comparable:
+
+| Name | What it brings |
+|---|---|
+| `tree` | a customer with its nation and region, and all its orders with their lines, parts and suppliers |
+| `brief` | 20 customers with their orders, lines and parts, with only some columns |
+| `filtered` | 20 customers, with their orders that are finished and the lines of 30 units or more that were returned |
+| `grouped` | 20 customers, with the totals of their orders by year |
 
 ## Add a case
 

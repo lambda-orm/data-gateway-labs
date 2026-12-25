@@ -33,6 +33,9 @@ struct LineItem {
     ship_instruct: String,
     ship_mode: String,
     remark: String,
+    order: Option<Box<Order>>,
+    part: Option<Box<Part>>,
+    supplier: Option<Box<Supplier>>,
 }
 
 #[derive(Deserialize)]
@@ -54,6 +57,9 @@ struct Customer {
     acct_bal: f64,
     mkt_segment: String,
     remark: String,
+    nation: Option<Nation>,
+    #[serde(default)]
+    orders: Vec<Order>,
 }
 
 #[derive(Deserialize)]
@@ -68,8 +74,166 @@ struct Order {
     clerk: String,
     ship_priority: i64,
     remark: String,
-    customer: Customer,
+    customer: Option<Customer>,
+    #[serde(default)]
     line_items: Vec<LineItem>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Region {
+    region_key: i64,
+    name: String,
+    remark: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Nation {
+    nation_key: i64,
+    name: String,
+    region_key: i64,
+    remark: String,
+    region: Region,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Part {
+    part_key: i64,
+    name: String,
+    mfgr: String,
+    brand: String,
+    r#type: String,
+    part_size: i64,
+    container: String,
+    retail_price: f64,
+    remark: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Supplier {
+    supp_key: i64,
+    name: String,
+    address: String,
+    nation_key: i64,
+    phone: String,
+    acct_bal: f64,
+    remark: String,
+    nation: Option<Nation>,
+}
+
+/// A line with the chain of its relations: the type of a flat line, with another checksum
+#[derive(Deserialize)]
+#[serde(transparent)]
+struct Chain(LineItem);
+
+// the rows with only some columns, or with the totals of a relation: a relation without rows does not come
+#[derive(Deserialize)]
+struct Named {
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct NamedNation {
+    name: String,
+    region: Named,
+}
+
+#[derive(Deserialize)]
+struct Group {
+    name: Option<String>,
+    lines: i64,
+    total: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BriefLine {
+    quantity: f64,
+    extended_price: f64,
+    part: Named,
+    supplier: Named,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BriefOrder {
+    order_date: Timestamp,
+    total_price: f64,
+    #[serde(default)]
+    line_items: Vec<BriefLine>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BriefCustomer {
+    name: String,
+    acct_bal: f64,
+    nation: NamedNation,
+    #[serde(default)]
+    orders: Vec<BriefOrder>,
+}
+
+#[derive(Deserialize)]
+struct YearTotal {
+    year: i64,
+    orders: i64,
+    total: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CustomerYears {
+    cust_key: i64,
+    name: String,
+    #[serde(default)]
+    orders: Vec<YearTotal>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct OrderModes {
+    order_key: i64,
+    total_price: f64,
+    #[serde(default)]
+    line_items: Vec<Group>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CustomerModes {
+    cust_key: i64,
+    name: String,
+    #[serde(default)]
+    orders: Vec<OrderModes>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SupplierBrands {
+    supp_key: i64,
+    name: String,
+    nation: Named,
+    #[serde(default)]
+    line_items: Vec<Group>,
+}
+
+#[derive(Deserialize)]
+struct NationTotals {
+    name: String,
+    #[serde(default)]
+    customers: Vec<Group>,
+    #[serde(default)]
+    suppliers: Vec<Group>,
+}
+
+#[derive(Deserialize)]
+struct RegionTotals {
+    name: String,
+    #[serde(default)]
+    nations: Vec<NationTotals>,
 }
 
 #[derive(Deserialize)]
@@ -107,7 +271,61 @@ impl Row for Pricing {
 }
 impl Row for Order {
     fn value(&self) -> f64 {
-        self.customer.acct_bal + self.line_items.iter().map(|l| l.extended_price).sum::<f64>()
+        self.customer.as_ref().map_or(0.0, |c| c.acct_bal) + self.line_items.iter().map(|l| l.extended_price).sum::<f64>()
+    }
+}
+fn region_of(nation: &Option<Nation>) -> f64 {
+    nation.as_ref().map_or(0.0, |n| n.region.region_key as f64)
+}
+fn groups(rows: &[Group]) -> f64 {
+    rows.iter().map(|g| g.lines as f64 + g.total).sum()
+}
+impl LineItem {
+    /// The price of the line, of its part and the balance of its supplier
+    fn with_part(&self) -> f64 {
+        self.extended_price
+            + self.part.as_ref().map_or(0.0, |p| p.retail_price)
+            + self.supplier.as_ref().map_or(0.0, |s| s.acct_bal + region_of(&s.nation))
+    }
+}
+impl Row for Chain {
+    fn value(&self) -> f64 {
+        self.0.with_part()
+            + self.0.order.as_ref().map_or(0.0, |o| {
+                o.total_price + o.customer.as_ref().map_or(0.0, |c| c.acct_bal + region_of(&c.nation))
+            })
+    }
+}
+impl Row for Customer {
+    fn value(&self) -> f64 {
+        let lines = |o: &Order| o.line_items.iter().map(LineItem::with_part).sum::<f64>();
+        self.acct_bal + region_of(&self.nation) + self.orders.iter().map(|o| o.total_price + lines(o)).sum::<f64>()
+    }
+}
+impl Row for BriefCustomer {
+    fn value(&self) -> f64 {
+        let lines = |o: &BriefOrder| o.line_items.iter().map(|l| l.extended_price).sum::<f64>();
+        self.acct_bal + self.orders.iter().map(|o| o.total_price + lines(o)).sum::<f64>()
+    }
+}
+impl Row for CustomerYears {
+    fn value(&self) -> f64 {
+        self.orders.iter().map(|y| y.orders as f64 + y.total).sum()
+    }
+}
+impl Row for CustomerModes {
+    fn value(&self) -> f64 {
+        self.orders.iter().map(|o| o.total_price + groups(&o.line_items)).sum()
+    }
+}
+impl Row for SupplierBrands {
+    fn value(&self) -> f64 {
+        groups(&self.line_items)
+    }
+}
+impl Row for RegionTotals {
+    fn value(&self) -> f64 {
+        self.nations.iter().map(|n| groups(&n.customers) + groups(&n.suppliers)).sum()
     }
 }
 
@@ -151,6 +369,13 @@ async fn execute(client: &Client, case: &Value) -> Value {
         Some("flat") => read::<LineItem>(client, case, start).await,
         Some("narrow") => read::<LinePrice>(client, case, start).await,
         Some("nested") => read::<Order>(client, case, start).await,
+        Some("chain") => read::<Chain>(client, case, start).await,
+        Some("tree") => read::<Customer>(client, case, start).await,
+        Some("brief") => read::<BriefCustomer>(client, case, start).await,
+        Some("years") => read::<CustomerYears>(client, case, start).await,
+        Some("modes") => read::<CustomerModes>(client, case, start).await,
+        Some("brands") => read::<SupplierBrands>(client, case, start).await,
+        Some("regions") => read::<RegionTotals>(client, case, start).await,
         _ => read::<Pricing>(client, case, start).await,
     };
     let ms = millis(start);

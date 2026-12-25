@@ -12,7 +12,7 @@ replicas: "1,2,4"
 steps: "10,50,100,200"
 seconds: 15
 minimumGain: 1.3    # what the calls per second have to grow with all the replicas, unless the limit is the database
-mix: mixed          # reads, writes or mixed (80 % of reads)
+mix: mixed          # reads, writes, mixed (80 % of reads) or includes
 pool: 20            # connections of each replica
 # a step answers well with up to these errors (a share) and milliseconds
 maxErrors: 0.01

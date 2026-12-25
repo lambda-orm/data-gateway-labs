@@ -8,4 +8,16 @@
     <class>app.LineItem</class>
     <exclude-unlisted-classes>true</exclude-unlisted-classes>
   </persistence-unit>
+  <!-- the entities with all their relations, for the queries include: the ones to one are read also when they are LAZY -->
+  <persistence-unit name="tree" transaction-type="RESOURCE_LOCAL">
+    <provider>io.github.lambdaorm.gateway.jpa.GatewayPersistenceProvider</provider>
+    <class>app.tree.Customer</class>
+    <class>app.tree.Order</class>
+    <class>app.tree.LineItem</class>
+    <class>app.tree.Part</class>
+    <class>app.tree.Supplier</class>
+    <class>app.tree.Nation</class>
+    <class>app.tree.Region</class>
+    <exclude-unlisted-classes>true</exclude-unlisted-classes>
+  </persistence-unit>
 </persistence>

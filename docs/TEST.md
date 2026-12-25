@@ -397,6 +397,11 @@ Java tiene dos:
 | `flat` | `LineItems`, 16 columnas, sin relaciones | 10 000, 100 000 y 1 000 000 de filas | leer y convertir muchas filas |
 | `narrow` | `LineItems`, 3 columnas | 100 000 y 1 000 000 | cuánto pesa el ancho de la fila |
 | `nested` | `Orders` con su cliente y sus líneas | 10 000 y 100 000 pedidos | armar objetos anidados |
+| `include.chain` | `LineItems` con su pedido, cliente, pieza y proveedor, hasta la región | 10 000 líneas, 90 000 objetos | relaciones hacia arriba, con objetos que se repiten |
+| `include.tree` | `Customers` con pedidos, líneas, piezas y proveedores | 130 000 y 1 300 000 objetos | armar un árbol de 4 niveles |
+| `include.brief` | el mismo árbol, con 10 columnas | 130 000 objetos | cuánto se ahorra al pedir solo lo que se usa |
+| `include.filtered` | `Customers` con un filtro en cada nivel | 10 000 clientes | filtrar dentro de las relaciones |
+| `include.grouped.*` | totales dentro de una relación: en el segundo y el tercer nivel, por un campo de otra relación, y de todos los clientes | de 5 a 10 000 filas | agrupar dentro de las relaciones |
 | `aggregate` | Q1: recorre casi toda `lineitem` y devuelve 4 filas | — | control: trabaja la base, así que debería dar casi igual en todos |
 
 Cada una se corre de dos formas: con `execute`, que trae todo junto, y con `stream`, por lotes. Los tamaños mayores van
@@ -423,7 +428,7 @@ El reporte dice también dónde se fue el tiempo: si la gateway o la base están
 ### Java: el cliente y JPA
 
 Los dos piden lo mismo por caminos distintos: el cliente manda la consulta de λORM y JPA, su equivalente en JPQL
-(`nested` es un `JOIN FETCH`). La diferencia entre ambos es **el costo de JPA**: traducir la consulta y mantener las
+(`nested`, `include.chain` e `include.tree` son `JOIN FETCH`). La diferencia entre ambos es **el costo de JPA**: traducir la consulta y mantener las
 entidades en su contexto de persistencia.
 
 - JPA lee cada consulta en un `EntityManager` nuevo, para que el contexto no acumule entidades entre ejecuciones.

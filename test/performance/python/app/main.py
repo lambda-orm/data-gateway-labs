@@ -30,11 +30,20 @@ class LineItem:
     shipInstruct: str
     shipMode: str
     remark: str
+    order: 'Order | None' = None
+    part: 'Part | None' = None
+    supplier: 'Supplier | None' = None
 
     def __post_init__(self):
         self.shipDate = datetime.fromisoformat(self.shipDate)
         self.commitDate = datetime.fromisoformat(self.commitDate)
         self.receiptDate = datetime.fromisoformat(self.receiptDate)
+        if self.order:
+            self.order = Order(**self.order)
+        if self.part:
+            self.part = Part(**self.part)
+        if self.supplier:
+            self.supplier = Supplier(**self.supplier)
 
 
 @dataclass(slots=True)
@@ -54,6 +63,13 @@ class Customer:
     acctBal: float
     mktSegment: str
     remark: str
+    nation: 'Nation | None' = None
+    orders: list = ()
+
+    def __post_init__(self):
+        if self.nation:
+            self.nation = Nation(**self.nation)
+        self.orders = [Order(**order) for order in self.orders]
 
 
 @dataclass(slots=True)
@@ -67,13 +83,185 @@ class Order:
     clerk: str
     shipPriority: int
     remark: str
-    customer: Customer
-    lineItems: list
+    customer: Customer | None = None
+    lineItems: list = ()
 
     def __post_init__(self):
         self.orderDate = datetime.fromisoformat(self.orderDate)
-        self.customer = Customer(**self.customer)
+        if self.customer:
+            self.customer = Customer(**self.customer)
         self.lineItems = [LineItem(**line) for line in self.lineItems]
+
+
+@dataclass(slots=True)
+class Region:
+    regionKey: int
+    name: str
+    remark: str
+
+
+@dataclass(slots=True)
+class Nation:
+    nationKey: int
+    name: str
+    regionKey: int
+    remark: str
+    region: Region | None = None
+
+    def __post_init__(self):
+        if self.region:
+            self.region = Region(**self.region)
+
+
+@dataclass(slots=True)
+class Part:
+    partKey: int
+    name: str
+    mfgr: str
+    brand: str
+    type: str
+    partSize: int
+    container: str
+    retailPrice: float
+    remark: str
+
+
+@dataclass(slots=True)
+class Supplier:
+    suppKey: int
+    name: str
+    address: str
+    nationKey: int
+    phone: str
+    acctBal: float
+    remark: str
+    nation: Nation | None = None
+
+    def __post_init__(self):
+        if self.nation:
+            self.nation = Nation(**self.nation)
+
+
+# the rows with only some columns, or with the totals of a relation: a relation without rows does not come
+@dataclass(slots=True)
+class Named:
+    name: str
+    region: 'Named | None' = None
+
+    def __post_init__(self):
+        if self.region:
+            self.region = Named(**self.region)
+
+
+@dataclass(slots=True)
+class Group:
+    lines: int
+    total: float
+    name: str | None = None
+
+
+@dataclass(slots=True)
+class BriefLine:
+    quantity: float
+    extendedPrice: float
+    part: Named
+    supplier: Named
+
+    def __post_init__(self):
+        self.part = Named(**self.part)
+        self.supplier = Named(**self.supplier)
+
+
+@dataclass(slots=True)
+class BriefOrder:
+    orderDate: datetime
+    totalPrice: float
+    lineItems: list = ()
+
+    def __post_init__(self):
+        self.orderDate = datetime.fromisoformat(self.orderDate)
+        self.lineItems = [BriefLine(**line) for line in self.lineItems]
+
+
+@dataclass(slots=True)
+class BriefCustomer:
+    name: str
+    acctBal: float
+    nation: Named
+    orders: list = ()
+
+    def __post_init__(self):
+        self.nation = Named(**self.nation)
+        self.orders = [BriefOrder(**order) for order in self.orders]
+
+
+@dataclass(slots=True)
+class YearTotal:
+    year: int
+    orders: int
+    total: float
+
+
+@dataclass(slots=True)
+class CustomerYears:
+    custKey: int
+    name: str
+    orders: list = ()
+
+    def __post_init__(self):
+        self.orders = [YearTotal(**order) for order in self.orders]
+
+
+@dataclass(slots=True)
+class OrderModes:
+    orderKey: int
+    totalPrice: float
+    lineItems: list = ()
+
+    def __post_init__(self):
+        self.lineItems = [Group(**line) for line in self.lineItems]
+
+
+@dataclass(slots=True)
+class CustomerModes:
+    custKey: int
+    name: str
+    orders: list = ()
+
+    def __post_init__(self):
+        self.orders = [OrderModes(**order) for order in self.orders]
+
+
+@dataclass(slots=True)
+class SupplierBrands:
+    suppKey: int
+    name: str
+    nation: Named
+    lineItems: list = ()
+
+    def __post_init__(self):
+        self.nation = Named(**self.nation)
+        self.lineItems = [Group(**line) for line in self.lineItems]
+
+
+@dataclass(slots=True)
+class NationTotals:
+    name: str
+    customers: list = ()
+    suppliers: list = ()
+
+    def __post_init__(self):
+        self.customers = [Group(**row) for row in self.customers]
+        self.suppliers = [Group(**row) for row in self.suppliers]
+
+
+@dataclass(slots=True)
+class RegionTotals:
+    name: str
+    nations: list = ()
+
+    def __post_init__(self):
+        self.nations = [NationTotals(**nation) for nation in self.nations]
 
 
 @dataclass(slots=True)
@@ -90,10 +278,39 @@ class Pricing:
     orders: int
 
 
+def chain(line):
+    customer = line.order.customer
+    return (line.extendedPrice + line.order.totalPrice + customer.acctBal + customer.nation.region.regionKey
+            + line.part.retailPrice + line.supplier.acctBal + line.supplier.nation.region.regionKey)
+
+
+def tree(customer):
+    value = customer.acctBal + (customer.nation.region.regionKey if customer.nation else 0)
+    for order in customer.orders:
+        value += order.totalPrice
+        for line in order.lineItems:
+            value += line.extendedPrice
+            if line.part:
+                value += line.part.retailPrice + line.supplier.acctBal
+    return value
+
+
+def groups(rows):
+    return sum(row.lines + row.total for row in rows)
+
+
 SHAPES = {
     'flat': (LineItem, lambda line: line.extendedPrice),
     'narrow': (LinePrice, lambda line: line.extendedPrice),
     'nested': (Order, lambda order: order.customer.acctBal + sum(line.extendedPrice for line in order.lineItems)),
+    'chain': (LineItem, chain),
+    'tree': (Customer, tree),
+    'brief': (BriefCustomer, lambda customer: customer.acctBal + sum(
+        order.totalPrice + sum(line.extendedPrice for line in order.lineItems) for order in customer.orders)),
+    'years': (CustomerYears, lambda customer: sum(year.orders + year.total for year in customer.orders)),
+    'modes': (CustomerModes, lambda customer: sum(order.totalPrice + groups(order.lineItems) for order in customer.orders)),
+    'brands': (SupplierBrands, lambda supplier: groups(supplier.lineItems)),
+    'regions': (RegionTotals, lambda region: sum(groups(n.customers) + groups(n.suppliers) for n in region.nations)),
     'aggregate': (Pricing, lambda row: row.sumCharge),
 }
 

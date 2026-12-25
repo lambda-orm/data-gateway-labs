@@ -1,5 +1,5 @@
 FROM python:3.12-slim
-ARG CLIENT_VERSION=0.4.0
+ARG CLIENT_VERSION=0.5.0
 RUN pip install --no-cache-dir --root-user-action=ignore lambdaorm-data-gateway-client==${CLIENT_VERSION}
 WORKDIR /app
 COPY main.py .

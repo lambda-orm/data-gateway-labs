@@ -10,7 +10,7 @@ family_usage() {
   --replicas <n,n> replicas of the gateway (default $replicas)
   --steps <n,n>    calls at the same time of each step (default $steps)
   --seconds <n>    how long each step lasts (default $seconds)
-  --mix <mix>      reads, writes or mixed (default $mix)
+  --mix <mix>      reads, writes, mixed or includes (default $mix)
   --pool <n>       connections to the database of each replica (default $pool)
 TEXT
 }
@@ -32,7 +32,7 @@ family_check() {
   if [ "$FAMILY/${TEST_DIR##*/}" = concurrency/elastic ] && [[ $replicas != *,* || $steps = *,* ]]; then
     echo "elastic needs two numbers of replicas (from,to) and only one step" >&2; return 1
   fi
-  if ! [[ $mix =~ ^(reads|writes|mixed)$ ]]; then echo "--mix is reads, writes or mixed" >&2; return 1; fi
+  if ! [[ $mix =~ ^(reads|writes|mixed|includes)$ ]]; then echo "--mix is reads, writes, mixed or includes" >&2; return 1; fi
   if [ "$(most "$replicas")" -gt 8 ]; then echo "the balancer takes 8 replicas at most" >&2; return 1; fi
   if [ "$(most "$steps")" -gt 1000 ]; then echo "a step can have 1000 calls at the same time at most" >&2; return 1; fi
   # each replica opens its own pool; PostgreSQL keeps some connections, and the test uses one

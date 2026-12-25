@@ -11,6 +11,7 @@ time, on PostgreSQL 17:
 | [`flat`](../../CASES.md#query-flat) | `LineItems`, 16 columns | 10 000, 100 000 and 1 000 000 rows |
 | [`narrow`](../../CASES.md#query-narrow) | `LineItems`, 3 columns | 100 000 and 1 000 000 rows |
 | [`nested`](../../CASES.md#query-nested) | `Orders` with their customer and their lines | 10 000 and 100 000 orders |
+| [`include.*`](../../CASES.md#queries-include) | relations of up to 4 levels, with filters, some columns and totals | from 1 000 to 10 000 rows, up to 1 300 000 objects |
 | [`aggregate`](../../CASES.md#query-aggregate) | Q1 of TPC-H: 4 rows | the work is of the database |
 
 Each one with `execute` (the whole list) and with `stream` (by batches); the largest ones only with `stream`. Every row
@@ -88,4 +89,7 @@ they are loaded again.
 
 - The same rows are asked in JPQL; `nested` is a `JOIN FETCH`. The difference with `java-client` is the cost of JPA.
 - Each execution has its own `EntityManager`: its context does not keep the entities of the others.
+- The queries `include` have their own entities (`app.tree`), with all the relations. The provider reads a relation to
+  one with its entity, also when it is `LAZY`: so `flat` also brings the order and the customer of each line, that
+  `java-client` does not. With the part and the supplier too, its 100 000 rows did not fit in the memory.
 - JPA does not read by batches: the queries with `stream` are `unsupported`.

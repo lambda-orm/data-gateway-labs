@@ -47,13 +47,18 @@ Requirements: Docker with Compose, `bash` and `flock` (Linux). Nothing else is i
 | [`flat`](../CASES.md#query-flat) | `LineItems`, 16 columns: 10 000, 100 000 and 1 000 000 rows | read and convert many rows |
 | [`narrow`](../CASES.md#query-narrow) | `LineItems`, 3 columns: 100 000 and 1 000 000 rows | how much the width of the row weighs |
 | [`nested`](../CASES.md#query-nested) | `Orders` with their customer and their lines: 10 000 and 100 000 orders | build nested objects |
+| [`include.chain`](../CASES.md#query-includechain) | `LineItems` with their order, customer, part and supplier, up to the region | many objects that repeat |
+| [`include.tree`](../CASES.md#query-includetree) | `Customers` with their orders, lines, parts and suppliers: 130 000 and 1 300 000 objects | build a tree of 4 levels |
+| [`include.brief`](../CASES.md#query-includebrief) | the same tree with 10 columns | what is saved by asking only for what is used |
+| [`include.filtered`](../CASES.md#query-includefiltered) | `Customers` with a filter at each level | filter inside the relations |
+| [`include.grouped`](../CASES.md#query-includegrouped) | the totals of a relation, in the second and the third level, by a field of another one, and of all the customers | group inside the relations |
 | [`aggregate`](../CASES.md#query-aggregate) | Q1 of TPC-H: 4 rows | the control: the database works, so it must be the same in all |
 
 `execute` brings the whole list; `stream` reads it by batches. In the tables,
 [`flat.10k.execute`](../CASES.md#flat10kexecute) is the query `flat`, with 10 000 rows, read with `execute`: [what each
-one is](../CASES.md#the-12-queries-of-performance).
+one is](../CASES.md#the-26-queries-of-performance).
 
-### The 12 queries, one by one
+### The 26 queries, one by one
 
 They are the rows of the tables of the comparison. The link of each name has its detail.
 
@@ -70,78 +75,146 @@ They are the rows of the tables of the comparison. The link of each name has its
 | [`nested.10k.execute`](../CASES.md#nested10kexecute) | 10 000 `Orders`, each one with its customer and its lines | all in one answer | `Orders.filter(p => p.orderKey <= 40000).include(p => [p.customer, p.lineItems])` |
 | [`nested.10k.stream`](../CASES.md#nested10kstream) | 10 000 `Orders`, each one with its customer and its lines | by batches | `Orders.filter(p => p.orderKey <= 40000).include(p => [p.customer, p.lineItems])` |
 | [`nested.100k.stream`](../CASES.md#nested100kstream) | 100 000 `Orders`, each one with its customer and its lines | by batches | `Orders.filter(p => p.orderKey <= 400000).include(p => [p.customer, p.lineItems])` |
+| [`include.chain.10k.execute`](../CASES.md#includechain10kexecute) | 10 000 `LineItems`, each one with its order, customer, part and supplier, up to the regions: 90 000 objects | all in one answer | `LineItems.filter(p => p.orderKey <= last).include(p => [p.order.include(…), p.part, p.supplier.include(…)])` |
+| [`include.chain.10k.stream`](../CASES.md#includechain10kstream) | 10 000 `LineItems`, each one with its order, customer, part and supplier, up to the regions: 90 000 objects | by batches | `LineItems.filter(p => p.orderKey <= last).include(p => [p.order.include(…), p.part, p.supplier.include(…)])` |
+| [`include.tree.1k.execute`](../CASES.md#includetree1kexecute) | 1 000 `Customers` with their nation and region, and their orders with lines, parts and suppliers: 130 000 objects | all in one answer | `Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(…), p.orders.include(o => o.lineItems.include(…))])` |
+| [`include.tree.1k.stream`](../CASES.md#includetree1kstream) | 1 000 `Customers` with their nation and region, and their orders with lines, parts and suppliers: 130 000 objects | by batches | `Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(…), p.orders.include(o => o.lineItems.include(…))])` |
+| [`include.tree.10k.stream`](../CASES.md#includetree10kstream) | 10 000 `Customers`, the same tree: 1 300 000 objects, 342 MB | by batches | `Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(…), p.orders.include(o => o.lineItems.include(…))])` |
+| [`include.brief.1k.execute`](../CASES.md#includebrief1kexecute) | the tree of 1 000 `Customers`, with only 10 columns in all | all in one answer | `Customers.filter(…).include(p => [p.nation.map(…), p.orders.include(…).map(…)]).map(p => [p.name, p.acctBal])` |
+| [`include.brief.1k.stream`](../CASES.md#includebrief1kstream) | the tree of 1 000 `Customers`, with only 10 columns in all | by batches | `Customers.filter(…).include(p => [p.nation.map(…), p.orders.include(…).map(…)]).map(p => [p.name, p.acctBal])` |
+| [`include.filtered.10k.execute`](../CASES.md#includefiltered10kexecute) | 9 000 `Customers`, with the orders and the lines that pass a filter at each level | all in one answer | `Customers.filter(…).include(p => p.orders.filter(…).include(o => o.lineItems.filter(…)))` |
+| [`include.filtered.10k.stream`](../CASES.md#includefiltered10kstream) | 9 000 `Customers`, with the orders and the lines that pass a filter at each level | by batches | `Customers.filter(…).include(p => p.orders.filter(…).include(o => o.lineItems.filter(…)))` |
+| [`include.grouped.10k.execute`](../CASES.md#includegrouped10kexecute) | 10 000 `Customers`, with the totals of their orders by year | all in one answer | `Customers.filter(…).include(p => p.orders.map(o => ({ year: year(o.orderDate), orders: count(1), total: sum(o.totalPrice) })))` |
+| [`include.grouped.10k.stream`](../CASES.md#includegrouped10kstream) | 10 000 `Customers`, with the totals of their orders by year | by batches | `Customers.filter(…).include(p => p.orders.map(o => ({ year: year(o.orderDate), orders: count(1), total: sum(o.totalPrice) })))` |
+| [`include.grouped.level3.1k.execute`](../CASES.md#includegroupedlevel31kexecute) | 1 000 `Customers`, their orders, and the totals of the lines of each one by ship mode | all in one answer | `Customers.filter(…).include(p => p.orders.include(o => o.lineItems.map(l => ({ name: l.shipMode, … }))))` |
+| [`include.grouped.relation.1k.execute`](../CASES.md#includegroupedrelation1kexecute) | 1 000 `Suppliers`, with the totals of their lines by the brand of the part, and `having` | all in one answer | `Suppliers.filter(…).include(p => p.lineItems.having(…).map(l => ({ name: l.part.brand, … })))` |
+| [`include.grouped.all.execute`](../CASES.md#includegroupedallexecute) | the 5 `Regions`, their nations, and the totals of all their customers and suppliers | all in one answer | `Regions.include(p => p.nations.include(n => [n.customers.map(…), n.suppliers.map(…)]))` |
 | [`aggregate.execute`](../CASES.md#aggregateexecute) | Q1 of TPC-H: the totals of almost all the `LineItems`, in 4 rows | all in one answer | `LineItems.filter(p => p.shipDate <= "1998-09-02").map(…).sort(…)` |
 
 ## Comparison
 
-Runs of 2026-12-24, gateway 9.38.5, scale factor 1, Intel Core i7-14700HX. Each program has 2 CPUs and 4 GB; the gateway
+Runs of 2026-12-25, gateway 9.38.7, with the clients of that release, scale factor 1, Intel Core i7-14700HX. Each program has 2 CPUs and 4 GB; the gateway
 and the database, 4 CPUs and 4 GB each.
 
 ### Time, in seconds (median)
 
 | Query | Node | Go | Python | Rust | C# | Java | Java with JPA | Kotlin |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
-| [flat.10k.execute](../CASES.md#flat10kexecute) | 0.05 | 0.07 | 0.07 | 0.05 | 0.11 | 0.09 | 0.27 | 0.09 |
-| [flat.10k.stream](../CASES.md#flat10kstream) | 0.03 | 0.04 | 0.06 | 0.04 | 0.16 | 0.08 | – | 0.09 |
-| [flat.100k.execute](../CASES.md#flat100kexecute) | 0.54 | 0.69 | 0.73 | 0.54 | 0.65 | 0.71 | 2.73 | 0.71 |
-| [flat.100k.stream](../CASES.md#flat100kstream) | 0.26 | 0.36 | 0.55 | 0.31 | 0.36 | 0.37 | – | 0.42 |
-| [flat.1m.stream](../CASES.md#flat1mstream) | 2.45 | 3.41 | 5.36 | 2.97 | 3.38 | 3.28 | – | 3.25 |
-| [narrow.100k.execute](../CASES.md#narrow100kexecute) | 0.11 | 0.14 | 0.15 | 0.13 | 0.26 | 0.17 | 0.20 | 0.15 |
-| [narrow.100k.stream](../CASES.md#narrow100kstream) | 0.10 | 0.10 | 0.23 | 0.10 | 0.28 | 0.17 | – | 0.13 |
-| [narrow.1m.stream](../CASES.md#narrow1mstream) | 0.96 | 1.00 | 2.13 | 0.90 | 1.00 | 1.00 | – | 1.03 |
-| [nested.10k.execute](../CASES.md#nested10kexecute) | 0.30 | 0.38 | 0.41 | 0.33 | 0.38 | 0.41 | 0.86 | 0.40 |
-| [nested.10k.stream](../CASES.md#nested10kstream) | 0.15 | 0.22 | 0.24 | 0.16 | 0.29 | 0.21 | – | 0.23 |
-| [nested.100k.stream](../CASES.md#nested100kstream) | 1.36 | 1.94 | 2.18 | 1.41 | 1.75 | 1.78 | – | 1.73 |
-| [aggregate.execute](../CASES.md#aggregateexecute) | 1.19 | 1.21 | 1.20 | 1.21 | 1.19 | 1.19 | 1.19 | 1.19 |
+| [flat.10k.execute](../CASES.md#flat10kexecute) | 0.05 | 0.07 | 0.08 | 0.05 | 0.16 | 0.10 | 0.39 | 0.10 |
+| [flat.10k.stream](../CASES.md#flat10kstream) | 0.03 | 0.04 | 0.06 | 0.03 | 0.16 | 0.09 | – | 0.08 |
+| [flat.100k.execute](../CASES.md#flat100kexecute) | 0.56 | 0.73 | 0.81 | 0.58 | 0.69 | 0.75 | 3.54 | 0.75 |
+| [flat.100k.stream](../CASES.md#flat100kstream) | 0.27 | 0.36 | 0.60 | 0.30 | 0.35 | 0.38 | – | 0.34 |
+| [flat.1m.stream](../CASES.md#flat1mstream) | 2.44 | 3.39 | 5.69 | 2.91 | 3.46 | 3.27 | – | 3.01 |
+| [narrow.100k.execute](../CASES.md#narrow100kexecute) | 0.11 | 0.15 | 0.15 | 0.12 | 0.22 | 0.16 | 0.23 | 0.17 |
+| [narrow.100k.stream](../CASES.md#narrow100kstream) | 0.10 | 0.09 | 0.24 | 0.10 | 0.27 | 0.12 | – | 0.16 |
+| [narrow.1m.stream](../CASES.md#narrow1mstream) | 0.88 | 0.93 | 2.23 | 0.88 | 0.97 | 1.01 | – | 1.00 |
+| [nested.10k.execute](../CASES.md#nested10kexecute) | 0.30 | 0.41 | 0.43 | 0.36 | 0.40 | 0.41 | 1.17 | 0.42 |
+| [nested.10k.stream](../CASES.md#nested10kstream) | 0.16 | 0.22 | 0.28 | 0.18 | 0.23 | 0.26 | – | 0.20 |
+| [nested.100k.stream](../CASES.md#nested100kstream) | 1.38 | 1.96 | 2.42 | 1.41 | 1.80 | 1.78 | – | 1.55 |
+| [include.chain.10k.execute](../CASES.md#includechain10kexecute) | 0.22 | 0.36 | 0.36 | 0.26 | 0.33 | 0.31 | 0.68 | 0.24 |
+| [include.chain.10k.stream](../CASES.md#includechain10kstream) | 0.10 | 0.18 | 0.22 | 0.13 | 0.35 | 0.22 | – | 0.19 |
+| [include.tree.1k.execute](../CASES.md#includetree1kexecute) | 0.55 | 0.74 | 0.83 | 0.59 | 0.73 | 0.78 | 1.94 | 0.73 |
+| [include.tree.1k.stream](../CASES.md#includetree1kstream) | 0.45 | 0.62 | 0.64 | 0.54 | 0.77 | 0.63 | – | 0.59 |
+| [include.tree.10k.stream](../CASES.md#includetree10kstream) | 2.30 | 3.53 | 4.05 | 2.58 | 3.42 | 3.62 | – | 3.30 |
+| [include.brief.1k.execute](../CASES.md#includebrief1kexecute) | 0.16 | 0.20 | 0.26 | 0.17 | 0.27 | 0.27 | – | 0.22 |
+| [include.brief.1k.stream](../CASES.md#includebrief1kstream) | 0.15 | 0.19 | 0.22 | 0.16 | 0.29 | 0.26 | – | 0.24 |
+| [include.filtered.10k.execute](../CASES.md#includefiltered10kexecute) | 0.21 | 0.29 | 0.30 | 0.22 | 0.31 | 0.30 | – | 0.26 |
+| [include.filtered.10k.stream](../CASES.md#includefiltered10kstream) | 0.20 | 0.19 | 0.20 | 0.19 | 0.29 | 0.26 | – | 0.24 |
+| [include.grouped.10k.execute](../CASES.md#includegrouped10kexecute) | 0.11 | 0.13 | 0.14 | 0.12 | 0.21 | 0.15 | – | 0.15 |
+| [include.grouped.10k.stream](../CASES.md#includegrouped10kstream) | 0.14 | 0.14 | 0.15 | 0.15 | 0.16 | 0.17 | – | 0.18 |
+| [include.grouped.level3.1k.execute](../CASES.md#includegroupedlevel31kexecute) | 0.06 | 0.07 | 0.07 | 0.06 | 0.11 | 0.09 | – | 0.08 |
+| [include.grouped.relation.1k.execute](../CASES.md#includegroupedrelation1kexecute) | 0.36 | 0.37 | 0.38 | 0.34 | 0.36 | 0.47 | – | 0.37 |
+| [include.grouped.all.execute](../CASES.md#includegroupedallexecute) | 0.03 | 0.03 | 0.03 | 0.03 | 0.03 | 0.03 | – | 0.03 |
+| [aggregate.execute](../CASES.md#aggregateexecute) | 1.31 | 1.32 | 1.36 | 1.24 | 1.25 | 1.30 | 1.17 | 1.25 |
 
 ### Highest memory of the program, in MB
 
 | Query | Node | Go | Python | Rust | C# | Java | Java with JPA | Kotlin |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
-| [flat.10k.execute](../CASES.md#flat10kexecute) | 136 | 21 | 45 | 48 | 154 | 231 | 706 | 247 |
-| [flat.10k.stream](../CASES.md#flat10kstream) | 101 | 13 | 27 | 12 | 66 | 175 | – | 162 |
-| [flat.100k.execute](../CASES.md#flat100kexecute) | 450 | 178 | 203 | 379 | 698 | 1003 | 1155 | 907 |
-| [flat.100k.stream](../CASES.md#flat100kstream) | 119 | 13 | 27 | 12 | 75 | 277 | – | 241 |
-| [flat.1m.stream](../CASES.md#flat1mstream) | 121 | 14 | 27 | 12 | 72 | 306 | – | 281 |
-| [narrow.100k.execute](../CASES.md#narrow100kexecute) | 174 | 26 | 64 | 97 | 283 | 344 | 403 | 359 |
-| [narrow.100k.stream](../CASES.md#narrow100kstream) | 99 | 12 | 27 | 8 | 77 | 283 | – | 270 |
-| [narrow.1m.stream](../CASES.md#narrow1mstream) | 114 | 13 | 27 | 8 | 75 | 306 | – | 314 |
-| [nested.10k.execute](../CASES.md#nested10kexecute) | 433 | 71 | 132 | 194 | 578 | 736 | 1022 | 837 |
-| [nested.10k.stream](../CASES.md#nested10kstream) | 117 | 24 | 27 | 12 | 73 | 266 | – | 223 |
-| [nested.100k.stream](../CASES.md#nested100kstream) | 122 | 58 | 27 | 14 | 72 | 247 | – | 283 |
-| [aggregate.execute](../CASES.md#aggregateexecute) | 88 | 7 | 26 | 8 | 48 | 83 | 101 | 85 |
+| [flat.10k.execute](../CASES.md#flat10kexecute) | 133 | 27 | 46 | 49 | 156 | 280 | 781 | 251 |
+| [flat.10k.stream](../CASES.md#flat10kstream) | 100 | 12 | 28 | 12 | 68 | 169 | – | 158 |
+| [flat.100k.execute](../CASES.md#flat100kexecute) | 418 | 181 | 204 | 353 | 985 | 913 | 1 159 | 966 |
+| [flat.100k.stream](../CASES.md#flat100kstream) | 117 | 13 | 28 | 12 | 75 | 282 | – | 270 |
+| [flat.1m.stream](../CASES.md#flat1mstream) | 119 | 13 | 28 | 13 | 73 | 297 | – | 302 |
+| [narrow.100k.execute](../CASES.md#narrow100kexecute) | 171 | 30 | 64 | 97 | 258 | 430 | 410 | 503 |
+| [narrow.100k.stream](../CASES.md#narrow100kstream) | 101 | 12 | 28 | 8 | 74 | 303 | – | 269 |
+| [narrow.1m.stream](../CASES.md#narrow1mstream) | 112 | 12 | 28 | 10 | 75 | 323 | – | 307 |
+| [nested.10k.execute](../CASES.md#nested10kexecute) | 436 | 73 | 133 | 197 | 595 | 503 | 1 074 | 764 |
+| [nested.10k.stream](../CASES.md#nested10kstream) | 113 | 24 | 28 | 13 | 75 | 279 | – | 240 |
+| [nested.100k.stream](../CASES.md#nested100kstream) | 119 | 59 | 28 | 13 | 74 | 262 | – | 255 |
+| [include.chain.10k.execute](../CASES.md#includechain10kexecute) | 378 | 82 | 122 | 173 | 558 | 599 | 740 | 473 |
+| [include.chain.10k.stream](../CASES.md#includechain10kstream) | 113 | 21 | 28 | 12 | 74 | 237 | – | 242 |
+| [include.tree.1k.execute](../CASES.md#includetree1kexecute) | 421 | 159 | 199 | 340 | 799 | 927 | 1 155 | 897 |
+| [include.tree.1k.stream](../CASES.md#includetree1kstream) | 117 | 235 | 28 | 14 | 78 | 264 | – | 233 |
+| [include.tree.10k.stream](../CASES.md#includetree10kstream) | 127 | 399 | 28 | 15 | 79 | 265 | – | 290 |
+| [include.brief.1k.execute](../CASES.md#includebrief1kexecute) | 164 | 35 | 74 | 120 | 266 | 540 | – | 419 |
+| [include.brief.1k.stream](../CASES.md#includebrief1kstream) | 107 | 41 | 28 | 17 | 78 | 165 | – | 163 |
+| [include.filtered.10k.execute](../CASES.md#includefiltered10kexecute) | 311 | 58 | 90 | 103 | 364 | 525 | – | 547 |
+| [include.filtered.10k.stream](../CASES.md#includefiltered10kstream) | 115 | 18 | 28 | 14 | 71 | 208 | – | 187 |
+| [include.grouped.10k.execute](../CASES.md#includegrouped10kexecute) | 121 | 17 | 47 | 51 | 181 | 205 | – | 268 |
+| [include.grouped.10k.stream](../CASES.md#includegrouped10kstream) | 95 | 12 | 28 | 13 | 72 | 176 | – | 146 |
+| [include.grouped.level3.1k.execute](../CASES.md#includegroupedlevel31kexecute) | 100 | 14 | 34 | 27 | 106 | 165 | – | 152 |
+| [include.grouped.relation.1k.execute](../CASES.md#includegroupedrelation1kexecute) | 97 | 14 | 35 | 28 | 102 | 146 | – | 138 |
+| [include.grouped.all.execute](../CASES.md#includegroupedallexecute) | 85 | 7 | 27 | 8 | 47 | 86 | – | 86 |
+| [aggregate.execute](../CASES.md#aggregateexecute) | 86 | 7 | 27 | 7 | 48 | 84 | 100 | 87 |
 
 ### Rows per second
 
 | Query | Node | Go | Python | Rust | C# | Java | Java with JPA | Kotlin |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
-| [flat.10k.execute](../CASES.md#flat10kexecute) | 211 906 | 140 665 | 144 445 | 191 460 | 87 053 | 106 305 | 37 049 | 107 536 |
-| [flat.10k.stream](../CASES.md#flat10kstream) | 327 204 | 263 894 | 178 049 | 277 074 | 62 620 | 123 483 | – | 117 627 |
-| [flat.100k.execute](../CASES.md#flat100kexecute) | 186 539 | 144 024 | 137 009 | 184 395 | 153 876 | 140 068 | 36 679 | 141 516 |
-| [flat.100k.stream](../CASES.md#flat100kstream) | 379 839 | 275 360 | 181 771 | 326 721 | 279 537 | 269 383 | – | 240 078 |
-| [flat.1m.stream](../CASES.md#flat1mstream) | 408 973 | 293 335 | 186 645 | 336 786 | 295 735 | 304 984 | – | 307 706 |
-| [narrow.100k.execute](../CASES.md#narrow100kexecute) | 934 955 | 709 965 | 645 292 | 797 160 | 383 101 | 600 688 | 496 274 | 675 825 |
-| [narrow.100k.stream](../CASES.md#narrow100kstream) | 1 032 125 | 992 930 | 444 246 | 1 028 452 | 354 993 | 597 011 | – | 771 332 |
-| [narrow.1m.stream](../CASES.md#narrow1mstream) | 1 041 466 | 998 155 | 470 534 | 1 108 261 | 1 002 032 | 997 774 | – | 973 267 |
-| [nested.10k.execute](../CASES.md#nested10kexecute) | 33 293 | 26 438 | 24 398 | 29 969 | 26 036 | 24 520 | 11 676 | 24 827 |
-| [nested.10k.stream](../CASES.md#nested10kstream) | 68 325 | 46 217 | 41 420 | 63 510 | 34 216 | 46 521 | – | 44 267 |
-| [nested.100k.stream](../CASES.md#nested100kstream) | 73 349 | 51 667 | 45 891 | 70 960 | 57 024 | 56 274 | – | 57 668 |
+| [flat.10k.execute](../CASES.md#flat10kexecute) | 187 960 | 133 597 | 126 459 | 183 405 | 63 955 | 98 561 | 25 963 | 104 508 |
+| [flat.10k.stream](../CASES.md#flat10kstream) | 315 870 | 275 946 | 168 219 | 297 635 | 61 153 | 115 326 | – | 119 139 |
+| [flat.100k.execute](../CASES.md#flat100kexecute) | 177 354 | 136 830 | 123 836 | 173 760 | 145 468 | 132 862 | 28 224 | 132 806 |
+| [flat.100k.stream](../CASES.md#flat100kstream) | 365 999 | 278 793 | 166 285 | 337 734 | 288 015 | 261 721 | – | 290 321 |
+| [flat.1m.stream](../CASES.md#flat1mstream) | 409 724 | 295 099 | 175 819 | 343 888 | 288 746 | 306 202 | – | 332 370 |
+| [narrow.100k.execute](../CASES.md#narrow100kexecute) | 937 847 | 686 832 | 649 745 | 818 443 | 458 840 | 636 379 | 428 036 | 598 717 |
+| [narrow.100k.stream](../CASES.md#narrow100kstream) | 1 018 702 | 1 069 004 | 425 298 | 1 028 611 | 377 328 | 828 444 | – | 614 290 |
+| [narrow.1m.stream](../CASES.md#narrow1mstream) | 1 132 402 | 1 073 492 | 448 659 | 1 135 044 | 1 029 457 | 989 219 | – | 1 002 549 |
+| [nested.10k.execute](../CASES.md#nested10kexecute) | 33 864 | 24 460 | 23 145 | 27 621 | 24 971 | 24 664 | 8 567 | 23 980 |
+| [nested.10k.stream](../CASES.md#nested10kstream) | 63 249 | 44 645 | 36 050 | 54 402 | 44 276 | 38 772 | – | 48 799 |
+| [nested.100k.stream](../CASES.md#nested100kstream) | 72 209 | 50 932 | 41 306 | 70 874 | 55 618 | 56 146 | – | 64 560 |
+| [include.chain.10k.execute](../CASES.md#includechain10kexecute) | 45 214 | 27 564 | 27 747 | 37 681 | 30 510 | 32 227 | 14 741 | 40 967 |
+| [include.chain.10k.stream](../CASES.md#includechain10kstream) | 100 472 | 56 488 | 44 793 | 75 823 | 28 875 | 45 112 | – | 52 033 |
+| [include.tree.1k.execute](../CASES.md#includetree1kexecute) | 1 830 | 1 359 | 1 209 | 1 709 | 1 363 | 1 279 | 516 | 1 378 |
+| [include.tree.1k.stream](../CASES.md#includetree1kstream) | 2 211 | 1 609 | 1 553 | 1 854 | 1 302 | 1 585 | – | 1 684 |
+| [include.tree.10k.stream](../CASES.md#includetree10kstream) | 4 343 | 2 831 | 2 467 | 3 875 | 2 923 | 2 760 | – | 3 034 |
+| [include.brief.1k.execute](../CASES.md#includebrief1kexecute) | 6 349 | 4 965 | 3 789 | 5 837 | 3 715 | 3 747 | – | 4 646 |
+| [include.brief.1k.stream](../CASES.md#includebrief1kstream) | 6 683 | 5 155 | 4 489 | 6 332 | 3 425 | 3 790 | – | 4 186 |
+| [include.filtered.10k.execute](../CASES.md#includefiltered10kexecute) | 42 947 | 31 336 | 29 666 | 41 343 | 29 049 | 29 971 | – | 34 144 |
+| [include.filtered.10k.stream](../CASES.md#includefiltered10kstream) | 46 194 | 46 725 | 45 247 | 47 223 | 31 604 | 34 628 | – | 37 653 |
+| [include.grouped.10k.execute](../CASES.md#includegrouped10kexecute) | 92 417 | 77 849 | 70 078 | 85 706 | 47 563 | 65 084 | – | 64 614 |
+| [include.grouped.10k.stream](../CASES.md#includegrouped10kstream) | 71 327 | 70 199 | 65 740 | 68 645 | 61 550 | 58 830 | – | 56 027 |
+| [include.grouped.level3.1k.execute](../CASES.md#includegroupedlevel31kexecute) | 16 690 | 14 464 | 13 539 | 17 052 | 9 476 | 10 657 | – | 12 234 |
+| [include.grouped.relation.1k.execute](../CASES.md#includegroupedrelation1kexecute) | 2 794 | 2 721 | 2 622 | 2 921 | 2 775 | 2 112 | – | 2 704 |
+| [include.grouped.all.execute](../CASES.md#includegroupedallexecute) | 179 | 198 | 200 | 178 | 193 | 173 | – | 171 |
+| [aggregate.execute](../CASES.md#aggregateexecute) | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
 
 ### What they say
 
+- **The relations are what λORM does best.** `tree.1k` brings 131 820 objects of 7 entities in 4 levels, already joined, in
+  0.55 to 0.83 s with the clients; `tree.10k`, ten times as many customers, in 2.3 to 4.1 s by `stream`.
+- **What an include does not bring is time saved:** the same tree with only some columns (`brief.1k`) takes about a third.
+  With the totals and not the rows (`grouped.10k`), 10 000 customers take 0.11 to 0.21 s, and the totals of all the customers
+  and suppliers by nation (`grouped.all`), 0.03 s.
 - **`stream` or `execute`:** with 100 000 rows of 16 columns, `stream` takes less in every language that has it, and the
-  memory stays almost flat: 12 MB in Rust and 14 in Go for a million rows. The first rows arrive in less than 10 ms (20
-  to 40 in `nested`), and not at the end. With 3 columns it is not always faster: in C# and Python, `execute` wins with
-  100 000 rows.
-- **Fastest:** Node in the wide and nested queries, with Rust close; in a million narrow rows, Rust. Node reads a
-  million rows in 2.45 s, Rust in 2.97, and Go, C#, Java and Kotlin in 3.2 to 3.4.
-- **Python** is the slowest by `stream` in the largest queries (5.36 s for the million wide rows, and twice the time of
-  the others with narrow ones), but it is like them with `execute`, and it uses little memory.
-- **C#** is the slowest by `stream` in the smallest ones, and like Go and Java in the largest.
-- **Least memory:** Rust, Go and Python by `stream`. Java and Kotlin use between 160 and 320 MB there.
-- **JPA** costs up to 3.8 times the time of the client to read whole entities (2.73 s and 0.71 s for 100 000 rows), and
-  little more with 3 columns (0.20 s and 0.17 s). It has no `stream`.
-- **`aggregate`** takes 1.2 s in all of them: when the database does the work, the language does not matter.
+  memory stays almost flat: 13 MB in Rust and in Go for a million rows. The first rows arrive in less than 10 ms, and not
+  at the end. With 3 columns it is not always faster: in C# and Python, `execute` wins with 100 000 rows.
+- **A row of a `stream` is a whole tree:** in `tree`, the first ones take 0.3 to 0.7 s, because λORM reads the relations of
+  a batch before giving it. Go uses 399 MB there; Rust 15 and Python 28.
+- **Fastest:** Node in the wide and nested queries and in most includes, with Rust close. Node reads a million rows in
+  2.44 s, Rust in 2.91, and Go, C#, Java and Kotlin in 3.0 to 3.5.
+- **Python** is the slowest by `stream` in the largest queries (5.69 s for the million wide rows), but it is near the
+  others with `execute`, and it uses little memory.
+- **Least memory:** Rust and Python by `stream`, and Go except in the trees. Java and Kotlin use between 145 and 325 MB
+  there.
+- **JPA** costs up to 4.7 times the time of the client to read whole entities (3.54 s and 0.75 s for 100 000 rows), and 1.5
+  times with 3 columns. The provider reads the relations to one also when they are `LAZY`, so it brings more than the
+  client; and it is at the limit of its memory. It has no `stream`, and only 2 of the 14 queries `include`.
+- **`aggregate`** takes 1.2 to 1.4 s in all of them: when the database does the work, the language does not matter.
+
+**Compared with 9.38.5** (the 12 queries that already were, one run of each version, with the clients of its release): there
+is no clear change. 69 of the 89 times are within 10 % up or down, and the median is 4 % slower, less than what two runs
+differ. Except JPA: reading whole entities takes about 30 % more (3.54 s, it was 2.73), and it is not known why.
 
 ## Good to know
 

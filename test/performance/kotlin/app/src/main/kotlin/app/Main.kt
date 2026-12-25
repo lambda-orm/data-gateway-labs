@@ -29,6 +29,9 @@ class LineItem {
     var shipInstruct = ""
     var shipMode = ""
     var remark = ""
+    var order: Order? = null
+    var part: Part? = null
+    var supplier: Supplier? = null
 }
 
 class LinePrice {
@@ -46,6 +49,8 @@ class Customer {
     var acctBal = 0.0
     var mktSegment = ""
     var remark = ""
+    var nation: Nation? = null
+    var orders: List<Order> = emptyList()
 }
 
 class Order {
@@ -58,8 +63,119 @@ class Order {
     var clerk = ""
     var shipPriority = 0
     var remark = ""
-    lateinit var customer: Customer
+    var customer: Customer? = null
     var lineItems: List<LineItem> = emptyList()
+}
+
+class Region {
+    var regionKey = 0
+    var name = ""
+    var remark = ""
+}
+
+class Nation {
+    var nationKey = 0
+    var name = ""
+    var regionKey = 0
+    var remark = ""
+    var region: Region? = null
+}
+
+class Part {
+    var partKey = 0
+    var name = ""
+    var mfgr = ""
+    var brand = ""
+    var type = ""
+    var partSize = 0
+    var container = ""
+    var retailPrice = 0.0
+    var remark = ""
+}
+
+class Supplier {
+    var suppKey = 0
+    var name = ""
+    var address = ""
+    var nationKey = 0
+    var phone = ""
+    var acctBal = 0.0
+    var remark = ""
+    var nation: Nation? = null
+}
+
+// the rows with only some columns, or with the totals of a relation: a relation without rows stays empty
+class Named {
+    var name = ""
+    var region: Named? = null
+}
+
+class Group {
+    var name = ""
+    var lines = 0
+    var total = 0.0
+}
+
+class BriefLine {
+    var quantity = 0.0
+    var extendedPrice = 0.0
+    var part: Named? = null
+    var supplier: Named? = null
+}
+
+class BriefOrder {
+    lateinit var orderDate: Date
+    var totalPrice = 0.0
+    var lineItems: List<BriefLine> = emptyList()
+}
+
+class BriefCustomer {
+    var name = ""
+    var acctBal = 0.0
+    var nation: Named? = null
+    var orders: List<BriefOrder> = emptyList()
+}
+
+class YearTotal {
+    var year = 0
+    var orders = 0
+    var total = 0.0
+}
+
+class CustomerYears {
+    var custKey = 0
+    var name = ""
+    var orders: List<YearTotal> = emptyList()
+}
+
+class OrderModes {
+    var orderKey = 0
+    var totalPrice = 0.0
+    var lineItems: List<Group> = emptyList()
+}
+
+class CustomerModes {
+    var custKey = 0
+    var name = ""
+    var orders: List<OrderModes> = emptyList()
+}
+
+class SupplierBrands {
+    var suppKey = 0
+    var name = ""
+    var nation: Named? = null
+    var lineItems: List<Group> = emptyList()
+}
+
+class NationTotals {
+    var name = ""
+    var customers: List<Group> = emptyList()
+    var suppliers: List<Group> = emptyList()
+}
+
+class RegionTotals {
+    var name = ""
+    var nations: List<NationTotals> = emptyList()
 }
 
 class Pricing {
@@ -105,10 +221,35 @@ fun <T> GatewayClient.read(test: JsonNode, type: Class<T>, list: Class<Array<T>>
     return line.put("ms", millis(start)).put("firstMs", first).put("rows", rows).put("checksum", checksum)
 }
 
+fun groups(rows: List<Group>) = rows.sumOf { it.lines + it.total }
+
+fun Nation?.regionValue() = this?.region?.regionKey?.toDouble() ?: 0.0
+
 fun GatewayClient.run(test: JsonNode) = when (test["shape"].asText()) {
     "flat" -> read(test, LineItem::class.java, Array<LineItem>::class.java) { it.extendedPrice }
     "narrow" -> read(test, LinePrice::class.java, Array<LinePrice>::class.java) { it.extendedPrice }
-    "nested" -> read(test, Order::class.java, Array<Order>::class.java) { o -> o.customer.acctBal + o.lineItems.sumOf { it.extendedPrice } }
+    "nested" -> read(test, Order::class.java, Array<Order>::class.java) { o -> o.customer!!.acctBal + o.lineItems.sumOf { it.extendedPrice } }
+    "chain" -> read(test, LineItem::class.java, Array<LineItem>::class.java) { l ->
+        val customer = l.order!!.customer!!
+        l.extendedPrice + l.order!!.totalPrice + customer.acctBal + customer.nation.regionValue() +
+            l.part!!.retailPrice + l.supplier!!.acctBal + l.supplier!!.nation.regionValue()
+    }
+    "tree" -> read(test, Customer::class.java, Array<Customer>::class.java) { c ->
+        c.acctBal + c.nation.regionValue() + c.orders.sumOf { o ->
+            o.totalPrice + o.lineItems.sumOf { it.extendedPrice + (it.part?.retailPrice ?: 0.0) + (it.supplier?.acctBal ?: 0.0) }
+        }
+    }
+    "brief" -> read(test, BriefCustomer::class.java, Array<BriefCustomer>::class.java) { c ->
+        c.acctBal + c.orders.sumOf { o -> o.totalPrice + o.lineItems.sumOf { it.extendedPrice } }
+    }
+    "years" -> read(test, CustomerYears::class.java, Array<CustomerYears>::class.java) { c -> c.orders.sumOf { it.orders + it.total } }
+    "modes" -> read(test, CustomerModes::class.java, Array<CustomerModes>::class.java) { c ->
+        c.orders.sumOf { it.totalPrice + groups(it.lineItems) }
+    }
+    "brands" -> read(test, SupplierBrands::class.java, Array<SupplierBrands>::class.java) { groups(it.lineItems) }
+    "regions" -> read(test, RegionTotals::class.java, Array<RegionTotals>::class.java) { r ->
+        r.nations.sumOf { groups(it.customers) + groups(it.suppliers) }
+    }
     else -> read(test, Pricing::class.java, Array<Pricing>::class.java) { it.sumCharge }
 }
 

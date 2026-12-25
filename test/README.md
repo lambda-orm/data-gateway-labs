@@ -47,17 +47,18 @@ up. `start` does not update an image that the machine already has: the report sa
 |---|---|---|
 | Dialects | every engine has some failure: from 1 to 3 on nine of them, and from 4 to 14 on the others | the 22 without failures |
 | Clients | 8 of 9 have only one failure, that is of the gateway; JPA has 5 | the 9 without failures |
-| Performance | the 8 pass | not run |
-| Concurrency | the 4 pass | not run |
+| Performance | the 8 pass, with 12 queries | the 8 pass, with 26 queries |
+| Concurrency | the 4 pass | the 4 pass, and also `load` and `scale` only with relations |
 
 Runs of 2026-12-24 and 25, with the published images. 9.38.7 has the corrections of the errors that these tests found.
 The errors, with their cause, are in [docs/TEST_ERRORS.md](../docs/TEST_ERRORS.md) (in Spanish).
 
-Some numbers with 9.38.5, on one machine:
+Some numbers with 9.38.7, on one machine:
 
-- A replica with 1 CPU answers about 4 350 calls per second, and four about 10 100.
-- Node reads a million rows of 16 columns in 2.4 seconds, and Rust in 3 with 12 MB of memory.
-- JPA takes up to 3.8 times as long as the client of Java to read whole entities.
+- A tree of 131 820 objects in 4 levels, already joined, takes between 0.55 and 0.83 seconds with the clients.
+- A replica with 1 CPU answers about 4 200 calls per second, and four about 10 200. Only with relations, 840 and 2 330.
+- Node reads a million rows of 16 columns in 2.4 seconds, and Rust in 2.9 with 13 MB of memory.
+- JPA takes up to 4.7 times as long as the client of Java to read whole entities.
 
 ## How they work
 
