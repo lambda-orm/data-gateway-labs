@@ -229,41 +229,42 @@ The link of each name has its detail: the data and what it has to answer. The lo
 
 ## Results by engine
 
-- **9.38.5** is the published image, `flaviorita/data-gateway:9.38.5` (runs of 2026-12-24 and 25).
-- **9.38.6 fixed** is a local build with the corrections of the errors that these tests found (runs of 2026-12-25). It
-  is not `flaviorita/data-gateway:9.38.6`: these tests have not run on that image.
+Both are published images:
 
-| Engine | Scale factor | ok, 9.38.5 | Failures, 9.38.5 | ok, 9.38.6 fixed | Failures, 9.38.6 fixed | Unsupported |
+- **9.38.7**, with λORM 0.3.1, has the corrections of the errors that these tests found (run of 2026-12-25, 78 cases).
+- **9.38.5** is the one where they were found (runs of 2026-12-24 and 25). They were 76 cases:
+  [`filter.text.literal`](../CASES.md#filtertextliteral) and [`bulk.deleteList`](../CASES.md#bulkdeletelist) were added
+  later.
+
+| Engine | Scale factor | ok, 9.38.5 | Failures, 9.38.5 | ok, 9.38.7 | Failures, 9.38.7 | Unsupported, 9.38.7 |
 |---|--:|--:|--:|--:|--:|--:|
-| H2 2.3 | 0.01 | 75 | 1 | 76 | 0 | 0 |
-| PostgreSQL 17 | 0.01 | 75 | 1 | 76 | 0 | 0 |
-| TimescaleDB (PostgreSQL 16) | 0.01 | 75 | 1 | 76 | 0 | 0 |
-| Greenplum 7 | 0.01 | 73 | 1 | 74 | 0 | 2 |
-| MariaDB 11.4 | 0.01 | 74 | 2 | 76 | 0 | 0 |
-| MySQL 8.4 | 0.01 | 74 | 2 | 76 | 0 | 0 |
-| Oracle 23ai Free | 0.01 | 73 | 2 | 75 | 0 | 1 |
-| CrateDB 5.10 | 0.01 | 69 | 3 | 72 | 0 | 4 |
-| libSQL | 0.01 | 72 | 4 | 76 | 0 | 0 |
-| MongoDB 7 | 0.01 | 63 | 7 | 70 | 0 | 6 |
-| FerretDB 2.1 | 0.01 | 61 | 7 | 68 | 0 | 8 |
-| SQL Server 2022 | 0.01 | 73 | 3 | 75 | 1 | 0 |
-| Couchbase 7.6 | 0.01 | 57 | 9 | 65 | 1 | 10 |
-| DynamoDB (`dynamodb-local`) | 0.01 | 57 | 9 | 65 | 1 | 10 |
-| etcd 3.5 | 0.01 | 57 | 9 | 65 | 1 | 10 |
-| Redis 7 | 0.01 | 57 | 9 | 65 | 1 | 10 |
-| Valkey 8 | 0.01 | 57 | 9 | 65 | 1 | 10 |
-| Azure Cosmos DB (emulator) | 0.001 | 56 | 10 | 65 | 1 | 10 |
-| CouchDB 3.4 | 0.001 | 56 | 10 | 65 | 1 | 10 |
-| Solr 9.7 | 0.001 | 55 | 11 | 65 | 1 | 10 |
-| Elasticsearch 8.17 | 0.001 | 52 | 14 | 65 | 1 | 10 |
-| OpenSearch 2.18 | 0.001 | 52 | 14 | 65 | 1 | 10 |
+| H2 2.3 | 0.01 | 75 | 1 | 78 | 0 | 0 |
+| PostgreSQL 17 | 0.01 | 75 | 1 | 78 | 0 | 0 |
+| TimescaleDB (PostgreSQL 16) | 0.01 | 75 | 1 | 78 | 0 | 0 |
+| Greenplum 7 | 0.01 | 73 | 1 | 76 | 0 | 2 |
+| MariaDB 11.4 | 0.01 | 74 | 2 | 78 | 0 | 0 |
+| MySQL 8.4 | 0.01 | 74 | 2 | 78 | 0 | 0 |
+| Oracle 23ai Free | 0.01 | 73 | 2 | 77 | 0 | 1 |
+| CrateDB 5.10 | 0.01 | 69 | 3 | 74 | 0 | 4 |
+| libSQL | 0.01 | 72 | 4 | 78 | 0 | 0 |
+| MongoDB 7 | 0.01 | 63 | 7 | 72 | 0 | 6 |
+| FerretDB 2.1 | 0.01 | 61 | 7 | 70 | 0 | 8 |
+| SQL Server 2022 | 0.01 | 73 | 3 | 78 | 0 | 0 |
+| Couchbase 7.6 | 0.01 | 57 | 9 | 67 | 0 | 11 |
+| DynamoDB (`dynamodb-local`) | 0.01 | 57 | 9 | 67 | 0 | 11 |
+| etcd 3.5 | 0.01 | 57 | 9 | 67 | 0 | 11 |
+| Redis 7 | 0.01 | 57 | 9 | 67 | 0 | 11 |
+| Valkey 8 | 0.01 | 57 | 9 | 67 | 0 | 11 |
+| Azure Cosmos DB (emulator) | 0.001 | 56 | 10 | 67 | 0 | 11 |
+| CouchDB 3.4 | 0.001 | 56 | 10 | 67 | 0 | 11 |
+| Solr 9.7 | 0.001 | 55 | 11 | 67 | 0 | 11 |
+| Elasticsearch 8.17 | 0.001 | 52 | 14 | 67 | 0 | 11 |
+| OpenSearch 2.18 | 0.001 | 52 | 14 | 67 | 0 | 11 |
 
-These runs are from before [`filter.text.literal`](../CASES.md#filtertextliteral) and
-[`bulk.deleteList`](../CASES.md#bulkdeletelist) were added, with 76 cases, and from before
-[`subquery.average`](../CASES.md#subqueryaverage) was declared `unsupported` on the ten engines of documents, search and
-key-value: that is their only failure with the fixed build. SQL Server still fails [`error.foreignKey.children`](../CASES.md#errorforeignkeychildren).
-Each error, with its cause, is in [docs/TEST_ERRORS.md](../../docs/TEST_ERRORS.md) (in Spanish; its table of results is
-the one of 9.38.5).
+On the ten engines of documents, search and key-value, [`subquery.average`](../CASES.md#subqueryaverage) was a failure
+with 9.38.5, that cut the connection. With 9.38.7 the gateway answers `invalid` and says why, and the case is declared
+`unsupported`. Each error, with its cause, is in [docs/TEST_ERRORS.md](../../docs/TEST_ERRORS.md) (in Spanish; its table
+of results is the one of 9.38.5).
 
 ## What each engine does not support
 
@@ -323,7 +324,7 @@ ones above:
 
 Rows per second of `LineItems.bulkInsert()`, on the engines where 9.38.5 wrote one document at a time (E18):
 
-| Engine | 9.38.5 | 9.38.6 fixed |
+| Engine | 9.38.5 | A local build with the corrections, before 9.38.7 |
 |---|--:|--:|
 | CouchDB 3.4 | 143 | 6 334 |
 | Elasticsearch 8.17 | 164 | 4 946 |

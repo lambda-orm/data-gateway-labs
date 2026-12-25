@@ -535,7 +535,7 @@ La implementación del paso 1 agregó estos, medidos con PostgreSQL 17:
 
 | Hallazgo | Consecuencia |
 |---|---|
-| Insertar la fecha `9999-12-31` da `internal` (500, `error serializing parameter`), en 9.36.0 y en 9.38.5; con `2262-04-12` funciona | caso `type.date.max`: falla hasta que se corrija en la gateway |
+| Insertar la fecha `9999-12-31` da `internal` (500, `error serializing parameter`), en 9.36.0 y en 9.38.5; con `2262-04-12` funciona | caso `type.date.max`: corregido en la 9.38.7 |
 | Una consulta cortada (`p.name == `) da `internal` (500) en 9.36.0; en 9.38.5 ya da `invalid` | caso `error.syntax`: falla con la versión vieja |
 | PostgreSQL no crea índices para las claves foráneas: borrar 4 000 `Parts` tardaba 8 s | el modelo los declara; ahora tarda 0,1 s |
 

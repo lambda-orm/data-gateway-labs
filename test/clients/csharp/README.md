@@ -62,7 +62,7 @@ Each run has its folder in `results/`, that is not in git:
 
 ## Another version of the client
 
-The version is `CLIENT_VERSION` in [app/Dockerfile](app/Dockerfile) (`0.9.0`). `start` builds the image again when it
+The version is `CLIENT_VERSION` in [app/Dockerfile](app/Dockerfile) (`0.10.0`). `start` builds the image again when it
 changes.
 
 The program ([app](app)) runs the cases and writes what it receives: the step `report` compares it with what was

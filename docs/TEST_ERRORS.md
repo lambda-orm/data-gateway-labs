@@ -1,5 +1,10 @@
 # Errores que encontraron los tests
 
+> **Corregidos.** El 2026-12-25, con la gateway 9.38.7 (`flaviorita/data-gateway:9.38.7`, λORM 0.3.1) y los clientes
+> nuevos (JPA 0.2.3), los 78 casos pasan en los 22 motores y los 9 clientes, sin fallos. `subquery.average` está
+> declarado `unsupported` en los motores en memoria: E1 ya no corta la conexión, responde `invalid`. Lo que sigue es
+> el registro de cómo eran, con la 9.38.5.
+
 Escrito el 2026-12-24. Son los errores de la gateway y de λORM que aparecieron al hacer los tests de [TEST.md](TEST.md),
 para que los corrija otro agente. Los tests no los esquivan: cada uno deja un caso en `wrong` o `error` hasta que se
 corrija.
@@ -53,7 +58,7 @@ OpenSearch, Solr, DynamoDB, Couchbase y Cosmos DB.
 | [E21](#e21) | baja | detalles de `dgw` y de la documentación | — | — |
 | [E22](#e22) | alta | JPA no escribe una columna mapeada también como relación de solo lectura | proveedor de JPA 0.2.2 | [`write.insert.include`](../test/CASES.md#writeinsertinclude), [`bulk.insert.include`](../test/CASES.md#bulkinsertinclude), [`error.foreignKey.parent`](../test/CASES.md#errorforeignkeyparent), [`type.date`](../test/CASES.md#typedate), [`type.date.max`](../test/CASES.md#typedatemax) |
 
-## La última pasada
+## La pasada con 9.38.5
 
 El 2026-12-24, con la gateway 9.38.5, los 76 casos en los 22 motores:
 

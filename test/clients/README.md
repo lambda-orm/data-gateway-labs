@@ -16,14 +16,14 @@ commands are relative to this folder.
 | Test | Client | Version | What it checks | Run it | Takes |
 |---|---|---|---|---|--:|
 | [dgw](dgw/README.md) | the command line | dgw 0.7.0 | the reference: the tests of the engines use it, so what fails only with another client is of that client | [▶ start](dgw/start) `./dgw/start` | 20 s |
-| [node](node/README.md) | Node | `@lambdaorm/data-gateway-client-node` 0.12.0 (Node 22) | the client of Node | [▶ start](node/start) `./node/start` | 30 s |
-| [go](go/README.md) | Go | `client-go` v0.12.0 (Go 1.25) | the client of Go | [▶ start](go/start) `./go/start` | 20 s |
-| [python](python/README.md) | Python | `lambdaorm-data-gateway-client` 0.4.0 (Python 3.12) | the client of Python | [▶ start](python/start) `./python/start` | 30 s |
-| [rust](rust/README.md) | Rust | `lambdaorm-data-gateway-client` 0.9.0 | the client of Rust | [▶ start](rust/start) `./rust/start` | 30 s |
-| [csharp](csharp/README.md) | C# | `LambdaOrm.DataGateway.Client` 0.9.0 (.NET 8) | the client of .NET | [▶ start](csharp/start) `./csharp/start` | 20 s |
-| [java](java/README.md) | Java | `data-gateway-client` 0.9.0 (Java 21) | the client of Java, with the text of λORM | [▶ start](java/start) `./java/start` | 30 s |
-| [java-jpa](java-jpa/README.md) | Java with JPA | `data-gateway-jpa-3.2` 0.2.2 (Java 21) | the provider of JPA: the same cases asked with entities and JPQL | [▶ start](java-jpa/start) `./java-jpa/start` | 20 s |
-| [kotlin](kotlin/README.md) | Kotlin | `data-gateway-client` 0.9.0 (Kotlin 2.1, Java 21) | the client of Java, used from Kotlin | [▶ start](kotlin/start) `./kotlin/start` | 30 s |
+| [node](node/README.md) | Node | `@lambdaorm/data-gateway-client-node` 0.13.0 (Node 22) | the client of Node | [▶ start](node/start) `./node/start` | 30 s |
+| [go](go/README.md) | Go | `client-go` v0.13.0 (Go 1.25) | the client of Go | [▶ start](go/start) `./go/start` | 20 s |
+| [python](python/README.md) | Python | `lambdaorm-data-gateway-client` 0.5.0 (Python 3.12) | the client of Python | [▶ start](python/start) `./python/start` | 30 s |
+| [rust](rust/README.md) | Rust | `lambdaorm-data-gateway-client` 0.10.0 | the client of Rust | [▶ start](rust/start) `./rust/start` | 30 s |
+| [csharp](csharp/README.md) | C# | `LambdaOrm.DataGateway.Client` 0.10.0 (.NET 8) | the client of .NET | [▶ start](csharp/start) `./csharp/start` | 20 s |
+| [java](java/README.md) | Java | `data-gateway-client` 0.10.0 (Java 21) | the client of Java, with the text of λORM | [▶ start](java/start) `./java/start` | 30 s |
+| [java-jpa](java-jpa/README.md) | Java with JPA | `data-gateway-jpa-3.2` 0.2.3 (Java 21) | the provider of JPA: the same cases asked with entities and JPQL | [▶ start](java-jpa/start) `./java-jpa/start` | 20 s |
+| [kotlin](kotlin/README.md) | Kotlin | `data-gateway-client` 0.10.0 (Kotlin 2.1, Java 21) | the client of Java, used from Kotlin | [▶ start](kotlin/start) `./kotlin/start` | 30 s |
 
 `Takes` is the last run with the images already built.
 
@@ -186,28 +186,29 @@ has to answer. The longest queries are cut here (`…`).
 
 ## Results by client
 
-- They ran with the 76 cases of then: before `filter.text.literal` and `bulk.deleteList` were added.
-- **9.38.5** is the published image. **9.38.6 fixed** is a local build with the corrections of the errors that these
-  tests found, and not `flaviorita/data-gateway:9.38.6`: these tests have not run on that image. The versions of the
-  clients are the same in both.
+Both are published images:
 
-| Client | ok, 9.38.5 | Failures, 9.38.5 | ok, 9.38.6 fixed | Failures, 9.38.6 fixed | Unsupported |
+- **9.38.7** has the corrections of the errors that these tests found, and ran with the versions of the clients of the
+  table at the start (run of 2026-12-25, 78 cases; `dgw` is 0.7.0 in both).
+- **9.38.5** is the one where they were found, with the versions before those. They were 76 cases: `filter.text.literal`
+  and `bulk.deleteList` were added later.
+
+| Client | ok, 9.38.5 | Failures, 9.38.5 | ok, 9.38.7 | Failures, 9.38.7 | Unsupported, 9.38.7 |
 |---|--:|--:|--:|--:|--:|
-| the command line | 75 | 1 | 76 | 0 | 0 |
-| Node | 75 | 1 | 76 | 0 | 0 |
-| Go | 75 | 1 | 76 | 0 | 0 |
-| Python | 75 | 1 | 76 | 0 | 0 |
-| Rust | 75 | 1 | 76 | 0 | 0 |
-| C# | 75 | 1 | 76 | 0 | 0 |
-| Java | 75 | 1 | 76 | 0 | 0 |
-| Java with JPA | 67 | 5 | 67 | 5 | 4 |
-| Kotlin | 75 | 1 | 76 | 0 | 0 |
+| the command line | 75 | 1 | 78 | 0 | 0 |
+| Node | 75 | 1 | 78 | 0 | 0 |
+| Go | 75 | 1 | 78 | 0 | 0 |
+| Python | 75 | 1 | 78 | 0 | 0 |
+| Rust | 75 | 1 | 78 | 0 | 0 |
+| C# | 75 | 1 | 78 | 0 | 0 |
+| Java | 75 | 1 | 78 | 0 | 0 |
+| Java with JPA | 67 | 5 | 74 | 0 | 4 |
+| Kotlin | 75 | 1 | 78 | 0 | 0 |
 
 - The failure of 9.38.5 that the other eight share is [`type.date.max`](../CASES.md#typedatemax) (E6), an error of the
   gateway and not of the clients.
-- **The five failures of JPA** are of its provider (E22): it does not write a column that is mapped both as a field and
-  as a read-only relation. An insert fails, and **an update is lost without an error**. They need a new version of the
-  provider.
+- **The five failures of JPA** were of its provider (E22): up to 0.2.2 it did not write a column that is mapped both as
+  a field and as a read-only relation. An insert failed, and **an update was lost without an error**. Use 0.2.3 or later.
 - The detail is in [docs/TEST_ERRORS.md](../../docs/TEST_ERRORS.md) (in Spanish).
 
 ## Java or Java with JPA

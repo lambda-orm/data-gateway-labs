@@ -43,16 +43,15 @@ up. `start` does not update an image that the machine already has: the report sa
 
 ## How they are now
 
-| Category | Gateway 9.38.5 (published) | 9.38.6 fixed (a local build) |
+| Category | Gateway 9.38.5 | Gateway 9.38.7 |
 |---|---|---|
-| Dialects | every engine has some failure: from 1 to 3 on nine of them, and from 4 to 14 on the others | 11 of 22 engines without failures; the other 11 have one |
-| Clients | 8 of 9 have only one failure, that is of the gateway; JPA has 5 | 8 of 9 without failures; JPA has the same 5, of its provider |
+| Dialects | every engine has some failure: from 1 to 3 on nine of them, and from 4 to 14 on the others | the 22 without failures |
+| Clients | 8 of 9 have only one failure, that is of the gateway; JPA has 5 | the 9 without failures |
 | Performance | the 8 pass | not run |
 | Concurrency | the 4 pass | not run |
 
-Runs of 2026-12-24 and 25. The local build has the corrections of the errors that these tests found; it is not
-`flaviorita/data-gateway:9.38.6`. The errors, with their cause, are in [docs/TEST_ERRORS.md](../docs/TEST_ERRORS.md) (in
-Spanish).
+Runs of 2026-12-24 and 25, with the published images. 9.38.7 has the corrections of the errors that these tests found.
+The errors, with their cause, are in [docs/TEST_ERRORS.md](../docs/TEST_ERRORS.md) (in Spanish).
 
 Some numbers with 9.38.5, on one machine:
 
