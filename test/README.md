@@ -58,7 +58,7 @@ Some numbers with 9.38.7, on one machine:
 - A tree of 131 820 objects in 4 levels, already joined, takes between 0.55 and 0.83 seconds with the clients.
 - A replica with 1 CPU answers about 4 200 calls per second, and four about 10 200. Only with relations, 840 and 2 330.
 - Node reads a million rows of 16 columns in 2.4 seconds, and Rust in 2.9 with 13 MB of memory.
-- JPA takes up to 4.7 times as long as the client of Java to read whole entities.
+- JPA takes between 3.7 and 4.7 times as long as the client of Java to read whole entities.
 
 ## How they work
 

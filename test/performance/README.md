@@ -207,14 +207,15 @@ and the database, 4 CPUs and 4 GB each.
   others with `execute`, and it uses little memory.
 - **Least memory:** Rust and Python by `stream`, and Go except in the trees. Java and Kotlin use between 145 and 325 MB
   there.
-- **JPA** costs up to 4.7 times the time of the client to read whole entities (3.54 s and 0.75 s for 100 000 rows), and 1.5
-  times with 3 columns. The provider reads the relations to one also when they are `LAZY`, so it brings more than the
+- **JPA** costs up to 4.7 times the time of the client to read whole entities (3.54 s and 0.75 s for 100 000 rows;
+  2.78 s in another run), and 1.5 times with 3 columns. The provider reads the relations to one also when they are `LAZY`, so it brings more than the
   client; and it is at the limit of its memory. It has no `stream`, and only 2 of the 14 queries `include`.
 - **`aggregate`** takes 1.2 to 1.4 s in all of them: when the database does the work, the language does not matter.
 
 **Compared with 9.38.5** (the 12 queries that already were, one run of each version, with the clients of its release): there
 is no clear change. 69 of the 89 times are within 10 % up or down, and the median is 4 % slower, less than what two runs
-differ. Except JPA: reading whole entities takes about 30 % more (3.54 s, it was 2.73), and it is not known why.
+differ. JPA varies the most, because it is at the limit of its memory: `flat.100k.execute` took between 2.8 and 3.6 s in
+three runs of the same day.
 
 ## Good to know
 
