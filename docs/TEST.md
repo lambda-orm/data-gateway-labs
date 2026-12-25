@@ -1,6 +1,6 @@
 # Tests de la Data Gateway
 
-Estado: **implementado**, las cuatro familias y el resumen. Los errores de la gateway que encontraron están en
+Estado: **implementado**, las cuatro familias y el resumen. Los errores que siguen abiertos están en
 [TEST_ERRORS.md](TEST_ERRORS.md). La lista de los tests, cómo lanzarlos y sus comparaciones están en
 [test/README.md](../test/README.md) y en el `README.md` de cada familia; aquí está el diseño.
 
@@ -546,7 +546,8 @@ La implementación del paso 1 agregó estos, medidos con PostgreSQL 17:
 
 Los tipos propios de un motor (`numeric`, `bigint`) no pueden ir en el modelo común: cada `lab.yaml` ajusta los suyos.
 
-Los motores y las otras familias agregaron estos. Los que son errores están en [TEST_ERRORS.md](TEST_ERRORS.md):
+Los motores y las otras familias agregaron estos. Los errores que siguen abiertos están en
+[TEST_ERRORS.md](TEST_ERRORS.md):
 
 | Hallazgo | Consecuencia |
 |---|---|

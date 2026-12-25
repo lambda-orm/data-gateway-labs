@@ -263,8 +263,8 @@ Both are published images:
 
 On the ten engines of documents, search and key-value, [`subquery.average`](../CASES.md#subqueryaverage) was a failure
 with 9.38.5, that cut the connection. With 9.38.7 the gateway answers `invalid` and says why, and the case is declared
-`unsupported`. Each error, with its cause, is in [docs/TEST_ERRORS.md](../../docs/TEST_ERRORS.md) (in Spanish; its table
-of results is the one of 9.38.5).
+`unsupported`. What is still open is in
+[docs/TEST_ERRORS.md](../../docs/TEST_ERRORS.md) (in Spanish).
 
 ## What each engine does not support
 
@@ -322,7 +322,7 @@ ones above:
 
 ### Load through the gateway
 
-Rows per second of `LineItems.bulkInsert()`, on the engines where 9.38.5 wrote one document at a time (E18):
+Rows per second of `LineItems.bulkInsert()`, on the engines where 9.38.5 wrote one document at a time:
 
 | Engine | 9.38.5 | A local build with the corrections, before 9.38.7 |
 |---|--:|--:|

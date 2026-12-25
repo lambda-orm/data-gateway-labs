@@ -205,11 +205,11 @@ Both are published images:
 | Java with JPA | 67 | 5 | 74 | 0 | 4 |
 | Kotlin | 75 | 1 | 78 | 0 | 0 |
 
-- The failure of 9.38.5 that the other eight share is [`type.date.max`](../CASES.md#typedatemax) (E6), an error of the
+- The failure of 9.38.5 that the other eight share is [`type.date.max`](../CASES.md#typedatemax), an error of the
   gateway and not of the clients.
-- **The five failures of JPA** were of its provider (E22): up to 0.2.2 it did not write a column that is mapped both as
+- **The five failures of JPA** were of its provider: up to 0.2.2 it did not write a column that is mapped both as
   a field and as a read-only relation. An insert failed, and **an update was lost without an error**. Use 0.2.3 or later.
-- The detail is in [docs/TEST_ERRORS.md](../../docs/TEST_ERRORS.md) (in Spanish).
+- What is still open is in [docs/TEST_ERRORS.md](../../docs/TEST_ERRORS.md) (in Spanish).
 
 ## Java or Java with JPA
 

@@ -51,7 +51,7 @@ up. `start` does not update an image that the machine already has: the report sa
 | Concurrency | the 4 pass | the 4 pass, and also `load` and `scale` only with relations |
 
 Runs of 2026-12-24 and 25, with the published images. 9.38.7 has the corrections of the errors that these tests found.
-The errors, with their cause, are in [docs/TEST_ERRORS.md](../docs/TEST_ERRORS.md) (in Spanish).
+What is still open is in [docs/TEST_ERRORS.md](../docs/TEST_ERRORS.md) (in Spanish).
 
 Some numbers with 9.38.7, on one machine:
 
