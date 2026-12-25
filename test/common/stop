@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Stops a test, or removes what a run left up. The stop of each test calls it with its folder: common/stop <folder>
+set -uo pipefail
+cd "$1" || exit 2
+TEST_DIR=$PWD
+NAME=$(basename "$(dirname "$TEST_DIR")")/$(basename "$TEST_DIR")
+mkdir -p .run
+exec 9> .run/lock
+
+if ! flock -n 9; then
+  echo "stopping $NAME: it writes the report with what ran"
+  kill -TERM "$(cat .run/pid)" 2> /dev/null
+  flock 9
+  echo "stopped: $(ls -d "$TEST_DIR"/results/*/ | tail -1)report.md"
+  exit 0
+fi
+if [ -z "$(docker compose --profile steps ps -aq)" ]; then
+  echo "$NAME is not running"
+  exit 0
+fi
+export TEST_DIR
+docker compose --profile steps down -v --remove-orphans > /dev/null 2>&1 && echo "the containers of $NAME were removed"

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "error.unique",
+    "category": "error",
+    "operation": "execute",
+    "query": "Regions.insert()",
+    "data": {"regionKey": 1, "name": "repeated"},
+    "expect": {"error": "unique"}
+  },
+  {
+    "id": "error.foreignKey.parent",
+    "category": "error",
+    "operation": "execute",
+    "query": "Orders.insert()",
+    "data": {"orderKey": 902000001, "custKey": 999999999, "orderStatus": "O", "totalPrice": 201.25, "orderDate": "1998-01-01", "orderPriority": "1-URGENT", "clerk": "test", "shipPriority": 0, "remark": "test"},
+    "expect": {"error": "foreign_key"},
+    "cleanup": [{"operation": "execute", "query": "LineItems.delete().filter(p => p.orderKey >= 902000000 && p.orderKey < 902100000)"}, {"operation": "execute", "query": "Orders.delete().filter(p => p.orderKey >= 902000000 && p.orderKey < 902100000)"}]
+  },
+  {
+    "id": "error.foreignKey.children",
+    "category": "error",
+    "operation": "execute",
+    "query": "Orders.delete().filter(p => p.orderKey == 1)",
+    "expect": {"error": "foreign_key"},
+    "verify": [{"operation": "execute", "query": "Orders.filter(p => p.orderKey == 1).map(p => ({ n: count(1) }))", "expect": {"result": [{"n": 1}]}}]
+  },
+  {
+    "id": "error.required",
+    "category": "error",
+    "operation": "execute",
+    "query": "Regions.insert()",
+    "data": {"regionKey": 902200001},
+    "expect": {"error": "invalid"},
+    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 902200000 && p.regionKey < 902300000)"}]
+  },
+  {
+    "id": "error.syntax",
+    "category": "error",
+    "operation": "execute",
+    "query": "Regions.filter(p => p.name == ",
+    "expect": {"error": "invalid"}
+  },
+  {
+    "id": "error.entity",
+    "category": "error",
+    "operation": "execute",
+    "query": "Regionz",
+    "expect": {"error": "invalid"}
+  },
+  {
+    "id": "error.property",
+    "category": "error",
+    "operation": "execute",
+    "query": "Regions.filter(p => p.nme == \"ASIA\")",
+    "expect": {"error": "invalid"}
+  }
+]

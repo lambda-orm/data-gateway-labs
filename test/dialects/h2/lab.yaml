@@ -1,0 +1,9 @@
+name: h2
+family: dialects
+dialect: H2
+connection: { host: database, port: 5435, user: sa, password: sa, database: tpch }
+maxSf: 0.1
+batch: 2000         # rows of each batch of the load: with more than 32 767 parameters the insert fails
+dbTypes:
+  decimal: numeric(15,2)
+unsupported: {}     # id or category of a case: why

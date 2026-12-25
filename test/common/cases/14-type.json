@@ -1,0 +1,92 @@
+[
+  {
+    "id": "type.null",
+    "category": "type",
+    "operation": "execute",
+    "query": "Regions.insert()",
+    "data": {"regionKey": 902600001, "name": "null"},
+    "verify": [{"operation": "execute", "query": "Regions.filter(p => p.regionKey >= 902600000 && p.regionKey < 902700000 && isNull(p.remark)).map(p => p.regionKey)", "expect": {"result": [{"regionKey": 902600001}]}}],
+    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 902600000 && p.regionKey < 902700000)"}]
+  },
+  {
+    "id": "type.text.empty",
+    "category": "type",
+    "operation": "execute",
+    "query": "Regions.insert()",
+    "data": {"regionKey": 902700001, "name": "empty", "remark": ""},
+    "verify": [{"operation": "execute", "query": "Regions.filter(p => p.regionKey >= 902700000 && p.regionKey < 902800000 && p.remark == \"\").map(p => p.regionKey)", "expect": {"result": [{"regionKey": 902700001}]}}],
+    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 902700000 && p.regionKey < 902800000)"}]
+  },
+  {
+    "id": "type.reservedNames",
+    "category": "type",
+    "operation": "execute",
+    "query": "Notes.insert()",
+    "data": {"id": 1, "comment": "reserved", "size": 3},
+    "verify": [{"operation": "execute", "query": "Notes.filter(p => p.size == 3)", "expect": {"result": [{"id": 1, "comment": "reserved", "size": 3}]}}],
+    "cleanup": [{"operation": "execute", "query": "Notes.delete().filter(p => p.id == 1)"}]
+  },
+  {
+    "id": "type.reservedNames.bulk",
+    "category": "type",
+    "operation": "execute",
+    "query": "Notes.bulkInsert()",
+    "data": [{"id": 11, "comment": "reserved", "size": 5}, {"id": 12, "comment": "reserved", "size": 6}],
+    "verify": [{"operation": "execute", "query": "Notes.filter(p => p.id > 10).sort(p => p.id)", "expect": {"result": [{"id": 11, "comment": "reserved", "size": 5}, {"id": 12, "comment": "reserved", "size": 6}]}}],
+    "cleanup": [{"operation": "execute", "query": "Notes.delete().filter(p => p.id > 10)"}]
+  },
+  {
+    "id": "type.text.accents",
+    "category": "type",
+    "operation": "execute",
+    "query": "Regions.insert()",
+    "data": {"regionKey": 903000001, "name": "ñandú Über çà"},
+    "verify": [{"operation": "execute", "query": "Regions.filter(p => p.name == name).map(p => [p.regionKey, p.name])", "data": {"name": "ñandú Über çà"}, "expect": {"result": [{"regionKey": 903000001, "name": "ñandú Über çà"}]}}],
+    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 903000000 && p.regionKey < 903100000)"}]
+  },
+  {
+    "id": "type.text.emoji",
+    "category": "type",
+    "operation": "execute",
+    "query": "Regions.insert()",
+    "data": {"regionKey": 903100001, "name": "emoji 🎉🚀"},
+    "verify": [{"operation": "execute", "query": "Regions.filter(p => p.name == name).map(p => [p.regionKey, p.name])", "data": {"name": "emoji 🎉🚀"}, "expect": {"result": [{"regionKey": 903100001, "name": "emoji 🎉🚀"}]}}],
+    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 903100000 && p.regionKey < 903200000)"}]
+  },
+  {
+    "id": "type.text.quotes",
+    "category": "type",
+    "operation": "execute",
+    "query": "Regions.insert()",
+    "data": {"regionKey": 903200001, "name": "a 'b' \"c\" \\d"},
+    "verify": [{"operation": "execute", "query": "Regions.filter(p => p.name == name).map(p => [p.regionKey, p.name])", "data": {"name": "a 'b' \"c\" \\d"}, "expect": {"result": [{"regionKey": 903200001, "name": "a 'b' \"c\" \\d"}]}}],
+    "cleanup": [{"operation": "execute", "query": "Regions.delete().filter(p => p.regionKey >= 903200000 && p.regionKey < 903300000)"}]
+  },
+  {
+    "id": "type.decimal",
+    "category": "type",
+    "operation": "execute",
+    "query": "Parts.bulkInsert()",
+    "data": [{"partKey": 903300001, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 0.01, "remark": "test"}, {"partKey": 903300002, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": -1234567890.12, "remark": "test"}, {"partKey": 903300003, "name": "test part", "mfgr": "mfgr", "brand": "brand", "type": "type", "partSize": 1, "container": "box", "retailPrice": 0, "remark": "test"}],
+    "verify": [{"operation": "execute", "query": "Parts.filter(p => p.partKey >= 903300000 && p.partKey < 903400000).map(p => [p.partKey, p.partSize, p.retailPrice]).sort(p => p.partKey)", "expect": {"result": [{"partKey": 903300001, "partSize": 1, "retailPrice": 0.01}, {"partKey": 903300002, "partSize": 1, "retailPrice": -1234567890.12}, {"partKey": 903300003, "partSize": 1, "retailPrice": 0}]}}],
+    "cleanup": [{"operation": "execute", "query": "Parts.delete().filter(p => p.partKey >= 903300000 && p.partKey < 903400000)"}]
+  },
+  {
+    "id": "type.date",
+    "category": "type",
+    "operation": "execute",
+    "query": "Orders.bulkInsert()",
+    "data": [{"orderKey": 903400001, "custKey": 1, "orderStatus": "O", "totalPrice": 201.25, "orderDate": "1969-12-31", "orderPriority": "1-URGENT", "clerk": "test", "shipPriority": 0, "remark": "test"}, {"orderKey": 903400002, "custKey": 1, "orderStatus": "O", "totalPrice": 201.25, "orderDate": "1970-01-01", "orderPriority": "1-URGENT", "clerk": "test", "shipPriority": 0, "remark": "test"}, {"orderKey": 903400003, "custKey": 1, "orderStatus": "O", "totalPrice": 201.25, "orderDate": "2000-02-29", "orderPriority": "1-URGENT", "clerk": "test", "shipPriority": 0, "remark": "test"}],
+    "verify": [{"operation": "execute", "query": "Orders.filter(p => p.orderKey >= 903400000 && p.orderKey < 903500000).map(p => [p.orderKey, p.orderDate]).sort(p => p.orderKey)", "expect": {"result": [{"orderKey": 903400001, "orderDate": "1969-12-31"}, {"orderKey": 903400002, "orderDate": "1970-01-01"}, {"orderKey": 903400003, "orderDate": "2000-02-29"}]}}],
+    "cleanup": [{"operation": "execute", "query": "LineItems.delete().filter(p => p.orderKey >= 903400000 && p.orderKey < 903500000)"}, {"operation": "execute", "query": "Orders.delete().filter(p => p.orderKey >= 903400000 && p.orderKey < 903500000)"}]
+  },
+  {
+    "id": "type.date.max",
+    "category": "type",
+    "operation": "execute",
+    "query": "Orders.insert()",
+    "data": {"orderKey": 903500001, "custKey": 1, "orderStatus": "O", "totalPrice": 201.25, "orderDate": "9999-12-31", "orderPriority": "1-URGENT", "clerk": "test", "shipPriority": 0, "remark": "test"},
+    "verify": [{"operation": "execute", "query": "Orders.filter(p => p.orderKey >= 903500000 && p.orderKey < 903600000).map(p => [p.orderKey, p.orderDate])", "expect": {"result": [{"orderKey": 903500001, "orderDate": "9999-12-31"}]}}],
+    "cleanup": [{"operation": "execute", "query": "LineItems.delete().filter(p => p.orderKey >= 903500000 && p.orderKey < 903600000)"}, {"operation": "execute", "query": "Orders.delete().filter(p => p.orderKey >= 903500000 && p.orderKey < 903600000)"}]
+  }
+]

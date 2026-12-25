@@ -1,0 +1,13 @@
+name: mongodb
+family: dialects
+dialect: MongoDB
+connection: { url: "mongodb://database:27017/?replicaSet=rs0", database: tpch }
+maxSf: 0.1
+batch: 10000        # rows of each batch of the load
+unsupported:        # id or category of a case: why
+  subquery.average: λORM does not support subqueries on MongoDB
+  write.upsert.insert: λORM does not support upsert on MongoDB yet
+  write.upsert.update: λORM does not support upsert on MongoDB yet
+  bulk.merge: λORM does not support upsert on MongoDB yet
+  error.foreignKey.parent: MongoDB has no foreign keys
+  error.foreignKey.children: MongoDB has no foreign keys

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Runs several tests, one after the other, and writes a summary: every case in every engine and in every client
+set -uo pipefail
+cd "$(dirname "$0")"
+
+usage() {
+  cat <<TEXT
+Runs several tests, one after the other, and writes a summary with the last run of each.
+
+  ./all [options] [test or family…]
+
+  ./all                                   the engines and the clients
+  ./all dialects/mysql clients performance
+  ./all --summary                         only the summary of what already ran
+
+The options are the ones of the start of each test: --image, --sf, --only… Ctrl-C stops the test that runs and ends.
+TEXT
+}
+
+tests=() options=() summary=''
+while [ $# -gt 0 ]; do
+  case $1 in
+    -h | --help) usage; exit 0 ;;
+    --summary) summary=1; shift ;;
+    --fresh) options+=("$1"); shift ;;
+    --wait | --keep) echo "$1 is not for several tests" >&2; exit 2 ;;
+    --*) if [ -z "${2:-}" ]; then echo "$1 needs a value" >&2; exit 2; fi; options+=("$1" "$2"); shift 2 ;;
+    *)
+      name=${1%/}
+      if [ -x "$name/start" ]; then tests+=("$name")
+      elif compgen -G "$name/*/start" > /dev/null; then for start in "$name"/*/start; do tests+=("${start%/start}"); done
+      else echo "there is no test $1" >&2; exit 2; fi
+      shift ;;
+  esac
+done
+if [ -z "$summary" ] && [ ${#tests[@]} = 0 ]; then
+  for start in dialects/*/start clients/*/start; do tests+=("${start%/start}"); done
+fi
+
+failed=0 stopped='' number=0
+trap 'stopped=1' INT TERM
+for test in ${tests[@]+"${tests[@]}"}; do
+  number=$((number + 1))
+  printf '[%s/%s] %-24s ' "$number" "${#tests[@]}" "$test"
+  # the last line of the log says how it ended
+  "$test/start" --wait ${options[@]+"${options[@]}"} 2>&1 | grep -E '^[0-9:]+ (PASSED|FAILED|SETUP FAILED|STOPPED):|^--|already|unknown|measures|is running:' | tail -1
+  if [ "${PIPESTATUS[0]}" != 0 ]; then failed=$((failed + 1)); fi
+  if [ -n "$stopped" ]; then echo "stopped"; break; fi
+done
+trap - INT TERM
+
+mkdir -p results
+file=results/summary_$(date +%Y-%m-%dT%H-%M-%S).md
+docker run --rm -v "$PWD:/tests:ro" -v "$PWD/common/tools:/tools:ro" data-gateway-labs/test-tools python compare.py summary > "$file" || exit 3
+echo "summary: $PWD/$file"
+if [ "$failed" != 0 ] || [ -n "$stopped" ]; then exit 1; fi

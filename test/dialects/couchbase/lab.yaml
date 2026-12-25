@@ -1,0 +1,21 @@
+name: couchbase
+family: dialects
+dialect: Couchbase
+connection: { url: "http://database:8093", user: Administrator, password: password, keyspace: "`tpch`" }
+maxSf: 0.01
+batch: 1000        # rows of each batch of the load
+push: false         # it has no DDL: the first write creates what it needs
+cleanup: false      # it only deletes by the key: what the cases wrote stays until the end
+unsupported:        # id or category of a case: why
+  join.one: λORM does not read a field of a relation on Couchbase in the same query (use include)
+  join.several: λORM does not read a field of a relation on Couchbase in the same query (use include)
+  aggregate.group.relation: λORM does not read a field of a relation on Couchbase in the same query (use include)
+  tpch.q03: λORM does not read a field of a relation on Couchbase in the same query (use include)
+  tpch.q05: λORM does not read a field of a relation on Couchbase in the same query (use include)
+  subquery.average: λORM does not support subqueries on Couchbase
+  write.updateAll: λORM only updates and deletes by the key on Couchbase
+  bulk.updateAll: λORM only updates and deletes by the key on Couchbase
+  bulk.delete: λORM only updates and deletes by the key on Couchbase
+  error.foreignKey.parent: Couchbase has no foreign keys
+  error.foreignKey.children: Couchbase has no foreign keys
+

@@ -1,0 +1,23 @@
+# MySQL and the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-dialects-mysql
+services:
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: lab
+      MYSQL_USER: lab
+      MYSQL_PASSWORD: lab
+      MYSQL_DATABASE: tpch
+    tmpfs: ["/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "mysql", "-h", "127.0.0.1", "-ulab", "-plab", "tpch", "-e", "select 1"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run: { extends: { file: ../../common/compose.yaml, service: run } }
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

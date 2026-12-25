@@ -1,0 +1,9 @@
+name: timescaledb
+family: dialects
+dialect: TimescaleDB
+connection: { host: database, port: 5432, user: lab, password: lab, database: tpch }
+maxSf: 1
+batch: 10000        # rows of each batch of the load
+dbTypes:
+  decimal: numeric(15,2)
+unsupported: {}     # id or category of a case: why

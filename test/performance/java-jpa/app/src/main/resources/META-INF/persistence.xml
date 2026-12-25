@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- the URL and the API key come from Main -->
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.2">
+  <persistence-unit name="tpch" transaction-type="RESOURCE_LOCAL">
+    <provider>io.github.lambdaorm.gateway.jpa.GatewayPersistenceProvider</provider>
+    <class>app.Customer</class>
+    <class>app.Order</class>
+    <class>app.LineItem</class>
+    <exclude-unlisted-classes>true</exclude-unlisted-classes>
+  </persistence-unit>
+  <!-- the entities with all their relations, for the queries include: the ones to one are read also when they are LAZY -->
+  <persistence-unit name="tree" transaction-type="RESOURCE_LOCAL">
+    <provider>io.github.lambdaorm.gateway.jpa.GatewayPersistenceProvider</provider>
+    <class>app.tree.Customer</class>
+    <class>app.tree.Order</class>
+    <class>app.tree.LineItem</class>
+    <class>app.tree.Part</class>
+    <class>app.tree.Supplier</class>
+    <class>app.tree.Nation</class>
+    <class>app.tree.Region</class>
+    <exclude-unlisted-classes>true</exclude-unlisted-classes>
+  </persistence-unit>
+</persistence>

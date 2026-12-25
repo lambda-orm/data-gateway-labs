@@ -1,0 +1,21 @@
+name: etcd
+family: dialects
+dialect: Etcd
+connection: { url: "http://database:2379" }
+maxSf: 0.01
+batch: 1000        # rows of each batch of the load
+push: false         # it has no DDL: the first write creates what it needs
+cleanup: false      # it only deletes by the key: what the cases wrote stays until the end
+unsupported:        # id or category of a case: why
+  join.one: λORM does not read a field of a relation on etcd in the same query (use include)
+  join.several: λORM does not read a field of a relation on etcd in the same query (use include)
+  aggregate.group.relation: λORM does not read a field of a relation on etcd in the same query (use include)
+  tpch.q03: λORM does not read a field of a relation on etcd in the same query (use include)
+  tpch.q05: λORM does not read a field of a relation on etcd in the same query (use include)
+  subquery.average: λORM does not support subqueries on etcd
+  write.updateAll: λORM only updates and deletes by the key on etcd
+  bulk.updateAll: λORM only updates and deletes by the key on etcd
+  bulk.delete: λORM only updates and deletes by the key on etcd
+  error.foreignKey.parent: etcd has no foreign keys
+  error.foreignKey.children: etcd has no foreign keys
+

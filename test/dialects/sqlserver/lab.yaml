@@ -1,0 +1,12 @@
+name: sqlserver
+family: dialects
+dialect: SqlServer
+connection:
+  server: database
+  authentication: { type: default, options: { userName: sa, password: Lab_lab_2024 } }
+  options: { encrypt: false, port: 1433, database: tpch }
+maxSf: 1
+batch: 10000        # rows of each batch of the load
+dbTypes:
+  decimal: decimal(15,2)
+unsupported: {}     # id or category of a case: why

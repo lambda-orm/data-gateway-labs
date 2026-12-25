@@ -1,0 +1,9 @@
+name: mysql
+family: dialects
+dialect: MySQL
+connection: { host: database, port: 3306, user: lab, password: lab, database: tpch }
+maxSf: 1
+batch: 4000         # rows of each batch of the load: MySQL accepts 65 535 parameters, and LineItems has 16 columns
+dbTypes:
+  decimal: decimal(15,2)
+unsupported: {}     # id or category of a case: why

@@ -1,0 +1,22 @@
+name: cosmosdb
+family: dialects
+sf: 0.001           # the scale factor by default: λORM writes a document at a time, and each one takes milliseconds
+dialect: CosmosDBNoSQL
+connection: { endpoint: "http://database:8081", key: "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XJHAUA==", database: tpch }
+maxSf: 0.01
+batch: 1000        # rows of each batch of the load
+push: false         # it has no DDL: the first write creates what it needs
+cleanup: false      # it only deletes by the key: what the cases wrote stays until the end
+unsupported:        # id or category of a case: why
+  join.one: λORM does not read a field of a relation on Cosmos DB in the same query (use include)
+  join.several: λORM does not read a field of a relation on Cosmos DB in the same query (use include)
+  aggregate.group.relation: λORM does not read a field of a relation on Cosmos DB in the same query (use include)
+  tpch.q03: λORM does not read a field of a relation on Cosmos DB in the same query (use include)
+  tpch.q05: λORM does not read a field of a relation on Cosmos DB in the same query (use include)
+  subquery.average: λORM does not support subqueries on Cosmos DB
+  write.updateAll: λORM only updates and deletes by the key on Cosmos DB
+  bulk.updateAll: λORM only updates and deletes by the key on Cosmos DB
+  bulk.delete: λORM only updates and deletes by the key on Cosmos DB
+  error.foreignKey.parent: Cosmos DB has no foreign keys
+  error.foreignKey.children: Cosmos DB has no foreign keys
+

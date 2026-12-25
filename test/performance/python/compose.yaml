@@ -1,0 +1,18 @@
+# The performance of python on PostgreSQL, with the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-performance-python
+services:
+  database: { extends: { file: ../../common/compose.yaml, service: postgres-performance } }
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway-performance } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run:
+    extends: { file: ../../common/compose.yaml, service: step }
+    build: ./app
+    image: data-gateway-labs/test-performance-python
+    # the same for every language
+    cpus: 2
+    mem_limit: 4g
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:
+  tpch: { external: true, name: "dgw-test-tpch-sf${SF:-1}" }

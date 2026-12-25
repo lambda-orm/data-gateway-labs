@@ -1,0 +1,20 @@
+# CrateDB and the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-dialects-cratedb
+services:
+  database:
+    image: crate:5.10
+    command: ["crate", "-Cdiscovery.type=single-node"]
+    environment:
+      CRATE_HEAP_SIZE: 1g
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:4200/"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run: { extends: { file: ../../common/compose.yaml, service: run } }
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

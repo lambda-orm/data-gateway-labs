@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+# Runs a test. The start of each test calls it with its folder: common/start <folder> [options]
+set -uo pipefail
+{ # bash reads the whole block before it runs it: editing this file does not break a test that is running
+cd "$(dirname "$0")" && COMMON=$PWD && cd - > /dev/null
+cd "$1" && TEST_DIR=$PWD && shift || exit 2
+FAMILY=$(basename "$(dirname "$TEST_DIR")")
+NAME=$FAMILY/$(basename "$TEST_DIR")
+STATE=$TEST_DIR/.run
+
+# what a family can change
+family_usage() { :; }
+family_option() { return 1; }      # reads an option of its own: leaves in shift_by how many words it took
+family_check() { :; }              # the options make sense together
+before_up() { :; }
+run_cases() { step run; }
+exclusive=''                       # its times need the machine alone: no other test can be running
+if [ -f "$COMMON/$FAMILY.sh" ]; then . "$COMMON/$FAMILY.sh"; fi
+default_sf=$(sed -n 's/^sf: *\([0-9.]*\).*/\1/p' "$TEST_DIR/lab.yaml")
+
+usage() {
+  cat <<TEXT
+Runs the test $NAME: starts the containers, runs the cases, writes the report and removes the containers.
+It runs in the background; ./stop stops it.
+
+  ./start [options]
+
+  --sf <n>         scale factor of the data of TPC-H (default ${default_sf:-0.01})
+  --only <text>    only the cases with the text in their id or their category
+  --image <image>  the image of the gateway (default flaviorita/data-gateway:latest)
+  --wait           wait for the end and exit with the result: 0 passed, 1 failed cases, 3 the preparation failed, 4 stopped
+  --keep           leave the containers up at the end; ./stop removes them
+TEXT
+  family_usage
+}
+
+worker=''
+if [ "${1:-}" = --worker ]; then worker=1; shift; fi
+sf=${default_sf:-0.01} only='' image=flaviorita/data-gateway:latest wait='' keep=''
+options=("$@")
+while [ $# -gt 0 ]; do
+  case $1 in
+    --sf | --only | --image)
+      if [ -z "${2:-}" ]; then echo "$1 needs a value" >&2; exit 2; fi
+      declare "${1#--}=$2"; shift 2 ;;
+    --wait) wait=1; shift ;;
+    --keep) keep=1; shift ;;
+    -h | --help) usage; exit 0 ;;
+    *)
+      if ! family_option "$@"; then echo "unknown option, or without its value: $1" >&2; usage >&2; exit 2; fi
+      shift "$shift_by" ;;
+  esac
+done
+if ! [[ $sf =~ ^[0-9]+(\.[0-9]+)?$ ]] || ! [[ $sf =~ [1-9] ]]; then echo "--sf needs a number greater than 0" >&2; exit 2; fi
+family_check || exit 2
+
+# ── the terminal: starts the worker and gives the terminal back ───────────────────────────────────────────────────────
+if [ -z "$worker" ]; then
+  docker compose version > /dev/null 2>&1 || { echo "Docker with Compose is needed" >&2; exit 2; }
+  mkdir -p "$STATE"
+  # the worker keeps the lock while it lives
+  exec 9> "$STATE/lock"
+  if ! flock -n 9; then echo "$NAME is already running: ./stop stops it" >&2; exit 2; fi
+  # and one for every test: shared, or exclusive for the ones that measure
+  mkdir -p "$COMMON/.run"
+  exec 8> "$COMMON/.run/lock"
+  if [ -n "$exclusive" ] && ! flock -n -x 8; then echo "$NAME measures times: it needs that no other test is running" >&2; exit 2; fi
+  if [ -z "$exclusive" ] && ! flock -n -s 8; then echo "a test that measures times is running: wait for its end" >&2; exit 2; fi
+  RESULTS_DIR=$TEST_DIR/results/$(date +%Y-%m-%dT%H-%M-%S)_sf$sf
+  mkdir -p "$RESULTS_DIR/raw"
+  export RESULTS_DIR
+  setsid "$COMMON/start" "$TEST_DIR" --worker "${options[@]}" > "$RESULTS_DIR/run.log" 2>&1 < /dev/null &
+  pid=$!
+  echo "$pid" > "$STATE/pid"
+  exec 8>&- 9>&-
+  echo "$NAME is running"
+  echo "  results: $RESULTS_DIR"
+  echo "  log:     tail -f $RESULTS_DIR/run.log"
+  echo "  stop:    $TEST_DIR/stop"
+  if [ -z "$wait" ]; then exit 0; fi
+  trap 'trap "" INT TERM; "$TEST_DIR/stop"' INT TERM
+  tail -n +1 -F --pid="$pid" "$RESULTS_DIR/run.log" 2> /dev/null &
+  # a signal interrupts wait: only the last one, with the worker already ended, gives its exit code
+  while kill -0 "$pid" 2> /dev/null; do wait "$pid"; done
+  wait "$pid"
+  code=$?
+  sleep 0.2
+  echo "report: $RESULTS_DIR/report.md"
+  exit "$code"
+fi
+
+# ── the worker: the steps, one after the other ────────────────────────────────────────────────────────────────────────
+cd "$TEST_DIR"
+export TEST_DIR SF=$sf ONLY=$only GATEWAY_IMAGE=$image TEST_USER=$(id -u):$(id -g)
+export DATA_DIR=${DATA_DIR:-$HOME/.cache/data-gateway-labs/tpch} COMPOSE_PROGRESS=quiet
+mkdir -p "$DATA_DIR"
+status=completed child='' stats=''
+trap 'status=stopped; [ -n "$child" ] && kill "$child" 2> /dev/null' TERM
+
+log() { echo "$(date +%H:%M:%S) $*"; }
+now() { date +%s%3N; }
+
+# runs a command that ./stop can interrupt
+run() {
+  if [ "$status" = stopped ]; then return 1; fi
+  "$@" &
+  child=$!
+  wait "$child"
+  local code=$?
+  child=''
+  if [ "$status" = stopped ]; then return 1; fi
+  return $code
+}
+
+# a step: its container runs to its end, and gives its exit code
+step() {
+  log "step $1"
+  run docker compose --profile steps run --rm --no-deps -T --name "$(project)-$1" "$1"
+  local code=$?
+  if [ "$status" = stopped ]; then docker stop -t 5 "$(project)-$1" > /dev/null 2>&1; fi
+  return $code
+}
+
+project() { echo "dgw-test-${NAME//\//-}"; }
+
+sample_stats() {
+  echo 'time,container,cpu,memory' > "$RESULTS_DIR/stats.csv"
+  while sleep 1; do
+    docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}}' \
+      $(docker ps -q --filter "label=com.docker.compose.project=$(project)") 2> /dev/null \
+      | sed "s|^|$(date +%H:%M:%S),|; s| / .*||" >> "$RESULTS_DIR/stats.csv"
+  done
+}
+
+image_of() {
+  local id image=''
+  id=$(docker compose ps -aq "$1" 2> /dev/null)
+  if [ -n "$id" ]; then image=$(docker inspect --format '{{.Config.Image}}' "$id"); fi
+  echo "${image:-unknown}"
+}
+
+# the client of the step run, when its image says it; else it is dgw
+client() {
+  docker compose --profile steps config --format json 2> /dev/null | sed -n 's/.*"image": "\(.*test-client.*\|.*test-performance.*\)".*/\1/p' | head -1 \
+    | xargs -r docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' 2> /dev/null | sed -n 's/^CLIENT=//p'
+}
+
+write_run() {
+  cat > "$RESULTS_DIR/raw/run.json" <<JSON
+{
+  "status": "$status", "started": "$started", "startMs": $start_ms, "sf": "$sf",
+  "client": "$(client)", "gatewayImage": "$image", "databaseImage": "$(image_of database)",
+  "machine": "$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1), $(nproc) threads, $(awk '/MemTotal/ {printf "%.0f GB", $2 / 1048576}' /proc/meminfo)",
+  "docker": "$(docker version --format '{{.Server.Version}}')"
+}
+JSON
+}
+
+started=$(date +%Y-%m-%dT%H:%M:%S%:z) start_ms=0
+log "$NAME: scale factor $sf, $image"
+# what a run with --keep, or one that was cut, left up
+docker compose --profile steps down -v --remove-orphans > /dev/null 2>&1
+
+up() {
+  log 'step up: the containers (the first time, it downloads their images)'
+  run docker compose --profile steps build --quiet || return 1
+  before_up || return 1
+  local begin; begin=$(now)
+  run docker compose up -d --quiet-pull --wait database gateway || return 1
+  start_ms=$(($(now) - begin))
+}
+
+if up && step prepare; then
+  sample_stats 8>&- 9>&- & stats=$!
+  run_cases
+  kill "$stats" 2> /dev/null
+elif [ "$status" != stopped ]; then
+  status='setup failed'
+fi
+
+log "step report"
+trap '' TERM
+docker compose logs --no-color --no-log-prefix gateway > "$RESULTS_DIR/gateway.log" 2>&1
+docker compose logs --no-color --no-log-prefix database > "$RESULTS_DIR/database.log" 2>&1
+write_run
+docker compose --profile steps run --rm --no-deps -T report
+code=$?
+if [ -n "$keep" ] && [ "$status" != stopped ]; then
+  log "the containers stay up: ./stop removes them"
+  log "the gateway: http://$(docker compose port gateway 9291)/tpch"
+else
+  docker compose --profile steps down -v --remove-orphans > /dev/null 2>&1
+fi
+exit $code
+}

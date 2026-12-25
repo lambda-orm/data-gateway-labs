@@ -1,0 +1,10 @@
+name: java-client
+family: performance
+sf: 1               # the scale factor by default
+dialect: PostgreSQL
+connection: { host: database, port: 5432, user: lab, password: lab, database: tpch }
+maxSf: 10
+batch: 10000        # rows of each batch of the load
+dbTypes:
+  decimal: numeric(15,2)
+unsupported: {}     # id of a case: why

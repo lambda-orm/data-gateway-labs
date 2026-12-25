@@ -1,0 +1,29 @@
+name: java-jpa
+family: performance
+sf: 1               # the scale factor by default
+dialect: PostgreSQL
+connection: { host: database, port: 5432, user: lab, password: lab, database: tpch }
+maxSf: 10
+batch: 10000        # rows of each batch of the load
+dbTypes:
+  decimal: numeric(15,2)
+unsupported:        # id of a case: why
+  flat.10k.stream: JPA does not read by batches
+  flat.100k.stream: JPA does not read by batches
+  flat.1m.stream: JPA does not read by batches
+  narrow.100k.stream: JPA does not read by batches
+  narrow.1m.stream: JPA does not read by batches
+  nested.10k.stream: JPA does not read by batches
+  nested.100k.stream: JPA does not read by batches
+  include.chain.10k.stream: JPA does not read by batches
+  include.tree.1k.stream: JPA does not read by batches
+  include.tree.10k.stream: JPA does not read by batches
+  include.brief.1k.stream: JPA does not read by batches
+  include.filtered.10k.stream: JPA does not read by batches
+  include.grouped.10k.stream: JPA does not read by batches
+  include.brief.1k.execute: an entity is read whole, and a query of some columns has no relations
+  include.filtered.10k.execute: a relation that is fetched cannot be filtered
+  include.grouped.10k.execute: the totals of a relation are another query, that the program has to join
+  include.grouped.level3.1k.execute: the totals of a relation are another query, that the program has to join
+  include.grouped.relation.1k.execute: the totals of a relation are another query, that the program has to join
+  include.grouped.all.execute: the totals of a relation are another query, that the program has to join

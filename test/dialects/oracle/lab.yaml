@@ -1,0 +1,10 @@
+name: oracle
+family: dialects
+dialect: Oracle
+connection: { user: lab, password: lab, connectString: "database:1521/FREEPDB1" }
+maxSf: 1
+batch: 10000        # rows of each batch of the load
+dbTypes:
+  decimal: number(15,2)
+unsupported:        # id or category of a case: why
+  type.text.empty: for Oracle, an empty text is a null

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "tpch.q01",
+    "category": "tpch",
+    "operation": "execute",
+    "query": "LineItems.filter(p => p.shipDate <= until).map(p => ({ returnFlag: p.returnFlag, lineStatus: p.lineStatus, sumQty: sum(p.quantity), sumBase: sum(p.extendedPrice), sumDisc: sum(p.extendedPrice * (1 - p.discount)), sumCharge: sum(p.extendedPrice * (1 - p.discount) * (1 + p.tax)), avgQty: avg(p.quantity), avgPrice: avg(p.extendedPrice), avgDisc: avg(p.discount), orders: count(1) })).sort(p => [p.returnFlag, p.lineStatus])",
+    "data": {"until": "1998-09-02"},
+    "reference": "select returnFlag, lineStatus, sum(quantity) as sumQty, sum(extendedPrice) as sumBase, sum(extendedPrice * (1 - discount)) as sumDisc, sum(extendedPrice * (1 - discount) * (1 + tax)) as sumCharge, avg(quantity) as avgQty, avg(extendedPrice) as avgPrice, avg(discount) as avgDisc, count(*) as orders from LineItems where shipDate <= date '1998-09-02' group by all order by returnFlag, lineStatus",
+    "repeat": 5
+  },
+  {
+    "id": "tpch.q03",
+    "category": "tpch",
+    "operation": "execute",
+    "query": "LineItems.filter(p => p.order.customer.mktSegment == segment && p.order.orderDate < day && p.shipDate > day).map(p => ({ orderKey: p.orderKey, revenue: sum(p.extendedPrice * (1 - p.discount)), orderDate: p.order.orderDate, shipPriority: p.order.shipPriority })).sort(p => [desc(p.revenue), p.orderDate]).page(1, 10)",
+    "data": {"segment": "BUILDING", "day": "1995-03-15"},
+    "reference": "select l.orderKey, sum(l.extendedPrice * (1 - l.discount)) as revenue, o.orderDate, o.shipPriority from LineItems l join Orders o using (orderKey) join Customers c using (custKey) where c.mktSegment = 'BUILDING' and o.orderDate < date '1995-03-15' and l.shipDate > date '1995-03-15' group by all order by revenue desc, o.orderDate limit 10",
+    "repeat": 5
+  },
+  {
+    "id": "tpch.q05",
+    "category": "tpch",
+    "operation": "execute",
+    "query": "LineItems.filter(p => p.supplier.nationKey == p.order.customer.nationKey && p.supplier.nation.region.name == region && p.order.orderDate >= since && p.order.orderDate < until).map(p => ({ nation: p.supplier.nation.name, revenue: sum(p.extendedPrice * (1 - p.discount)) })).sort(p => desc(p.revenue))",
+    "data": {"region": "ASIA", "since": "1994-01-01", "until": "1995-01-01"},
+    "reference": "select n.name as nation, sum(l.extendedPrice * (1 - l.discount)) as revenue from LineItems l join Orders o using (orderKey) join Customers c using (custKey) join Suppliers s on s.suppKey = l.suppKey and s.nationKey = c.nationKey join Nations n on n.nationKey = s.nationKey join Regions r using (regionKey) where r.name = 'ASIA' and o.orderDate >= date '1994-01-01' and o.orderDate < date '1995-01-01' group by n.name order by revenue desc",
+    "repeat": 5
+  },
+  {
+    "id": "tpch.q06",
+    "category": "tpch",
+    "operation": "execute",
+    "query": "LineItems.filter(p => p.shipDate >= since && p.shipDate < until && between(p.discount, 0.05, 0.07) && p.quantity < 24).map(p => ({ revenue: sum(p.extendedPrice * p.discount) }))",
+    "data": {"since": "1994-01-01", "until": "1995-01-01"},
+    "reference": "select sum(extendedPrice * discount) as revenue from LineItems where shipDate >= date '1994-01-01' and shipDate < date '1995-01-01' and discount between 0.05 and 0.07 and quantity < 24",
+    "repeat": 5
+  }
+]

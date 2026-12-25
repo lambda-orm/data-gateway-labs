@@ -1,0 +1,253 @@
+[
+  {
+    "id": "flat.10k.execute",
+    "shape": "flat",
+    "size": 10000,
+    "operation": "execute",
+    "query": "LineItems.page(1, 10000)",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 10000)",
+    "repeat": 5
+  },
+  {
+    "id": "flat.10k.stream",
+    "shape": "flat",
+    "size": 10000,
+    "operation": "stream",
+    "query": "LineItems.page(1, 10000)",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 10000)",
+    "repeat": 5
+  },
+  {
+    "id": "flat.100k.execute",
+    "shape": "flat",
+    "size": 100000,
+    "operation": "execute",
+    "query": "LineItems.page(1, 100000)",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 100000)",
+    "repeat": 5
+  },
+  {
+    "id": "flat.100k.stream",
+    "shape": "flat",
+    "size": 100000,
+    "operation": "stream",
+    "query": "LineItems.page(1, 100000)",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 100000)",
+    "repeat": 5
+  },
+  {
+    "id": "flat.1m.stream",
+    "shape": "flat",
+    "size": 1000000,
+    "operation": "stream",
+    "query": "LineItems.page(1, 1000000)",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 1000000)",
+    "repeat": 3
+  },
+  {
+    "id": "narrow.100k.execute",
+    "shape": "narrow",
+    "size": 100000,
+    "operation": "execute",
+    "query": "LineItems.map(p => [p.orderKey, p.lineNumber, p.extendedPrice]).sort(p => [p.orderKey, p.lineNumber]).page(1, 100000)",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 100000)",
+    "repeat": 5
+  },
+  {
+    "id": "narrow.100k.stream",
+    "shape": "narrow",
+    "size": 100000,
+    "operation": "stream",
+    "query": "LineItems.map(p => [p.orderKey, p.lineNumber, p.extendedPrice]).sort(p => [p.orderKey, p.lineNumber]).page(1, 100000)",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 100000)",
+    "repeat": 5
+  },
+  {
+    "id": "narrow.1m.stream",
+    "shape": "narrow",
+    "size": 1000000,
+    "operation": "stream",
+    "query": "LineItems.map(p => [p.orderKey, p.lineNumber, p.extendedPrice]).sort(p => [p.orderKey, p.lineNumber]).page(1, 1000000)",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 1000000)",
+    "repeat": 3
+  },
+  {
+    "id": "nested.10k.execute",
+    "shape": "nested",
+    "size": 10000,
+    "operation": "execute",
+    "query": "Orders.filter(p => p.orderKey <= last).include(p => [p.customer, p.lineItems])",
+    "data": {"last": 40000},
+    "reference": "select (select count(*) from Orders where orderKey <= 40000) as rows, (select sum(extendedPrice) from LineItems where orderKey <= 40000) + (select sum(c.acctBal) from Orders o join Customers c using (custKey) where o.orderKey <= 40000) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "nested.10k.stream",
+    "shape": "nested",
+    "size": 10000,
+    "operation": "stream",
+    "query": "Orders.filter(p => p.orderKey <= last).include(p => [p.customer, p.lineItems])",
+    "data": {"last": 40000},
+    "reference": "select (select count(*) from Orders where orderKey <= 40000) as rows, (select sum(extendedPrice) from LineItems where orderKey <= 40000) + (select sum(c.acctBal) from Orders o join Customers c using (custKey) where o.orderKey <= 40000) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "nested.100k.stream",
+    "shape": "nested",
+    "size": 100000,
+    "operation": "stream",
+    "query": "Orders.filter(p => p.orderKey <= last).include(p => [p.customer, p.lineItems])",
+    "data": {"last": 400000},
+    "reference": "select (select count(*) from Orders where orderKey <= 400000) as rows, (select sum(extendedPrice) from LineItems where orderKey <= 400000) + (select sum(c.acctBal) from Orders o join Customers c using (custKey) where o.orderKey <= 400000) as checksum",
+    "repeat": 3
+  },
+  {
+    "id": "include.chain.10k.execute",
+    "shape": "chain",
+    "size": 10000,
+    "operation": "execute",
+    "query": "LineItems.filter(p => p.orderKey <= last).include(p => [p.order.include(o => o.customer.include(c => c.nation.include(n => n.region))), p.part, p.supplier.include(s => s.nation.include(n => n.region))])",
+    "data": {"last": 10000},
+    "reference": "select count(*) as rows, sum(l.extendedPrice + o.totalPrice + c.acctBal + n.regionKey + t.retailPrice + s.acctBal + m.regionKey) as checksum from LineItems l join Orders o using (orderKey) join Customers c using (custKey) join Nations n on n.nationKey = c.nationKey join Parts t on t.partKey = l.partKey join Suppliers s on s.suppKey = l.suppKey join Nations m on m.nationKey = s.nationKey where l.orderKey <= 10000",
+    "repeat": 5
+  },
+  {
+    "id": "include.chain.10k.stream",
+    "shape": "chain",
+    "size": 10000,
+    "operation": "stream",
+    "query": "LineItems.filter(p => p.orderKey <= last).include(p => [p.order.include(o => o.customer.include(c => c.nation.include(n => n.region))), p.part, p.supplier.include(s => s.nation.include(n => n.region))])",
+    "data": {"last": 10000},
+    "reference": "select count(*) as rows, sum(l.extendedPrice + o.totalPrice + c.acctBal + n.regionKey + t.retailPrice + s.acctBal + m.regionKey) as checksum from LineItems l join Orders o using (orderKey) join Customers c using (custKey) join Nations n on n.nationKey = c.nationKey join Parts t on t.partKey = l.partKey join Suppliers s on s.suppKey = l.suppKey join Nations m on m.nationKey = s.nationKey where l.orderKey <= 10000",
+    "repeat": 5
+  },
+  {
+    "id": "include.tree.1k.execute",
+    "shape": "tree",
+    "size": 1000,
+    "operation": "execute",
+    "query": "Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(n => n.region), p.orders.include(o => o.lineItems.include(l => [l.part, l.supplier]))])",
+    "data": {"last": 1000},
+    "reference": "select (select count(*) from Customers where custKey <= 1000) as rows, (select sum(c.acctBal + n.regionKey) from Customers c join Nations n using (nationKey) where c.custKey <= 1000) + (select sum(totalPrice) from Orders where custKey <= 1000) + (select sum(l.extendedPrice + t.retailPrice + s.acctBal) from Orders o join LineItems l using (orderKey) join Parts t using (partKey) join Suppliers s using (suppKey) where o.custKey <= 1000) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "include.tree.1k.stream",
+    "shape": "tree",
+    "size": 1000,
+    "operation": "stream",
+    "query": "Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(n => n.region), p.orders.include(o => o.lineItems.include(l => [l.part, l.supplier]))])",
+    "data": {"last": 1000},
+    "reference": "select (select count(*) from Customers where custKey <= 1000) as rows, (select sum(c.acctBal + n.regionKey) from Customers c join Nations n using (nationKey) where c.custKey <= 1000) + (select sum(totalPrice) from Orders where custKey <= 1000) + (select sum(l.extendedPrice + t.retailPrice + s.acctBal) from Orders o join LineItems l using (orderKey) join Parts t using (partKey) join Suppliers s using (suppKey) where o.custKey <= 1000) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "include.tree.10k.stream",
+    "shape": "tree",
+    "size": 10000,
+    "operation": "stream",
+    "query": "Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(n => n.region), p.orders.include(o => o.lineItems.include(l => [l.part, l.supplier]))])",
+    "data": {"last": 10000},
+    "reference": "select (select count(*) from Customers where custKey <= 10000) as rows, (select sum(c.acctBal + n.regionKey) from Customers c join Nations n using (nationKey) where c.custKey <= 10000) + (select sum(totalPrice) from Orders where custKey <= 10000) + (select sum(l.extendedPrice + t.retailPrice + s.acctBal) from Orders o join LineItems l using (orderKey) join Parts t using (partKey) join Suppliers s using (suppKey) where o.custKey <= 10000) as checksum",
+    "repeat": 3
+  },
+  {
+    "id": "include.brief.1k.execute",
+    "shape": "brief",
+    "size": 1000,
+    "operation": "execute",
+    "query": "Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(n => n.region.map(r => r.name)).map(n => n.name), p.orders.include(o => o.lineItems.include(l => [l.part.map(t => t.name), l.supplier.map(s => s.name)]).map(l => [l.quantity, l.extendedPrice])).map(o => [o.orderDate, o.totalPrice])]).map(p => [p.name, p.acctBal])",
+    "data": {"last": 1000},
+    "reference": "select (select count(*) from Customers where custKey <= 1000) as rows, (select sum(acctBal) from Customers where custKey <= 1000) + (select sum(totalPrice) from Orders where custKey <= 1000) + (select sum(l.extendedPrice) from Orders o join LineItems l using (orderKey) where o.custKey <= 1000) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "include.brief.1k.stream",
+    "shape": "brief",
+    "size": 1000,
+    "operation": "stream",
+    "query": "Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(n => n.region.map(r => r.name)).map(n => n.name), p.orders.include(o => o.lineItems.include(l => [l.part.map(t => t.name), l.supplier.map(s => s.name)]).map(l => [l.quantity, l.extendedPrice])).map(o => [o.orderDate, o.totalPrice])]).map(p => [p.name, p.acctBal])",
+    "data": {"last": 1000},
+    "reference": "select (select count(*) from Customers where custKey <= 1000) as rows, (select sum(acctBal) from Customers where custKey <= 1000) + (select sum(totalPrice) from Orders where custKey <= 1000) + (select sum(l.extendedPrice) from Orders o join LineItems l using (orderKey) where o.custKey <= 1000) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "include.filtered.10k.execute",
+    "shape": "tree",
+    "size": 10000,
+    "operation": "execute",
+    "query": "Customers.filter(p => p.custKey <= last && p.acctBal > 0).include(p => p.orders.filter(o => o.orderStatus == status && o.orderDate >= from).include(o => o.lineItems.filter(l => l.returnFlag == flag && l.quantity >= 30)))",
+    "data": {"last": 10000, "status": "F", "from": "1994-01-01", "flag": "R"},
+    "reference": "select (select count(*) from Customers where custKey <= 10000 and acctBal > 0) as rows, (select sum(acctBal) from Customers where custKey <= 10000 and acctBal > 0) + (select sum(o.totalPrice) from Orders o join Customers c using (custKey) where c.custKey <= 10000 and c.acctBal > 0 and o.orderStatus = 'F' and o.orderDate >= date '1994-01-01') + (select sum(l.extendedPrice) from LineItems l join Orders o using (orderKey) join Customers c using (custKey) where c.custKey <= 10000 and c.acctBal > 0 and o.orderStatus = 'F' and o.orderDate >= date '1994-01-01' and l.returnFlag = 'R' and l.quantity >= 30) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "include.filtered.10k.stream",
+    "shape": "tree",
+    "size": 10000,
+    "operation": "stream",
+    "query": "Customers.filter(p => p.custKey <= last && p.acctBal > 0).include(p => p.orders.filter(o => o.orderStatus == status && o.orderDate >= from).include(o => o.lineItems.filter(l => l.returnFlag == flag && l.quantity >= 30)))",
+    "data": {"last": 10000, "status": "F", "from": "1994-01-01", "flag": "R"},
+    "reference": "select (select count(*) from Customers where custKey <= 10000 and acctBal > 0) as rows, (select sum(acctBal) from Customers where custKey <= 10000 and acctBal > 0) + (select sum(o.totalPrice) from Orders o join Customers c using (custKey) where c.custKey <= 10000 and c.acctBal > 0 and o.orderStatus = 'F' and o.orderDate >= date '1994-01-01') + (select sum(l.extendedPrice) from LineItems l join Orders o using (orderKey) join Customers c using (custKey) where c.custKey <= 10000 and c.acctBal > 0 and o.orderStatus = 'F' and o.orderDate >= date '1994-01-01' and l.returnFlag = 'R' and l.quantity >= 30) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "include.grouped.10k.execute",
+    "shape": "years",
+    "size": 10000,
+    "operation": "execute",
+    "query": "Customers.filter(p => p.custKey <= last).include(p => p.orders.map(o => ({ year: year(o.orderDate), orders: count(1), total: sum(o.totalPrice) })).sort(o => o.year)).map(p => [p.custKey, p.name])",
+    "data": {"last": 10000},
+    "reference": "select (select count(*) from Customers where custKey <= 10000) as rows, (select sum(totalPrice) + count(*) from Orders where custKey <= 10000) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "include.grouped.10k.stream",
+    "shape": "years",
+    "size": 10000,
+    "operation": "stream",
+    "query": "Customers.filter(p => p.custKey <= last).include(p => p.orders.map(o => ({ year: year(o.orderDate), orders: count(1), total: sum(o.totalPrice) })).sort(o => o.year)).map(p => [p.custKey, p.name])",
+    "data": {"last": 10000},
+    "reference": "select (select count(*) from Customers where custKey <= 10000) as rows, (select sum(totalPrice) + count(*) from Orders where custKey <= 10000) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "include.grouped.level3.1k.execute",
+    "shape": "modes",
+    "size": 1000,
+    "operation": "execute",
+    "query": "Customers.filter(p => p.custKey <= last).include(p => p.orders.filter(o => o.orderStatus == status).include(o => o.lineItems.map(l => ({ name: l.shipMode, lines: count(1), total: sum(l.extendedPrice * (1 - l.discount)) }))).map(o => [o.orderKey, o.totalPrice])).map(p => [p.custKey, p.name])",
+    "data": {"last": 1000, "status": "F"},
+    "reference": "select (select count(*) from Customers where custKey <= 1000) as rows, (select sum(totalPrice) from Orders where custKey <= 1000 and orderStatus = 'F') + (select sum(l.extendedPrice * (1 - l.discount)) + count(*) from Orders o join LineItems l using (orderKey) where o.custKey <= 1000 and o.orderStatus = 'F') as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "include.grouped.relation.1k.execute",
+    "shape": "brands",
+    "size": 1000,
+    "operation": "execute",
+    "query": "Suppliers.filter(p => p.suppKey <= last).include(p => [p.nation.map(n => n.name), p.lineItems.filter(l => l.shipDate >= from).having(l => count(1) >= 5).map(l => ({ name: l.part.brand, lines: count(1), total: sum(l.extendedPrice) }))]).map(p => [p.suppKey, p.name])",
+    "data": {"last": 1000, "from": "1996-01-01"},
+    "reference": "select (select count(*) from Suppliers where suppKey <= 1000) as rows, (select sum(total + lines) from (select count(*) as lines, sum(l.extendedPrice) as total from LineItems l join Parts t using (partKey) where l.suppKey <= 1000 and l.shipDate >= date '1996-01-01' group by l.suppKey, t.brand having count(*) >= 5)) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "include.grouped.all.execute",
+    "shape": "regions",
+    "size": 5,
+    "operation": "execute",
+    "query": "Regions.include(p => p.nations.include(n => [n.customers.map(c => ({ name: c.mktSegment, lines: count(1), total: sum(c.acctBal) })), n.suppliers.map(s => ({ lines: count(1), total: sum(s.acctBal) }))]).map(n => n.name)).map(p => p.name)",
+    "reference": "select (select count(*) from Regions) as rows, (select sum(acctBal) + count(*) from Customers) + (select sum(acctBal) + count(*) from Suppliers) as checksum",
+    "repeat": 5
+  },
+  {
+    "id": "aggregate.execute",
+    "shape": "aggregate",
+    "size": 4,
+    "operation": "execute",
+    "query": "LineItems.filter(p => p.shipDate <= until).map(p => ({ returnFlag: p.returnFlag, lineStatus: p.lineStatus, sumQty: sum(p.quantity), sumBase: sum(p.extendedPrice), sumDisc: sum(p.extendedPrice * (1 - p.discount)), sumCharge: sum(p.extendedPrice * (1 - p.discount) * (1 + p.tax)), avgQty: avg(p.quantity), avgPrice: avg(p.extendedPrice), avgDisc: avg(p.discount), orders: count(1) })).sort(p => [p.returnFlag, p.lineStatus])",
+    "data": {"until": "1998-09-02"},
+    "reference": "select count(*) as rows, sum(c) as checksum from (select sum(extendedPrice * (1 - discount) * (1 + tax)) as c from LineItems where shipDate <= date '1998-09-02' group by returnFlag, lineStatus)",
+    "repeat": 5
+  }
+]

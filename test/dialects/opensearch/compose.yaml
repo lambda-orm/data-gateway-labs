@@ -1,0 +1,27 @@
+# OpenSearch and the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-dialects-opensearch
+services:
+  database:
+    image: opensearchproject/opensearch:2.18.0
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms1g -Xmx1g
+    healthcheck:
+      # λORM waits for the refresh of each row it writes, that is each second: without listeners, it is done at once
+      test:
+        - CMD-SHELL
+        - >-
+          curl -sf 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=2s' &&
+          curl -sf -X PUT http://127.0.0.1:9200/_index_template/tests -H 'content-type: application/json'
+          -d '{"index_patterns": ["*"], "priority": 1, "template": {"settings": {"max_refresh_listeners": 0, "number_of_replicas": 0}}}'
+      interval: 2s
+      timeout: 10s
+      retries: 90
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run: { extends: { file: ../../common/compose.yaml, service: run } }
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

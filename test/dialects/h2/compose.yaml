@@ -1,0 +1,25 @@
+# H2 and the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-dialects-h2
+services:
+  database:
+    # H2 as a server with -pg (the protocol of PostgreSQL)
+    image: eclipse-temurin:21-jre
+    command:
+      - sh
+      - -c
+      - >-
+        curl -sSfL -o /tmp/h2.jar https://repo1.maven.org/maven2/com/h2database/h2/2.3.232/h2-2.3.232.jar &&
+        java -cp /tmp/h2.jar org.h2.tools.Server -pg -pgPort 5435 -pgAllowOthers -ifNotExists -baseDir /tmp/h2
+    tmpfs: ["/tmp/h2"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5435"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run: { extends: { file: ../../common/compose.yaml, service: run } }
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

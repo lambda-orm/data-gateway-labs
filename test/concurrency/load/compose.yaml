@@ -1,0 +1,15 @@
+# One replica, and more calls at the same time in each step, with the services of every test (../../common/compose.yaml).
+# ./start runs it
+name: dgw-test-concurrency-load
+services:
+  database: { extends: { file: ../../common/compose.yaml, service: postgres-concurrency } }
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway-concurrency } }
+  balancer: { extends: { file: ../../common/compose.yaml, service: balancer } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run:
+    extends: { file: ../../common/compose.yaml, service: k6 }
+    command: [/k6/load.js]
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

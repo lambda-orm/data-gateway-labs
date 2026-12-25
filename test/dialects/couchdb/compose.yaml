@@ -1,0 +1,20 @@
+# CouchDB and the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-dialects-couchdb
+services:
+  database:
+    image: couchdb:3.4
+    environment:
+      COUCHDB_USER: lab
+      COUCHDB_PASSWORD: lab
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -X PUT http://lab:lab@127.0.0.1:5984/tpch; curl -sf http://lab:lab@127.0.0.1:5984/tpch"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway: { extends: { file: ../../common/compose.yaml, service: gateway } }
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run: { extends: { file: ../../common/compose.yaml, service: run } }
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:

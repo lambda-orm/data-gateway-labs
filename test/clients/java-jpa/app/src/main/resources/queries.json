@@ -1,0 +1,138 @@
+{
+  "Orders.filter(p => p.orderKey == key)":
+    {"find": "Orders", "id": {"orderKey": "key"}},
+  "PartSupps.filter(p => p.partKey == part && p.suppKey == supp)":
+    {"find": "PartSupps", "id": {"partKey": "part", "suppKey": "supp"}},
+  "Customers":
+    {"jpql": "SELECT c FROM Customers c"},
+  "Customers.map(p => ({ key: p.custKey, name: p.name, balance: p.acctBal }))":
+    {"jpql": "SELECT c.custKey AS key_, c.name AS name, c.acctBal AS balance FROM Customers c"},
+  "Parts.map(p => ({ key: p.partKey, name: upper(p.name), length: len(p.name), double: p.retailPrice * 2 }))":
+    {"jpql": "SELECT p.partKey AS key_, UPPER(p.name) AS name, LENGTH(p.name) AS length_, p.retailPrice * 2 AS double FROM Parts p"},
+  "Orders.distinct(p => ({ status: p.orderStatus, priority: p.orderPriority }))":
+    {"jpql": "SELECT DISTINCT o.orderStatus AS status, o.orderPriority AS priority FROM Orders o"},
+  "Customers.map(p => ({ key: p.custKey, nation: p.nationKey, balance: p.acctBal })).sort(p => [p.nation, desc(p.balance), p.key])":
+    {"jpql": "SELECT c.custKey AS key_, c.nationKey AS nation, c.acctBal AS balance FROM Customers c ORDER BY c.nationKey, c.acctBal DESC, c.custKey"},
+  "Orders.map(p => ({ key: p.orderKey, total: p.totalPrice })).sort(p => p.key).page(1, 100)":
+    {"jpql": "SELECT o.orderKey AS key_, o.totalPrice AS total FROM Orders o ORDER BY o.orderKey", "first": 0, "max": 100},
+  "Orders.map(p => ({ key: p.orderKey, total: p.totalPrice })).sort(p => p.key).page(150, 100)":
+    {"jpql": "SELECT o.orderKey AS key_, o.totalPrice AS total FROM Orders o ORDER BY o.orderKey", "first": 14900, "max": 100},
+  "Orders.filter(p => p.totalPrice > low && p.totalPrice <= high && p.orderStatus != status).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(o) AS n FROM Orders o WHERE o.totalPrice > :low AND o.totalPrice <= :high AND o.orderStatus <> :status"},
+  "LineItems.filter(p => between(p.discount, 0.03, 0.05)).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(l) AS n FROM LineItems l WHERE l.discount BETWEEN 0.03 AND 0.05"},
+  "Orders.filter(p => in(p.orderPriority, [\"1-URGENT\", \"2-HIGH\"])).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(o) AS n FROM Orders o WHERE o.orderPriority IN ('1-URGENT', '2-HIGH')"},
+  "Orders.filter(p => in(p.orderStatus, statuses)).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(o) AS n FROM Orders o WHERE o.orderStatus IN :statuses"},
+  "Parts.filter(p => startsWith(p.type, prefix)).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(p) AS n FROM Parts p WHERE p.type LIKE CONCAT(:prefix, '%')"},
+  "Parts.filter(p => includes(p.name, text) || startsWith(p.type, prefix)).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(p) AS n FROM Parts p WHERE LOCATE(:text, p.name) > 0 OR LOCATE(:prefix, p.type) = 1"},
+  "Parts.filter(p => includes(p.name, text)).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(p) AS n FROM Parts p WHERE p.name LIKE CONCAT('%', :text, '%')"},
+  "Orders.filter(p => p.orderDate == day).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(o) AS n FROM Orders o WHERE o.orderDate = :day"},
+  "Orders.filter(p => p.orderDate >= since && p.orderDate < until).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(o) AS n FROM Orders o WHERE o.orderDate >= :since AND o.orderDate < :until"},
+  "Orders.filter(p => p.orderDate >= from && p.orderDate < to).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(o) AS n FROM Orders o WHERE o.orderDate >= :from AND o.orderDate < :to"},
+  "Orders.filter(p => year(p.orderDate) == 1995 && month(p.orderDate) == 3).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(o) AS n FROM Orders o WHERE EXTRACT(YEAR FROM o.orderDate) = 1995 AND EXTRACT(MONTH FROM o.orderDate) = 3"},
+  "Orders.filter(p => (p.orderStatus == \"F\" || p.orderStatus == \"P\") && !(p.totalPrice < 100000)).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(o) AS n FROM Orders o WHERE (o.orderStatus = 'F' OR o.orderStatus = 'P') AND NOT (o.totalPrice < 100000)"},
+  "Orders.filter(p => p.orderKey == 1).map(p => ({ n: count(1) }))":
+    {"jpql": "SELECT COUNT(o) AS n FROM Orders o WHERE o.orderKey = 1"},
+  "Orders.filter(p => p.customer.mktSegment == segment).map(p => ({ key: p.orderKey, customer: p.customer.name }))":
+    {"jpql": "SELECT o.orderKey AS key_, c.name AS customer FROM Orders o JOIN o.customer c WHERE c.mktSegment = :segment"},
+  "Orders.filter(p => p.customer.nation.region.name == region).map(p => ({ key: p.orderKey, nation: p.customer.nation.name }))":
+    {"jpql": "SELECT o.orderKey AS key_, o.customer.nation.name AS nation FROM Orders o WHERE o.customer.nation.region.name = :region"},
+  "Orders.filter(p => p.orderKey <= 100).include(p => p.customer.map(c => c.name)).map(p => p.orderKey)":
+    {"jpql": "SELECT DISTINCT o FROM Orders o JOIN FETCH o.customer WHERE o.orderKey <= 100", "read": {"orderKey": true, "customer": {"name": true}}},
+  "Orders.filter(p => p.orderKey <= 100).include(p => p.lineItems.map(l => [l.lineNumber, l.quantity])).map(p => p.orderKey)":
+    {"jpql": "SELECT DISTINCT o FROM Orders o JOIN FETCH o.lineItems WHERE o.orderKey <= 100", "read": {"orderKey": true, "lineItems": {"lineNumber": true, "quantity": true}}},
+  "Orders.filter(p => p.orderKey <= 100).include(p => [p.customer.include(c => c.nation.map(n => n.name)).map(c => c.name), p.lineItems.include(l => l.part.map(t => t.name)).map(l => l.lineNumber)]).map(p => p.orderKey)":
+    {"jpql": "SELECT o FROM Orders o WHERE o.orderKey <= 100", "graph": ["customer.nation", "lineItems.part"], "read": {"orderKey": true, "customer": {"name": true, "nation": {"name": true}}, "lineItems": {"lineNumber": true, "part": {"name": true}}}},
+  "Customers.filter(p => p.custKey <= 100).include(p => p.orders.filter(o => o.orderStatus == \"F\").map(o => o.orderKey)).map(p => p.custKey)":
+    {"unsupported": "a JOIN FETCH brings the whole relation, without a filter"},
+  "LineItems.map(p => ({ sum: sum(p.quantity), avg: avg(p.discount), min: min(p.extendedPrice), max: max(p.shipDate), count: count(1) }))":
+    {"jpql": "SELECT SUM(l.quantity) AS sum_, AVG(l.discount) AS avg_, MIN(l.extendedPrice) AS min_, MAX(l.shipDate) AS max_, COUNT(l) AS count_ FROM LineItems l"},
+  "Orders.filter(p => p.orderKey == 0).map(p => ({ count: count(1) }))":
+    {"jpql": "SELECT COUNT(o) AS count_ FROM Orders o WHERE o.orderKey = 0"},
+  "LineItems.map(p => ({ mode: p.shipMode, status: p.lineStatus, quantity: sum(p.quantity) }))":
+    {"jpql": "SELECT l.shipMode AS mode, l.lineStatus AS status, SUM(l.quantity) AS quantity FROM LineItems l GROUP BY l.shipMode, l.lineStatus"},
+  "LineItems.map(p => ({ region: p.supplier.nation.region.name, quantity: sum(p.quantity) })).sort(p => p.region)":
+    {"jpql": "SELECT r.name AS region, SUM(l.quantity) AS quantity FROM LineItems l JOIN l.supplier s JOIN s.nation n JOIN n.region r GROUP BY r.name ORDER BY r.name"},
+  "Orders.map(p => ({ year: year(p.orderDate), orders: count(1), total: sum(p.totalPrice) })).sort(p => p.year)":
+    {"jpql": "SELECT EXTRACT(YEAR FROM o.orderDate) AS year_, COUNT(o) AS orders, SUM(o.totalPrice) AS total FROM Orders o GROUP BY EXTRACT(YEAR FROM o.orderDate) ORDER BY EXTRACT(YEAR FROM o.orderDate)"},
+  "Orders.having(p => count(1) > 25).map(p => ({ customer: p.custKey, orders: count(1) })).sort(p => p.customer)":
+    {"jpql": "SELECT o.custKey AS customer, COUNT(o) AS orders FROM Orders o GROUP BY o.custKey HAVING COUNT(o) > 25 ORDER BY o.custKey"},
+  "Customers.filter(p => p.acctBal > Customers.map(c => ({ average: avg(c.acctBal) }))).map(p => p.custKey)":
+    {"jpql": "SELECT c.custKey AS custKey FROM Customers c WHERE c.acctBal > (SELECT AVG(d.acctBal) FROM Customers d)"},
+  "LineItems.filter(p => p.shipDate <= until).map(p => ({ returnFlag: p.returnFlag, lineStatus: p.lineStatus, sumQty: sum(p.quantity), sumBase: sum(p.extendedPrice), sumDisc: sum(p.extendedPrice * (1 - p.discount)), sumCharge: sum(p.extendedPrice * (1 - p.discount) * (1 + p.tax)), avgQty: avg(p.quantity), avgPrice: avg(p.extendedPrice), avgDisc: avg(p.discount), orders: count(1) })).sort(p => [p.returnFlag, p.lineStatus])":
+    {"jpql": "SELECT l.returnFlag AS returnFlag, l.lineStatus AS lineStatus, SUM(l.quantity) AS sumQty, SUM(l.extendedPrice) AS sumBase, SUM(l.extendedPrice * (1 - l.discount)) AS sumDisc, SUM(l.extendedPrice * (1 - l.discount) * (1 + l.tax)) AS sumCharge, AVG(l.quantity) AS avgQty, AVG(l.extendedPrice) AS avgPrice, AVG(l.discount) AS avgDisc, COUNT(l) AS orders FROM LineItems l WHERE l.shipDate <= :until GROUP BY l.returnFlag, l.lineStatus ORDER BY l.returnFlag, l.lineStatus"},
+  "LineItems.filter(p => p.order.customer.mktSegment == segment && p.order.orderDate < day && p.shipDate > day).map(p => ({ orderKey: p.orderKey, revenue: sum(p.extendedPrice * (1 - p.discount)), orderDate: p.order.orderDate, shipPriority: p.order.shipPriority })).sort(p => [desc(p.revenue), p.orderDate]).page(1, 10)":
+    {"jpql": "SELECT l.orderKey AS orderKey, SUM(l.extendedPrice * (1 - l.discount)) AS revenue, o.orderDate AS orderDate, o.shipPriority AS shipPriority FROM LineItems l JOIN l.order o JOIN o.customer c WHERE c.mktSegment = :segment AND o.orderDate < :day AND l.shipDate > :day GROUP BY l.orderKey, o.orderDate, o.shipPriority ORDER BY revenue DESC, o.orderDate", "first": 0, "max": 10},
+  "LineItems.filter(p => p.supplier.nationKey == p.order.customer.nationKey && p.supplier.nation.region.name == region && p.order.orderDate >= since && p.order.orderDate < until).map(p => ({ nation: p.supplier.nation.name, revenue: sum(p.extendedPrice * (1 - p.discount)) })).sort(p => desc(p.revenue))":
+    {"jpql": "SELECT n.name AS nation, SUM(l.extendedPrice * (1 - l.discount)) AS revenue FROM LineItems l JOIN l.order o JOIN o.customer c JOIN l.supplier s JOIN s.nation n JOIN n.region r WHERE s.nationKey = c.nationKey AND r.name = :region AND o.orderDate >= :since AND o.orderDate < :until GROUP BY n.name ORDER BY revenue DESC"},
+  "LineItems.filter(p => p.shipDate >= since && p.shipDate < until && between(p.discount, 0.05, 0.07) && p.quantity < 24).map(p => ({ revenue: sum(p.extendedPrice * p.discount) }))":
+    {"jpql": "SELECT SUM(l.extendedPrice * l.discount) AS revenue FROM LineItems l WHERE l.shipDate >= :since AND l.shipDate < :until AND l.discount BETWEEN 0.05 AND 0.07 AND l.quantity < 24"},
+  "Parts.delete().filter(p => p.partKey >= $1 && p.partKey < $2)":
+    {"jpql": "DELETE FROM Parts p WHERE p.partKey >= :k1 AND p.partKey < :k2"},
+  "LineItems.delete().filter(p => p.orderKey >= $1 && p.orderKey < $2)":
+    {"jpql": "DELETE FROM LineItems l WHERE l.orderKey >= :k1 AND l.orderKey < :k2"},
+  "Orders.delete().filter(p => p.orderKey >= $1 && p.orderKey < $2)":
+    {"jpql": "DELETE FROM Orders o WHERE o.orderKey >= :k1 AND o.orderKey < :k2"},
+  "Regions.delete().filter(p => p.regionKey >= $1 && p.regionKey < $2)":
+    {"jpql": "DELETE FROM Regions r WHERE r.regionKey >= :k1 AND r.regionKey < :k2"},
+  "Parts.filter(p => p.partKey >= $1 && p.partKey < $2)":
+    {"jpql": "SELECT p FROM Parts p WHERE p.partKey >= :k1 AND p.partKey < :k2"},
+  "Parts.filter(p => p.partKey >= $1 && p.partKey < $2).map(p => [p.partKey, p.partSize, p.retailPrice]).sort(p => p.partKey)":
+    {"jpql": "SELECT p.partKey AS partKey, p.partSize AS partSize, p.retailPrice AS retailPrice FROM Parts p WHERE p.partKey >= :k1 AND p.partKey < :k2 ORDER BY p.partKey"},
+  "Parts.filter(p => p.partKey >= $1 && p.partKey < $2).map(p => ({ n: count(1), total: sum(p.partSize), price: sum(p.retailPrice) }))":
+    {"jpql": "SELECT COUNT(p) AS n, SUM(p.partSize) AS total, SUM(p.retailPrice) AS price FROM Parts p WHERE p.partKey >= :k1 AND p.partKey < :k2"},
+  "Orders.filter(p => p.orderKey >= $1 && p.orderKey < $2).include(p => p.lineItems.map(l => [l.lineNumber, l.quantity, l.shipDate])).map(p => [p.orderKey, p.totalPrice]).sort(p => p.orderKey)":
+    {"jpql": "SELECT DISTINCT o FROM Orders o JOIN FETCH o.lineItems WHERE o.orderKey >= :k1 AND o.orderKey < :k2 ORDER BY o.orderKey", "read": {"orderKey": true, "totalPrice": true, "lineItems": {"lineNumber": true, "quantity": true, "shipDate": true}}},
+  "Orders.filter(p => p.orderKey >= $1 && p.orderKey < $2).map(p => ({ n: count(1), total: sum(p.totalPrice) }))":
+    {"jpql": "SELECT COUNT(o) AS n, SUM(o.totalPrice) AS total FROM Orders o WHERE o.orderKey >= :k1 AND o.orderKey < :k2"},
+  "LineItems.filter(p => p.orderKey >= $1 && p.orderKey < $2).map(p => ({ n: count(1), quantity: sum(p.quantity) }))":
+    {"jpql": "SELECT COUNT(l) AS n, SUM(l.quantity) AS quantity FROM LineItems l WHERE l.orderKey >= :k1 AND l.orderKey < :k2"},
+  "Orders.filter(p => p.orderKey >= $1 && p.orderKey < $2).map(p => [p.orderKey, p.orderDate]).sort(p => p.orderKey)":
+    {"jpql": "SELECT o.orderKey AS orderKey, o.orderDate AS orderDate FROM Orders o WHERE o.orderKey >= :k1 AND o.orderKey < :k2 ORDER BY o.orderKey"},
+  "Orders.filter(p => p.orderKey >= $1 && p.orderKey < $2).map(p => [p.orderKey, p.orderDate])":
+    {"jpql": "SELECT o.orderKey AS orderKey, o.orderDate AS orderDate FROM Orders o WHERE o.orderKey >= :k1 AND o.orderKey < :k2"},
+  "Regions.filter(p => p.regionKey >= $1 && p.regionKey < $2).map(p => [p.regionKey, p.name]).sort(p => p.regionKey)":
+    {"jpql": "SELECT r.regionKey AS regionKey, r.name AS name FROM Regions r WHERE r.regionKey >= :k1 AND r.regionKey < :k2 ORDER BY r.regionKey"},
+  "Regions.filter(p => p.regionKey >= $1 && p.regionKey < $2 && isNull(p.remark)).map(p => p.regionKey)":
+    {"jpql": "SELECT r.regionKey AS regionKey FROM Regions r WHERE r.regionKey >= :k1 AND r.regionKey < :k2 AND r.remark IS NULL"},
+  "Regions.filter(p => p.regionKey >= $1 && p.regionKey < $2 && p.remark == \"\").map(p => p.regionKey)":
+    {"jpql": "SELECT r.regionKey AS regionKey FROM Regions r WHERE r.regionKey >= :k1 AND r.regionKey < :k2 AND r.remark = ''"},
+  "Regions.filter(p => p.name == name).map(p => [p.regionKey, p.name])":
+    {"jpql": "SELECT r.regionKey AS regionKey, r.name AS name FROM Regions r WHERE r.name = :name"},
+  "Parts.update(p => ({ partSize: newSize })).filter(p => p.partKey == partKey)":
+    {"jpql": "UPDATE Parts p SET p.partSize = :newSize WHERE p.partKey = :partKey"},
+  "Parts.updateAll(p => ({ partSize: p.partSize + 1 })).filter(p => p.partKey >= $1 && p.partKey < $2)":
+    {"jpql": "UPDATE Parts p SET p.partSize = p.partSize + 1 WHERE p.partKey >= :k1 AND p.partKey < :k2"},
+  "Parts.updateAll(p => ({ partSize: p.partSize * 2 })).filter(p => p.partKey >= $1 && p.partKey < $2)":
+    {"jpql": "UPDATE Parts p SET p.partSize = p.partSize * 2 WHERE p.partKey >= :k1 AND p.partKey < :k2"},
+  "Parts.delete().filter(p => p.partKey == key)":
+    {"jpql": "DELETE FROM Parts p WHERE p.partKey = :key"},
+  "Parts.delete().filter(p => p.partKey >= since && p.partKey < until)":
+    {"jpql": "DELETE FROM Parts p WHERE p.partKey >= :since AND p.partKey < :until"},
+  "Orders.delete().filter(p => p.orderKey == 1)":
+    {"jpql": "DELETE FROM Orders o WHERE o.orderKey = 1"},
+  "Regions.filter(p => p.name == ":
+    {"jpql": "SELECT r FROM Regions r WHERE r.name = "},
+  "Regionz":
+    {"jpql": "SELECT r FROM Regionz r"},
+  "Regions.filter(p => p.nme == \"ASIA\")":
+    {"jpql": "SELECT r FROM Regions r WHERE r.nme = 'ASIA'"},
+  "Notes.filter(p => p.size == 3)":
+    {"jpql": "SELECT n FROM Notes n WHERE n.size = 3"},
+  "Notes.filter(p => p.id > 10).sort(p => p.id)":
+    {"jpql": "SELECT n FROM Notes n WHERE n.id > 10 ORDER BY n.id"},
+  "Notes.delete().filter(p => p.id == 1)":
+    {"jpql": "DELETE FROM Notes n WHERE n.id = 1"},
+  "Notes.delete().filter(p => p.id > 10)":
+    {"jpql": "DELETE FROM Notes n WHERE n.id > 10"}
+}

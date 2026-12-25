@@ -1,0 +1,29 @@
+[
+  {
+    "id": "stream.batch.100",
+    "category": "stream",
+    "operation": "stream",
+    "query": "Orders",
+    "reference": "select * from Orders",
+    "repeat": 1,
+    "options": {"batchSize": 100}
+  },
+  {
+    "id": "stream.batch.5000",
+    "category": "stream",
+    "operation": "stream",
+    "query": "LineItems",
+    "reference": "select * from LineItems",
+    "repeat": 1,
+    "options": {"batchSize": 5000}
+  },
+  {
+    "id": "stream.include",
+    "category": "stream",
+    "operation": "stream",
+    "query": "Orders.include(p => p.lineItems.map(l => [l.lineNumber, l.quantity])).map(p => p.orderKey)",
+    "reference": "select orderKey, list({lineNumber: l.lineNumber, quantity: l.quantity}) as lineItems from Orders o join LineItems l using (orderKey) group by orderKey",
+    "repeat": 1,
+    "options": {"batchSize": 1000}
+  }
+]
