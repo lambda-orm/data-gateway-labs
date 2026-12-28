@@ -124,6 +124,7 @@ services:
       SF: ${SF:-0.01}
       ONLY: ${ONLY:-}
       CASE: ${CASE:-}
+      QUICK: ${QUICK:-}
       DATA_READY: ${DATA_READY:-}
     volumes:
       - /etc/localtime:/etc/localtime:ro

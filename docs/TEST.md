@@ -1,13 +1,13 @@
 # Tests de la Data Gateway
 
-Estado: **implementado**, las cuatro familias y el resumen. Los errores que siguen abiertos están en
+Estado: **implementado**, las cinco familias y el resumen. Los errores que siguen abiertos están en
 [TEST_ERRORS.md](TEST_ERRORS.md). La lista de los tests, cómo lanzarlos y sus comparaciones están en
 [test/README.md](../test/README.md) y en el `README.md` de cada familia; aquí está el diseño.
 
 Los laboratorios de `labs/` son tutoriales: enseñan algo paso a paso. Los tests de este documento son otra cosa y van
 aparte, en `test/`: **prueban que todo funcione**. Se lanzan con un comando, corren solos y dejan un reporte.
 
-Hay cuatro familias. Todas levantan una base de datos y la Data Gateway, y usan `dgw`:
+Hay cinco familias. Todas levantan una base de datos y la Data Gateway, y usan `dgw`:
 
 | Familia | Qué varía | Qué queda fijo | Pregunta que responde |
 |---|---|---|---|
@@ -15,11 +15,12 @@ Hay cuatro familias. Todas levantan una base de datos y la Data Gateway, y usan 
 | **2. Clientes** | el cliente de la gateway | el motor (PostgreSQL), los datos y los casos | ¿Todos los clientes dan el mismo resultado? |
 | **3. Rendimiento** | el lenguaje del cliente | PostgreSQL, los datos y las consultas grandes | ¿Cuánto tarda y cuánto consume cada lenguaje? |
 | **4. Concurrencia y escalado** | las llamadas a la vez y las réplicas de la gateway | PostgreSQL y la mezcla de consultas | ¿Cuánto aguanta, y mejora al agregar réplicas? |
+| **5. Comparación** | la librería de Java: cliente de λORM, proveedor de JPA de λORM o Hibernate | PostgreSQL, los datos y las consultas | ¿Cuánto cuesta λORM frente a Hibernate, y cuánto agrega JPA? |
 
 **Todo corre con Docker Compose:** la base, la gateway, `dgw`, los clientes y la carga. En la máquina solo hace falta
 Docker.
 
-Los datos (TPC-H) son los mismos en las cuatro. Los casos de las familias 1 y 2 también: se escriben una sola vez. Las
+Los datos (TPC-H) son los mismos en las cinco. Los casos de las familias 1 y 2 también: se escriben una sola vez. Las
 familias 3 y 4 tienen los suyos.
 
 ## Uso
@@ -158,12 +159,12 @@ test/
   common/
     compose.yaml      los servicios comunes: gateway, prepare y report
     start  stop       los scripts que usan todos los tests
-    performance.sh  concurrency.sh   lo que esas familias agregan a start
+    performance.sh  comparison.sh  concurrency.sh   lo que esas familias agregan a start
     haproxy.cfg  k6/  el balanceador y la carga de concurrencia
     tools/            Dockerfile y programas de prepare, run (dialectos) y report, en Python
     model/            el lambdaORM.yaml de TPC-H, común a todos
     cases/            los casos de dialectos y clientes, en JSON
-    queries/          las consultas grandes de rendimiento
+    queries/          las consultas de rendimiento y las de la comparación
   dialects/
     postgres/
       README.md       el objetivo del test, cómo lanzarlo y cómo detenerlo
@@ -181,6 +182,8 @@ test/
     node/  go/  python/  rust/  csharp/  java-client/  java-jpa/  kotlin/
       README.md  start  stop  compose.yaml  lab.yaml  app/
     compare           la última corrida de cada lenguaje, lado a lado
+  comparison/
+    java/             un programa con las tres variantes; su README tiene los resultados y las condiciones
   concurrency/
     load/  scale/  elastic/  consistency/
       README.md  start  stop  compose.yaml  lab.yaml
