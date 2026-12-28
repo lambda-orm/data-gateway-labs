@@ -14,6 +14,8 @@ memory for the program:
 The difference between `client` and `jpa` is the cost of JPA; the one between `client` and `hibernate`, the cost of having
 a gateway in the middle.
 
+The writes are in [comparison/java-writes](../java-writes/README.md).
+
 ## Results
 
 Measures of 2026-12-28, of **code that is not published yet**: the branches `feature/java-performance` of
@@ -79,8 +81,39 @@ No call failed, and none gave another result under the load.
 - **Concurrency:** with one thread Hibernate answers the double, with 8 they are equal, and from 32 on λORM answers more calls (1.3
   times in both, 1.2 with JPA in 128) with a lower p95, because the program needs less CPU for each one.
 - **N+1:** by default Hibernate sends 504 statements in `include.lazy`; λORM sends one request with the client and 3 with JPA. Here a
-  statement takes 0.02 ms. With a network between the program and the database each one would wait for it. This test does not measure that.
+  statement takes 0.02 ms. With a network between the program and the database each one would wait for it. See [with a network](#with-a-network).
 - **JPA by batches takes 1.6 GB** in `read.stream.1m`, more than the client and Hibernate (some 440 MB).
+
+### With a network
+
+In the other tables the network has almost no latency. Here each round trip takes 1 or 5 ms more (`--latency`). *To the program*: the program is far, and the
+gateway is next to the database. *To the database*: the gateway is next to the program, and only the database is far.
+
+| Query | Network | Client | JPA provider | Hibernate |
+| --- | --- | ---: | ---: | ---: |
+| `read.find` | none | 47.9 | 42.7 | 10.6 |
+|  | 1 ms to the program | 662 | 663 | 601 |
+|  | 5 ms to the program | 2 817 | 2 824 | 2 686 |
+|  | 1 ms to the database | 677 | 648 | 586 |
+| `include.lazy` | none | 9.6 | 10.9 | 18.2 |
+|  | 1 ms to the program | 17.4 | 16.9 | 623 |
+|  | 5 ms to the program | 17.9 | 41.6 | 2 719 |
+|  | 1 ms to the database | 12.3 | 16.2 | 598 |
+| `include.lazy.batch` | none | 9.0 | 12.1 | 11.5 |
+|  | 1 ms to the program | 14.2 | 21.5 | 29.6 |
+|  | 5 ms to the program | 15.8 | 42.7 | 75.4 |
+|  | 1 ms to the database | 11.6 | 17.3 | 24.5 |
+| `include.many` | none | 142 | 124 | 248 |
+|  | 1 ms to the program | 180 | 192 | 333 |
+|  | 5 ms to the program | 161 | 143 | 311 |
+|  | 1 ms to the database | 169 | 177 | 329 |
+
+- **What counts is the number of trips.** In `include.lazy` Hibernate sends 504 statements: with 1 ms it takes 623 ms, and λORM 17; with
+  5 ms, 2.7 seconds, and λORM 18 and 42.
+- **With its batch of 50 Hibernate makes 12 trips**, and it is still 2 times slower than the client with 1 ms, and 5 with 5 ms.
+- **The small reads become equal**: `read.find` took 4 times as long with λORM without a network, and 1.1 times with 1 ms. The 500 calls wait for
+  the network, and the gateway adds little.
+- **Where the gateway is changes little** in these queries.
 
 ### Before and now
 
@@ -168,7 +201,9 @@ memory of the program, that depends on when the JVM collects.
 - **The cores are fixed** when the processor has fast and slow ones, as this one: before fixing them, the same query
   with the same plan took up to twice as long in one variant as in another. In another processor, Linux chooses.
 - **The same connections to the database: 10**, in the pool of the gateway and in the one of Hibernate.
-- **All in one machine**: the network has almost no latency. The gateway and the database are in their containers.
+- **The times are with the plan of the query already in the cache.** The first call of a query makes its plan, in the gateway or in Hibernate,
+  and takes longer: it is part of the warm-up, that does not count.
+- **All in one machine**: the network has almost no latency, unless `--latency` adds it with `tc netem`, without a limit of bandwidth. The gateway and the database are in their containers.
 - **HTTP** between the program and the gateway. WebSocket is not measured here.
 - **Each query of each variant has its own container and its own JVM**, and the three variants of a query run one after the
   other. There is a warm-up of at least 5 seconds and 5 executions, unless they take more than 20 seconds, and then 10
@@ -212,6 +247,8 @@ It needs Docker with Compose, `bash` and `flock` (Linux). The first run loads th
 | `--image <image>` | the image of the gateway | `flaviorita/data-gateway:latest` |
 | `--sf <n>` | scale factor of the data, 10 at most | `1` |
 | `--only <text>` | only the queries with the text in their id or their category | all |
+| `--latency <ms>` | a network between the program and the servers: each round trip takes these milliseconds more | none |
+| `--near-gateway` | with `--latency`: the gateway is next to the program, and only the database is far | no |
 | `--quick` | only check the results, without a warm-up | no |
 | `--fresh` | load the data again | no |
 | `--wait` | wait for the end and exit with the result | no |

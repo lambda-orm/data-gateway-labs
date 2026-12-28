@@ -74,6 +74,11 @@ final class ClientReader implements Reader {
 	}
 
 	@Override
+	public Writer writer() {
+		return new ClientWriter(client, requests);
+	}
+
+	@Override
 	public long trips() {
 		return requests.get();
 	}

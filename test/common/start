@@ -151,6 +151,7 @@ write_run() {
   "status": "$status", "started": "$started", "startMs": $start_ms, "sf": "$sf",
   "client": "$(client)", "gatewayImage": "$image", "databaseImage": "$(image_of database)",
   "machine": "$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1), $(nproc) threads, $(awk '/MemTotal/ {printf "%.0f GB", $2 / 1048576}' /proc/meminfo)",
+  "network": "${network:-}",
   "docker": "$(docker version --format '{{.Server.Version}}')"
 }
 JSON

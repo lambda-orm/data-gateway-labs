@@ -10,6 +10,9 @@ interface Reader extends AutoCloseable {
 	/** The requests to the gateway, or the statements to the database, since the start */
 	long trips();
 
+	/** The same way, to write */
+	Writer writer();
+
 	@Override
 	void close();
 

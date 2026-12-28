@@ -10,7 +10,7 @@ Versiones medidas: gateway 9.44.0, `data-gateway-client` 0.11.0, `data-gateway-j
 ## Estado: hecho, sin publicar
 
 M1 a M6 están hechas en las ramas `feature/java-performance` de `data-gateway` y de `lambdaorm-rust`. Falta publicar las versiones
-y repetir el lab con ellas. M7 sigue pendiente.
+y repetir el lab con ellas. De M7 falta WebSocket y `readOnly`. Medir las escrituras mostró M8 a M10, sin hacer.
 
 Mediana en milisegundos; en concurrencia, llamadas por segundo. *Antes* es la corrida publicada (gateway 9.44.0). *Ahora* es el
 código de esas ramas, y Hibernate, el de la misma sesión. Las tres variantes dieron las mismas filas y sumas que antes.
@@ -95,7 +95,10 @@ mejorar en Java.
 | [M4](#m4) | cliente y gateway | bajar el costo de cada pedido | media |
 | [M5](#m5) | cliente | leer las fechas de `java.time` | media |
 | [M6](#m6) | cliente y gateway | bajar el costo de cada fila | media |
-| [M7](#m7) | el lab | medir WebSocket, `readOnly` y la red | media |
+| [M7](#m7) | el lab | medir WebSocket y `readOnly` (la red y las escrituras, hecho) | media |
+| [M8](#m8) | λORM | `bulkMerge` en una sentencia, y no una por fila | alta |
+| [M9](#m9) | proveedor de JPA | `getReference` sin leer la entidad | alta |
+| [M10](#m10) | proveedor de JPA | `merge` de muchas entidades sin una lectura por cada una | media |
 
 ### M1
 
@@ -158,9 +161,36 @@ con `@JsonDeserialize` en cada campo.
 
 - **WebSocket**, con las versiones actuales.
 - **`readOnly`** en las lecturas de JPA y de Hibernate.
-- **La red hasta la base.** Todo corre en una máquina, casi sin latencia. Con red, las 504 sentencias de Hibernate en
-  `include.lazy` esperarían cada una su viaje, y λORM hace un solo pedido. Se puede simular con `tc netem` en los contenedores.
-- **Las escrituras:** `persist`, `merge` y las cargas en lote.
+
+**Hecho el 2026-12-28:**
+
+- **La red** (`./start --latency <ms>`). Con 1 ms, `include.lazy` tarda 17 ms con λORM y 623 con Hibernate, y `read.find` casi se iguala:
+  [resultados](../test/comparison/java/README.md#with-a-network).
+- **Las escrituras**, en un test propio: [comparison/java-writes](../test/comparison/java-writes/README.md).
+
+### M8
+
+**`bulkMerge` envía un upsert por fila.** 1 000 pedidos tardan más de 500 ms; un `bulkInsert` de 1 000, 21 ms. La causa está en el código:
+`Executor::bulk_insert` (`execution/application/mod.rs` de λORM) recorre las filas cuando la acción es `BulkMerge`.
+
+- **Propuesta:** en PostgreSQL, enviar las filas juntas con `unnest` y `ON CONFLICT`, como ya hace `bulkInsert`. Cuidado con dos filas
+  de la misma clave en un envío: `ON CONFLICT` falla, y de a una gana la última.
+- **Listo cuando:** `write.merge.1k/client` tarda como Hibernate (55 a 60 ms) o menos.
+
+### M9
+
+**`getReference` lee la entidad.** Guardar 1 000 pedidos de 1 000 clientes hace 1 004 pedidos. Sin red tarda 114 ms, contra 36 de Hibernate;
+con 1 ms de red, 1,4 segundos, y el cliente 26 ms. Es lo que hace `getReferenceById` de Spring Data.
+
+- **Hay que decidir el diseño.** El proveedor no usa proxies. Una entidad solo con su id evita la lectura, pero quien lea otro campo vería
+  `null` sin aviso. Las opciones son proxies de verdad, o esa entidad vacía detrás de una opción, como `lazyToOne`.
+- **Listo cuando:** `write.insert.1k/jpa` hace menos de 10 pedidos.
+
+### M10
+
+**`merge` hace una lectura por entidad**, como Hibernate. `write.merge.1k` hace 2 004 pedidos: 1 000 son de `getReference` (M9).
+
+- **Para estudiar:** la API recibe las entidades de a una, así que juntarlas exige demorar la lectura hasta que alguien use el resultado.
 
 ## Cómo comprobar una mejora
 

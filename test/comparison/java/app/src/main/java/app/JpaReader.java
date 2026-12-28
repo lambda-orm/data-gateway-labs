@@ -23,14 +23,19 @@ final class JpaReader implements Reader {
 	private final AtomicLong trips;
 	private final EntityManagerFactory factory;
 
-	/** batch: the LAZY collections that Hibernate reads at once; without it, the default of Hibernate: one by one */
+	/** batch: the LAZY collections that Hibernate reads at once, or the rows that it writes; without it, its default: one by one */
 	JpaReader(String unit, Integer batch) {
 		this.unit = unit;
 		Map<String, Object> properties = new HashMap<>();
 		if (unit.equals("hibernate")) {
 			trips = Statements.COUNT;
 			properties.put("jakarta.persistence.jdbc.url", System.getenv("DATABASE_URL"));
-			if (batch != null) properties.put("hibernate.default_batch_fetch_size", batch);
+			if (batch != null) {
+				properties.put("hibernate.default_batch_fetch_size", batch);
+				properties.put("hibernate.jdbc.batch_size", batch);
+				properties.put("hibernate.order_inserts", true);
+				properties.put("hibernate.order_updates", true);
+			}
 		} else {
 			trips = new AtomicLong();
 			properties.put("lambdaorm.gateway.url", System.getenv("DATA_GATEWAY_URL") + "?timeout=600000");
@@ -138,6 +143,11 @@ final class JpaReader implements Reader {
 			});
 		}
 		if (unit.equals("hibernate")) em.getTransaction().commit();
+	}
+
+	@Override
+	public Writer writer() {
+		return new JpaWriter(factory);
 	}
 
 	@Override

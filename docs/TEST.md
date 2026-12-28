@@ -184,6 +184,7 @@ test/
     compare           la última corrida de cada lenguaje, lado a lado
   comparison/
     java/             un programa con las tres variantes; su README tiene los resultados y las condiciones
+    java-writes/      el mismo programa, pero escribe: con su propia base
   concurrency/
     load/  scale/  elastic/  consistency/
       README.md  start  stop  compose.yaml  lab.yaml

@@ -58,6 +58,30 @@ public class LineItem {
 	@JoinColumn(name = "l_suppkey", insertable = false, updatable = false)
 	private Supplier supplier;
 
+	/** the one of JPA */
+	protected LineItem() {
+	}
+
+	/** A line of the part and the supplier with its number */
+	LineItem(Integer orderKey, Integer lineNumber, Double extendedPrice, LocalDate day) {
+		this.orderKey = orderKey;
+		this.lineNumber = lineNumber;
+		this.extendedPrice = extendedPrice;
+		partKey = lineNumber;
+		suppKey = lineNumber;
+		quantity = 1.0;
+		discount = 0.05;
+		tax = 0.02;
+		returnFlag = "N";
+		lineStatus = "O";
+		shipDate = day;
+		commitDate = day;
+		receiptDate = day;
+		shipInstruct = "NONE";
+		shipMode = "MAIL";
+		remark = "test";
+	}
+
 	public Integer getOrderKey() {
 		return orderKey;
 	}

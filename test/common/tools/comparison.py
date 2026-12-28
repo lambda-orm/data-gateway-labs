@@ -4,7 +4,8 @@ from lib import read_json, table
 
 BASE = 'hibernate'      # the others are compared with it
 CATEGORIES = {'read': 'Reads', 'heavy': 'Heavy queries', 'group': 'Groups', 'join': 'Joins', 'include': 'Includes',
-              'deep': 'Includes of many levels', 'concurrent': 'Concurrency'}
+              'deep': 'Includes of many levels', 'concurrent': 'Concurrency',
+              'small': 'One by one', 'many': 'Many in one transaction', 'threads': 'From several threads'}
 
 
 def judge(case, lines, unsupported, references):
@@ -19,7 +20,9 @@ def judge(case, lines, unsupported, references):
     for service in ('gateway', 'database'):
         result[f'{service}Cpu'] = round(used.get(f'{service}Ms', 0) / end['executions'], 2)
     result['cpu'] = round(result['programCpu'] + result['gatewayCpu'] + result['databaseCpu'], 2)
-    if 'threads' in case:
+    if 'count' in case:     # the program prepares and checks the rows in the database: its CPU is not only the one of the writes
+        result['databaseCpu'], result['cpu'] = None, round(result['programCpu'] + result['gatewayCpu'], 2)
+    elif 'threads' in case:
         line = lines[0]
         result |= {k: round(line[k], 1) for k in ('callsPerSecond', 'p50', 'p95', 'p99', 'programCores')}
         result |= {'threads': case['threads'], 'calls': line['calls'], 'wrongCalls': line['wrong'], 'failedCalls': line['failed']}
@@ -64,7 +67,7 @@ def sections(report):
                                                                   'gatewayCores', 'databaseCores', 'cpu')))
                 for n in here for v in variants if (n, v) in found], [h for h in header if h != 'Variant']), '']
             continue
-        header = ['Query', 'What it reads', 'Rows', *(f'{v} (ms)' for v in variants), *(f'{v} / {BASE}' for v in others)]
+        header = ['Query', 'What it does', 'Rows', *(f'{v} (ms)' for v in variants), *(f'{v} / {BASE}' for v in others)]
         lines += ['The median, in milliseconds.', '', table(header, [
             (n, found[n, variants[0]]['what'] if (n, variants[0]) in found else '',
              next((r for v in variants if (r := value(n, v, 'rows')) is not None), None), *(shown(n, v, 'median') for v in variants),
@@ -72,7 +75,7 @@ def sections(report):
     timed = [n for n in names if not n.startswith('concurrent')]
     header = ['Query', *(f'{v} {what}' for what in ('trips', 'CPU (ms)', 'MB') for v in variants)]
     lines += ['## Trips, CPU and memory', '', 'Of one execution. `trips` are the requests to the gateway, or the statements that '
-              'Hibernate sends to the database. The CPU adds the one of the program, the gateway and the database. `MB` is the '
+              'Hibernate prepares (with a batch, each one is sent once for 50 rows). The CPU adds the one of the program, the gateway and the database (in the writes, without the database). `MB` is the '
               'highest memory of the program.', '',
               table(header, [(n, *(value(n, v, f) for f in ('trips', 'cpu', 'peakMb') for v in variants)) for n in timed], header[1:]), '']
     lines += ['## The queries', '', 'Of λORM for `client`, and the JPQL of `jpa` and `hibernate`.', '']

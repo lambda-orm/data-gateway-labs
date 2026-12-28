@@ -313,6 +313,7 @@ def main():
             'Date': run['started'], 'Gateway': f"{versions.get('gateway', 'unknown')} ({run['gatewayImage']})",
             **({'Client': run['client']} if run['client'] else {}), 'dgw': versions.get('dgw', 'unknown'), 'Database': f"{settings['dialect']} ({run['databaseImage']})",
             'Scale factor': run['sf'], 'Machine': run['machine'], 'Docker': run['docker'],
+            **({'Network': run['network']} if run.get('network') else {}),
         },
         'startMs': run['startMs'], 'preparation': prepare, 'cases': judged,
     }

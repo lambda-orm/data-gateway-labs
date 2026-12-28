@@ -38,6 +38,22 @@ public class Order {
 	@OneToMany(mappedBy = "order", fetch = FetchType.LAZY)
 	private List<LineItem> lineItems = new ArrayList<>();
 
+	/** the one of JPA */
+	protected Order() {
+	}
+
+	Order(Integer orderKey, Customer customer, Double totalPrice, LocalDate orderDate) {
+		this.orderKey = orderKey;
+		this.customer = customer;
+		this.totalPrice = totalPrice;
+		this.orderDate = orderDate;
+		orderStatus = "O";
+		orderPriority = "1-URGENT";
+		clerk = "test";
+		shipPriority = 0;
+		remark = "test";
+	}
+
 	public Integer getOrderKey() {
 		return orderKey;
 	}
@@ -52,6 +68,10 @@ public class Order {
 
 	public Double getTotalPrice() {
 		return totalPrice;
+	}
+
+	public void setTotalPrice(Double totalPrice) {
+		this.totalPrice = totalPrice;
 	}
 
 	public LocalDate getOrderDate() {
