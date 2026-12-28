@@ -7,6 +7,66 @@ Versiones medidas: gateway 9.44.0, `data-gateway-client` 0.11.0, `data-gateway-j
 
 **Qué es medido y qué no:** los números salen de esa corrida. Las causas marcadas como *hipótesis* no se comprobaron.
 
+## Estado: hecho, sin publicar
+
+M1 a M6 están hechas en las ramas `feature/java-performance` de `data-gateway` y de `lambdaorm-rust`. Falta publicar las versiones
+y repetir el lab con ellas. M7 sigue pendiente.
+
+Mediana en milisegundos; en concurrencia, llamadas por segundo. *Antes* es la corrida publicada (gateway 9.44.0). *Ahora* es el
+código de esas ramas, y Hibernate, el de la misma sesión. Las tres variantes dieron las mismas filas y sumas que antes.
+
+| Consulta | Cliente antes | Cliente ahora | JPA antes | JPA ahora | Hibernate |
+|---|--:|--:|--:|--:|--:|
+| `read.find` (500 llamadas) | 115 | 47,9 | 126 | 42,7 | 10,6 |
+| `read.rows.1k` | 8,6 | 4,4 | 15,7 | 4,0 | 4,1 |
+| `read.rows.10k` | 79,2 | 30,6 | 131 | 28,4 | 30,4 |
+| `read.rows.100k` | 718 | 301 | 1 592 | 340 | 478 |
+| `read.columns.100k` | 117 | 39,1 | 143 | 58,0 | 33,3 |
+| `read.stream.1m` | 3 671 | 2 302 | 12 886 | 2 091 | 3 322 |
+| `include.one` | 76,3 | 35,6 | 129 | 33,5 | 37,5 |
+| `include.many` | 386 | 142 | 622 | 125 | 248 |
+| `include.lazy` | 20,7 | 9,6 | 49,9 | 10,9 | 18,2 |
+| `include.lazy.batch` | 19,6 | 9,0 | 51,1 | 12,1 | 11,5 |
+| `deep.chain` | 253 | 105 | 353 | 82,0 | 109 |
+| `deep.tree.100` | 72,7 | 36,7 | 118 | 36,4 | 42,7 |
+| `deep.tree.1k` | 620 | 285 | 1 337 | 359 | 428 |
+| `deep.five` | 264 | 120 | 420 | 112 | 135 |
+| `join.detail` | 138 | 89,4 | 140 | 87,9 | 76,6 |
+| `concurrent.8` (más es mejor) | 4 212 | 9 442 | 2 066 | 9 269 | 10 134 |
+| `concurrent.32` (más es mejor) | 3 598 | 11 061 | 1 796 | 10 987 | 8 476 |
+| `concurrent.128` (más es mejor) | 3 547 | 10 894 | 1 854 | 9 904 | 8 101 |
+
+**Los includes ya igualan o superan a Hibernate.** La ventaja es clara (más del 20 %) en `include.many`, `include.lazy` y, con el cliente, en
+`deep.tree.1k` e `include.lazy.batch`; con JPA, también en `deep.chain`. En los demás es menor. Lo que sigue por detrás:
+
+- **`read.find`**: cada lectura pasa por el gateway además de la base. Bajó a menos de la mitad, pero no puede igualar a quien habla
+  directo con la base. Una consulta que trae las 500 filas paga el pedido una vez.
+- **`read.columns.100k` con JPA** (1,7 veces) y los `join.*` (de 1,0 a 1,2 veces).
+
+Una diferencia de menos del 20 % no dice nada: en esas filas, son iguales.
+
+En la lectura con un solo hilo (`concurrent.1`), Hibernate sigue haciendo el doble de llamadas: 3 175 contra 1 600.
+
+### Qué se hizo
+
+| # | Qué cambió |
+|---|---|
+| M1 | `getResultStream` lee por lotes de 1 000. La memoria pasó de 3,2 GB a 1,6 GB: no llega al objetivo de 1 GB |
+| M2 | la causa: λORM no pone en la fila una lista vacía, y el proveedor la volvía a pedir. Ahora un árbol es un pedido. Las listas `LAZY` se leen para 50 entidades la primera vez y hasta 1 000 después |
+| M3 | la copia del estado de cada entidad se arma solo si un commit la compara. También se hacía entera en toda clase con un `@JoinColumn(insertable = false, updatable = false)` |
+| M4 | las peticiones de hasta 16 KB por `http://` van por sockets propios del cliente, y no por el `HttpClient` del JDK |
+| M5 | el cliente lee las fechas de `java.time` sin otro módulo, y `GatewayOptions` acepta un `ObjectMapper` |
+| M6 | las filas viajan en binario (`docs/ROWS_FORMAT.md` de `data-gateway`) y se leen mientras llegan: 100 000 filas son 11 MB y no 37 |
+| λORM | PostgreSQL: las filas se decodifican mientras llegan, y los `NUMERIC` sin pasar por `Decimal` |
+
+**Límites:** con `https://`, un proxy o un `HttpClient` propio, las peticiones siguen por el del JDK: el formato binario se usa igual, los
+sockets propios no. Con un gateway anterior, el cliente nuevo funciona por JSON.
+
+**Al publicar:** quitar del lab los `@JsonDeserialize(using = LocalDateDeserializer.class)` de `Rows.java`, `TopOrder.java` y
+`LineDetail.java`. Ya no hacen falta, y obligan al cliente a pasar cada fecha por texto.
+
+Lo que sigue es el análisis de partida, con los números de antes.
+
 ## Dónde se pierde
 
 Mediana en milisegundos; en concurrencia, llamadas por segundo.
