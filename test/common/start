@@ -141,7 +141,7 @@ image_of() {
 
 # the client of the step run, when its image says it; else it is dgw
 client() {
-  docker compose --profile steps config --format json 2> /dev/null | sed -n 's/.*"image": "\(.*test-client.*\|.*test-performance.*\)".*/\1/p' | head -1 \
+  docker compose --profile steps config --format json 2> /dev/null | sed -n 's/.*"image": "\(.*test-client.*\|.*test-performance.*\|.*test-comparison.*\)".*/\1/p' | head -1 \
     | xargs -r docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' 2> /dev/null | sed -n 's/^CLIENT=//p'
 }
 

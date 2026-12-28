@@ -12,6 +12,7 @@ from lib import DATABASE, SF, connect, dgw, entities, fail, lab, log, read_json,
 
 lab = lab()
 performance = lab['family'] == 'performance'
+comparison = lab['family'] == 'comparison'
 state = {'tables': []}
 
 
@@ -86,9 +87,14 @@ def cases():
         return write_json('cases.json', [])
     only = os.environ.get('ONLY', '')
     found = []
-    for path in ['/queries/performance.json'] if performance else sorted(glob.glob('/cases/*.json')):
+    for path in [f"/queries/{lab['family']}.json"] if performance or comparison else sorted(glob.glob('/cases/*.json')):
         with open(path) as file:
             found += json.load(file)
+    if comparison:      # the variants of a query run one after the other: what changes in the machine changes for all
+        found = [case | {'id': f"{case['id']}/{variant}", 'query': case.get('query', ''), 'operation': 'execute', 'variant': variant}
+                 for case in found for variant in lab['variants']]
+        if os.environ.get('QUICK'):
+            found = [case | {'repeat': 1} for case in found]
     ids = [case['id'] for case in found]
     if repeated := {i for i in ids if ids.count(i) > 1}:
         abort(f'cases with the same id: {sorted(repeated)}')

@@ -13,13 +13,14 @@ import sys
 
 import duckdb
 
+import comparison
 import concurrency
 import performance
 from lib import DATABASE, RAW, RESULTS, dgw, entities, lab, log, percentile, read_json, table, to_json
 
 EXIT = {'PASSED': 0, 'FAILED': 1, 'SETUP FAILED': 3, 'STOPPED': 4}
 # the families whose cases are not only a result: their module judges them and writes their tables
-FAMILIES = {'performance': performance, 'concurrency': concurrency}
+FAMILIES = {'performance': performance, 'comparison': comparison, 'concurrency': concurrency}
 STATES = ['ok', 'wrong', 'error', 'unsupported', 'not run']
 
 

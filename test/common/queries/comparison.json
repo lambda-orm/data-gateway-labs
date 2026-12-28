@@ -1,0 +1,487 @@
+[
+  {
+    "id": "read.find",
+    "category": "read",
+    "shape": "find",
+    "what": "500 orders, one call each, by their key",
+    "keys": 500,
+    "query": "Orders.filter(p => p.orderKey == key)",
+    "reference": "select count(*) as rows, sum(totalPrice) as checksum from Orders where orderKey <= 1988",
+    "repeat": 10
+  },
+  {
+    "id": "read.rows.1k",
+    "category": "read",
+    "shape": "line",
+    "what": "1 000 lines with their 16 columns",
+    "size": 1000,
+    "query": "LineItems.sort(p => [p.orderKey, p.lineNumber]).page(1, 1000)",
+    "jpql": "SELECT l FROM LineItems l ORDER BY l.orderKey, l.lineNumber",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 1000)",
+    "repeat": 10
+  },
+  {
+    "id": "read.rows.10k",
+    "category": "read",
+    "shape": "line",
+    "what": "10 000 lines with their 16 columns",
+    "size": 10000,
+    "query": "LineItems.sort(p => [p.orderKey, p.lineNumber]).page(1, 10000)",
+    "jpql": "SELECT l FROM LineItems l ORDER BY l.orderKey, l.lineNumber",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 10000)",
+    "repeat": 10
+  },
+  {
+    "id": "read.rows.100k",
+    "category": "heavy",
+    "shape": "line",
+    "what": "100 000 lines with their 16 columns",
+    "size": 100000,
+    "query": "LineItems.sort(p => [p.orderKey, p.lineNumber]).page(1, 100000)",
+    "jpql": "SELECT l FROM LineItems l ORDER BY l.orderKey, l.lineNumber",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 100000)",
+    "repeat": 10
+  },
+  {
+    "id": "read.columns.100k",
+    "category": "heavy",
+    "shape": "price",
+    "what": "100 000 lines with 3 columns",
+    "size": 100000,
+    "query": "LineItems.map(p => [p.orderKey, p.lineNumber, p.extendedPrice]).sort(p => [p.orderKey, p.lineNumber]).page(1, 100000)",
+    "jpql": "SELECT NEW app.LinePrice(l.orderKey, l.lineNumber, l.extendedPrice) FROM LineItems l ORDER BY l.orderKey, l.lineNumber",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 100000)",
+    "repeat": 10
+  },
+  {
+    "id": "read.stream.1m",
+    "category": "heavy",
+    "shape": "stream",
+    "what": "1 000 000 lines with their 16 columns, by batches",
+    "size": 1000000,
+    "query": "LineItems.sort(p => [p.orderKey, p.lineNumber]).page(1, 1000000)",
+    "jpql": "SELECT l FROM LineItems l ORDER BY l.orderKey, l.lineNumber",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from (select extendedPrice from LineItems order by orderKey, lineNumber limit 1000000)",
+    "repeat": 5
+  },
+  {
+    "id": "group.pricing",
+    "category": "group",
+    "shape": "pricing",
+    "what": "Q1 of TPC-H: 10 totals of 5 900 000 lines, in 4 groups",
+    "data": {
+      "until": "1998-09-02"
+    },
+    "query": "LineItems.filter(p => p.shipDate <= until).map(p => ({ returnFlag: p.returnFlag, lineStatus: p.lineStatus, sumQty: sum(p.quantity), sumBase: sum(p.extendedPrice), sumDisc: sum(p.extendedPrice * (1 - p.discount)), sumCharge: sum(p.extendedPrice * (1 - p.discount) * (1 + p.tax)), avgQty: avg(p.quantity), avgPrice: avg(p.extendedPrice), avgDisc: avg(p.discount), orders: count(1) })).sort(p => [p.returnFlag, p.lineStatus])",
+    "jpql": "SELECT NEW app.Pricing(l.returnFlag, l.lineStatus, SUM(l.quantity), SUM(l.extendedPrice), SUM(l.extendedPrice * (1 - l.discount)), SUM(l.extendedPrice * (1 - l.discount) * (1 + l.tax)), AVG(l.quantity), AVG(l.extendedPrice), AVG(l.discount), COUNT(l.orderKey)) FROM LineItems l WHERE l.shipDate <= :until GROUP BY l.returnFlag, l.lineStatus ORDER BY l.returnFlag, l.lineStatus",
+    "reference": "select count(*) as rows, sum(c) as checksum from (select sum(extendedPrice * (1 - discount) * (1 + tax)) as c from LineItems where shipDate <= date '1998-09-02' group by returnFlag, lineStatus)",
+    "repeat": 10
+  },
+  {
+    "id": "group.join",
+    "category": "group",
+    "shape": "nation",
+    "what": "the sales of a year by the nation of the supplier: 5 tables, 5 groups",
+    "data": {
+      "from": "1994-01-01",
+      "until": "1995-01-01",
+      "region": "ASIA"
+    },
+    "query": "LineItems.filter(p => p.order.orderDate >= from && p.order.orderDate < until && p.supplier.nation.region.name == region).map(p => ({ name: p.supplier.nation.name, lines: count(1), total: sum(p.extendedPrice * (1 - p.discount)) })).sort(p => p.name)",
+    "jpql": "SELECT NEW app.NationTotal(n.name, COUNT(l.orderKey), SUM(l.extendedPrice * (1 - l.discount))) FROM LineItems l JOIN l.order o JOIN l.supplier s JOIN s.nation n JOIN n.region r WHERE o.orderDate >= :from AND o.orderDate < :until AND r.name = :region GROUP BY n.name ORDER BY n.name",
+    "reference": "select count(*) as rows, sum(t) as checksum from (select count(*) + sum(l.extendedPrice * (1 - l.discount)) as t from LineItems l join Orders o using (orderKey) join Suppliers s using (suppKey) join Nations n on n.nationKey = s.nationKey join Regions r on r.regionKey = n.regionKey where o.orderDate >= date '1994-01-01' and o.orderDate < date '1995-01-01' and r.name = 'ASIA' group by n.name)",
+    "repeat": 10
+  },
+  {
+    "id": "group.many",
+    "category": "group",
+    "shape": "customerTotal",
+    "what": "the totals of the customers with 10 orders or more: some 77 000 groups",
+    "data": {
+      "least": 10
+    },
+    "query": "Orders.having(p => count(1) >= least).map(p => ({ custKey: p.custKey, orders: count(1), total: sum(p.totalPrice) }))",
+    "jpql": "SELECT NEW app.CustomerTotal(o.customer.custKey, COUNT(o.orderKey), SUM(o.totalPrice)) FROM Orders o GROUP BY o.customer.custKey HAVING COUNT(o.orderKey) >= :least",
+    "reference": "select count(*) as rows, sum(t) as checksum from (select count(*) + sum(totalPrice) as t from Orders group by custKey having count(*) >= 10)",
+    "repeat": 10
+  },
+  {
+    "id": "join.detail",
+    "category": "join",
+    "shape": "detail",
+    "what": "20 000 lines with columns of 6 tables, in flat rows",
+    "data": {
+      "last": 20000
+    },
+    "query": "LineItems.filter(p => p.orderKey <= last).map(p => ({ orderKey: p.orderKey, lineNumber: p.lineNumber, orderDate: p.order.orderDate, customer: p.order.customer.name, nation: p.order.customer.nation.name, part: p.part.name, supplier: p.supplier.name, extendedPrice: p.extendedPrice }))",
+    "jpql": "SELECT NEW app.LineDetail(l.orderKey, l.lineNumber, o.orderDate, c.name, n.name, p.name, s.name, l.extendedPrice) FROM LineItems l JOIN l.order o JOIN o.customer c JOIN c.nation n JOIN l.part p JOIN l.supplier s WHERE l.orderKey <= :last",
+    "reference": "select count(*) as rows, sum(extendedPrice) as checksum from LineItems where orderKey <= 20000",
+    "repeat": 10
+  },
+  {
+    "id": "join.filter",
+    "category": "join",
+    "shape": "detail",
+    "what": "the lines of a month, a segment and a brand: the filters are of other tables",
+    "data": {
+      "from": "1995-03-01",
+      "until": "1995-04-01",
+      "segment": "BUILDING",
+      "brand": "Brand#23"
+    },
+    "query": "LineItems.filter(p => p.order.orderDate >= from && p.order.orderDate < until && p.order.customer.mktSegment == segment && p.part.brand == brand).map(p => ({ orderKey: p.orderKey, lineNumber: p.lineNumber, orderDate: p.order.orderDate, customer: p.order.customer.name, nation: p.order.customer.nation.name, part: p.part.name, supplier: p.supplier.name, extendedPrice: p.extendedPrice }))",
+    "jpql": "SELECT NEW app.LineDetail(l.orderKey, l.lineNumber, o.orderDate, c.name, n.name, p.name, s.name, l.extendedPrice) FROM LineItems l JOIN l.order o JOIN o.customer c JOIN c.nation n JOIN l.part p JOIN l.supplier s WHERE o.orderDate >= :from AND o.orderDate < :until AND c.mktSegment = :segment AND p.brand = :brand",
+    "reference": "select count(*) as rows, sum(l.extendedPrice) as checksum from LineItems l join Orders o using (orderKey) join Customers c using (custKey) join Parts p using (partKey) where o.orderDate >= date '1995-03-01' and o.orderDate < date '1995-04-01' and c.mktSegment = 'BUILDING' and p.brand = 'Brand#23'",
+    "repeat": 10
+  },
+  {
+    "id": "join.top",
+    "category": "join",
+    "shape": "top",
+    "what": "Q3 of TPC-H: the 10 orders not sent yet with the highest revenue",
+    "data": {
+      "segment": "BUILDING",
+      "day": "1995-03-15"
+    },
+    "size": 10,
+    "query": "LineItems.filter(p => p.order.customer.mktSegment == segment && p.order.orderDate < day && p.shipDate > day).map(p => ({ orderKey: p.orderKey, orderDate: p.order.orderDate, shipPriority: p.order.shipPriority, revenue: sum(p.extendedPrice * (1 - p.discount)) })).sort(p => [desc(p.revenue), p.orderDate]).page(1, 10)",
+    "jpql": "SELECT NEW app.TopOrder(l.orderKey, o.orderDate, o.shipPriority, SUM(l.extendedPrice * (1 - l.discount))) FROM LineItems l JOIN l.order o JOIN o.customer c WHERE c.mktSegment = :segment AND o.orderDate < :day AND l.shipDate > :day GROUP BY l.orderKey, o.orderDate, o.shipPriority ORDER BY SUM(l.extendedPrice * (1 - l.discount)) DESC, o.orderDate",
+    "reference": "select count(*) as rows, sum(r) as checksum from (select sum(l.extendedPrice * (1 - l.discount)) as r from LineItems l join Orders o using (orderKey) join Customers c using (custKey) where c.mktSegment = 'BUILDING' and o.orderDate < date '1995-03-15' and l.shipDate > date '1995-03-15' group by l.orderKey, o.orderDate order by r desc, o.orderDate limit 10)",
+    "repeat": 10
+  },
+  {
+    "id": "include.one",
+    "category": "include",
+    "shape": "orderCustomer",
+    "what": "10 000 orders with their customer",
+    "data": {
+      "last": 40000
+    },
+    "query": "Orders.filter(p => p.orderKey <= last).include(p => p.customer)",
+    "jpql": "SELECT o FROM Orders o JOIN FETCH o.customer WHERE o.orderKey <= :last",
+    "reference": "select count(*) as rows, sum(o.totalPrice + c.acctBal) as checksum from Orders o join Customers c using (custKey) where o.orderKey <= 40000",
+    "repeat": 10
+  },
+  {
+    "id": "include.many",
+    "category": "include",
+    "shape": "orderLines",
+    "what": "10 000 orders with their 40 000 lines",
+    "data": {
+      "last": 40000
+    },
+    "hibernate": "SELECT o FROM Orders o JOIN FETCH o.lineItems WHERE o.orderKey <= :last",
+    "query": "Orders.filter(p => p.orderKey <= last).include(p => p.lineItems)",
+    "jpql": "SELECT DISTINCT o FROM Orders o JOIN FETCH o.lineItems WHERE o.orderKey <= :last",
+    "reference": "select (select count(*) from Orders where orderKey <= 40000) as rows, (select sum(totalPrice) from Orders where orderKey <= 40000) + (select sum(extendedPrice) from LineItems where orderKey <= 40000) as checksum",
+    "repeat": 10
+  },
+  {
+    "id": "include.lazy",
+    "category": "include",
+    "shape": "orderLines",
+    "what": "500 orders, and the lines of each when they are used (LAZY)",
+    "data": {
+      "last": 2000
+    },
+    "query": "Orders.filter(p => p.orderKey <= last).include(p => p.lineItems)",
+    "jpql": "SELECT o FROM Orders o WHERE o.orderKey <= :last",
+    "reference": "select (select count(*) from Orders where orderKey <= 2000) as rows, (select sum(totalPrice) from Orders where orderKey <= 2000) + (select sum(extendedPrice) from LineItems where orderKey <= 2000) as checksum",
+    "repeat": 10
+  },
+  {
+    "id": "include.lazy.batch",
+    "category": "include",
+    "shape": "orderLines",
+    "what": "the same, and Hibernate with default_batch_fetch_size = 50",
+    "data": {
+      "last": 2000
+    },
+    "batch": 50,
+    "query": "Orders.filter(p => p.orderKey <= last).include(p => p.lineItems)",
+    "jpql": "SELECT o FROM Orders o WHERE o.orderKey <= :last",
+    "reference": "select (select count(*) from Orders where orderKey <= 2000) as rows, (select sum(totalPrice) from Orders where orderKey <= 2000) + (select sum(extendedPrice) from LineItems where orderKey <= 2000) as checksum",
+    "repeat": 10
+  },
+  {
+    "id": "deep.chain",
+    "category": "deep",
+    "shape": "chain",
+    "what": "10 000 lines with their order, customer, part and supplier, up to the regions: 4 levels to one",
+    "data": {
+      "last": 10000
+    },
+    "query": "LineItems.filter(p => p.orderKey <= last).include(p => [p.order.include(o => o.customer.include(c => c.nation.include(n => n.region))), p.part, p.supplier.include(s => s.nation.include(n => n.region))])",
+    "jpql": "SELECT l FROM LineItems l JOIN FETCH l.order o JOIN FETCH o.customer c JOIN FETCH c.nation n JOIN FETCH n.region JOIN FETCH l.part JOIN FETCH l.supplier s JOIN FETCH s.nation m JOIN FETCH m.region WHERE l.orderKey <= :last",
+    "reference": "select count(*) as rows, sum(l.extendedPrice + o.totalPrice + c.acctBal + n.regionKey + t.retailPrice + s.acctBal + m.regionKey) as checksum from LineItems l join Orders o using (orderKey) join Customers c using (custKey) join Nations n on n.nationKey = c.nationKey join Parts t on t.partKey = l.partKey join Suppliers s on s.suppKey = l.suppKey join Nations m on m.nationKey = s.nationKey where l.orderKey <= 10000",
+    "repeat": 10
+  },
+  {
+    "id": "deep.tree.100",
+    "category": "deep",
+    "shape": "tree",
+    "what": "100 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 13 000 objects",
+    "data": {
+      "last": 100
+    },
+    "hibernate": [
+      "SELECT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders WHERE c.custKey <= :last",
+      "SELECT o FROM Orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE o.customer.custKey <= :last"
+    ],
+    "query": "Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(n => n.region), p.orders.include(o => o.lineItems.include(l => [l.part, l.supplier]))])",
+    "jpql": "SELECT DISTINCT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE c.custKey <= :last",
+    "reference": "select (select count(*) from Customers where custKey <= 100) as rows, (select sum(c.acctBal + n.regionKey) from Customers c join Nations n using (nationKey) where custKey <= 100) + (select sum(totalPrice) from Orders where custKey <= 100) + (select sum(l.extendedPrice + t.retailPrice + s.acctBal) from Orders o join LineItems l using (orderKey) join Parts t using (partKey) join Suppliers s using (suppKey) where custKey <= 100) as checksum",
+    "repeat": 10
+  },
+  {
+    "id": "deep.tree.1k",
+    "category": "deep",
+    "shape": "tree",
+    "what": "1 000 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 130 000 objects",
+    "data": {
+      "last": 1000
+    },
+    "hibernate": [
+      "SELECT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders WHERE c.custKey <= :last",
+      "SELECT o FROM Orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE o.customer.custKey <= :last"
+    ],
+    "query": "Customers.filter(p => p.custKey <= last).include(p => [p.nation.include(n => n.region), p.orders.include(o => o.lineItems.include(l => [l.part, l.supplier]))])",
+    "jpql": "SELECT DISTINCT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE c.custKey <= :last",
+    "reference": "select (select count(*) from Customers where custKey <= 1000) as rows, (select sum(c.acctBal + n.regionKey) from Customers c join Nations n using (nationKey) where custKey <= 1000) + (select sum(totalPrice) from Orders where custKey <= 1000) + (select sum(l.extendedPrice + t.retailPrice + s.acctBal) from Orders o join LineItems l using (orderKey) join Parts t using (partKey) join Suppliers s using (suppKey) where custKey <= 1000) as checksum",
+    "repeat": 10
+  },
+  {
+    "id": "deep.five",
+    "category": "deep",
+    "shape": "deep",
+    "what": "20 suppliers with their 12 000 lines, the part, the order, its customer, nation and region: 5 levels",
+    "data": {
+      "last": 20
+    },
+    "hibernate": "SELECT s FROM Suppliers s JOIN FETCH s.lineItems l JOIN FETCH l.part JOIN FETCH l.order o JOIN FETCH o.customer c JOIN FETCH c.nation n JOIN FETCH n.region WHERE s.suppKey <= :last",
+    "query": "Suppliers.filter(p => p.suppKey <= last).include(p => p.lineItems.include(l => [l.part, l.order.include(o => o.customer.include(c => c.nation.include(n => n.region)))]))",
+    "jpql": "SELECT DISTINCT s FROM Suppliers s JOIN FETCH s.lineItems l JOIN FETCH l.part JOIN FETCH l.order o JOIN FETCH o.customer c JOIN FETCH c.nation n JOIN FETCH n.region WHERE s.suppKey <= :last",
+    "reference": "select (select count(*) from Suppliers where suppKey <= 20) as rows, (select sum(acctBal) from Suppliers where suppKey <= 20) + (select sum(l.extendedPrice + t.retailPrice + o.totalPrice + c.acctBal + n.regionKey) from LineItems l join Parts t using (partKey) join Orders o using (orderKey) join Customers c using (custKey) join Nations n using (nationKey) where l.suppKey <= 20) as checksum",
+    "repeat": 10
+  },
+  {
+    "id": "concurrent.1",
+    "category": "concurrent",
+    "shape": "concurrent",
+    "what": "a mix of 5 small queries from 1 thread",
+    "threads": 1,
+    "keys": 400,
+    "warmSeconds": 10,
+    "seconds": 20,
+    "operations": [
+      {
+        "name": "order with its customer and lines",
+        "key": "order",
+        "shape": "orderFull",
+        "query": "Orders.filter(p => p.orderKey == key).include(p => [p.customer, p.lineItems])",
+        "jpql": "SELECT DISTINCT o FROM Orders o JOIN FETCH o.customer JOIN FETCH o.lineItems WHERE o.orderKey = :key",
+        "hibernate": "SELECT o FROM Orders o JOIN FETCH o.customer JOIN FETCH o.lineItems WHERE o.orderKey = :key"
+      },
+      {
+        "name": "last 20 orders of a customer",
+        "key": "customer",
+        "shape": "order",
+        "size": 20,
+        "query": "Orders.filter(p => p.custKey == key).sort(p => [desc(p.orderDate), p.orderKey]).page(1, 20)",
+        "jpql": "SELECT o FROM Orders o WHERE o.customer.custKey = :key ORDER BY o.orderDate DESC, o.orderKey"
+      },
+      {
+        "name": "totals of a customer by state",
+        "key": "customer",
+        "shape": "status",
+        "query": "Orders.filter(p => p.custKey == key).map(p => ({ status: p.orderStatus, orders: count(1), total: sum(p.totalPrice) }))",
+        "jpql": "SELECT NEW app.StatusTotal(o.orderStatus, COUNT(o.orderKey), SUM(o.totalPrice)) FROM Orders o WHERE o.customer.custKey = :key GROUP BY o.orderStatus"
+      },
+      {
+        "name": "lines of an order with the name of their part",
+        "key": "order",
+        "shape": "partLine",
+        "query": "LineItems.filter(p => p.orderKey == key).map(p => ({ lineNumber: p.lineNumber, part: p.part.name, quantity: p.quantity, extendedPrice: p.extendedPrice }))",
+        "jpql": "SELECT NEW app.PartLine(l.lineNumber, p.name, l.quantity, l.extendedPrice) FROM LineItems l JOIN l.part p WHERE l.orderKey = :key"
+      },
+      {
+        "name": "the whole tree of a customer, 4 levels",
+        "key": "customer",
+        "shape": "tree",
+        "query": "Customers.filter(p => p.custKey == key).include(p => [p.nation.include(n => n.region), p.orders.include(o => o.lineItems.include(l => [l.part, l.supplier]))])",
+        "jpql": "SELECT DISTINCT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE c.custKey = :key",
+        "hibernate": [
+          "SELECT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders WHERE c.custKey = :key",
+          "SELECT o FROM Orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE o.customer.custKey = :key"
+        ]
+      }
+    ],
+    "reference": "select (select count(*) from Orders where orderKey <= 1600) + (select count(*) from (select o.*, row_number() over (partition by custKey order by orderDate desc, orderKey) as n from Orders o where custKey <= 1198 and custKey % 3 = 1) where n <= 20) + (select count(*) from (select 1 from Orders where custKey <= 1198 and custKey % 3 = 1 group by custKey, orderStatus)) + (select count(*) from LineItems where orderKey <= 1600) + (select count(*) from Customers where custKey <= 1198 and custKey % 3 = 1) as rows, (select sum(o.totalPrice + c.acctBal) from Orders o join Customers c using (custKey) where orderKey <= 1600) + 2 * (select sum(extendedPrice) from LineItems where orderKey <= 1600) + (select sum(totalPrice) from (select o.*, row_number() over (partition by custKey order by orderDate desc, orderKey) as n from Orders o where custKey <= 1198 and custKey % 3 = 1) where n <= 20) + (select sum(totalPrice) + count(*) from Orders where custKey <= 1198 and custKey % 3 = 1) + (select checksum from (select (select count(*) from Customers where custKey <= 1198 and custKey % 3 = 1) as rows, (select sum(c.acctBal + n.regionKey) from Customers c join Nations n using (nationKey) where custKey <= 1198 and custKey % 3 = 1) + (select sum(totalPrice) from Orders where custKey <= 1198 and custKey % 3 = 1) + (select sum(l.extendedPrice + t.retailPrice + s.acctBal) from Orders o join LineItems l using (orderKey) join Parts t using (partKey) join Suppliers s using (suppKey) where custKey <= 1198 and custKey % 3 = 1) as checksum)) as checksum",
+    "repeat": 1
+  },
+  {
+    "id": "concurrent.8",
+    "category": "concurrent",
+    "shape": "concurrent",
+    "what": "a mix of 5 small queries from 8 threads",
+    "threads": 8,
+    "keys": 400,
+    "warmSeconds": 10,
+    "seconds": 20,
+    "operations": [
+      {
+        "name": "order with its customer and lines",
+        "key": "order",
+        "shape": "orderFull",
+        "query": "Orders.filter(p => p.orderKey == key).include(p => [p.customer, p.lineItems])",
+        "jpql": "SELECT DISTINCT o FROM Orders o JOIN FETCH o.customer JOIN FETCH o.lineItems WHERE o.orderKey = :key",
+        "hibernate": "SELECT o FROM Orders o JOIN FETCH o.customer JOIN FETCH o.lineItems WHERE o.orderKey = :key"
+      },
+      {
+        "name": "last 20 orders of a customer",
+        "key": "customer",
+        "shape": "order",
+        "size": 20,
+        "query": "Orders.filter(p => p.custKey == key).sort(p => [desc(p.orderDate), p.orderKey]).page(1, 20)",
+        "jpql": "SELECT o FROM Orders o WHERE o.customer.custKey = :key ORDER BY o.orderDate DESC, o.orderKey"
+      },
+      {
+        "name": "totals of a customer by state",
+        "key": "customer",
+        "shape": "status",
+        "query": "Orders.filter(p => p.custKey == key).map(p => ({ status: p.orderStatus, orders: count(1), total: sum(p.totalPrice) }))",
+        "jpql": "SELECT NEW app.StatusTotal(o.orderStatus, COUNT(o.orderKey), SUM(o.totalPrice)) FROM Orders o WHERE o.customer.custKey = :key GROUP BY o.orderStatus"
+      },
+      {
+        "name": "lines of an order with the name of their part",
+        "key": "order",
+        "shape": "partLine",
+        "query": "LineItems.filter(p => p.orderKey == key).map(p => ({ lineNumber: p.lineNumber, part: p.part.name, quantity: p.quantity, extendedPrice: p.extendedPrice }))",
+        "jpql": "SELECT NEW app.PartLine(l.lineNumber, p.name, l.quantity, l.extendedPrice) FROM LineItems l JOIN l.part p WHERE l.orderKey = :key"
+      },
+      {
+        "name": "the whole tree of a customer, 4 levels",
+        "key": "customer",
+        "shape": "tree",
+        "query": "Customers.filter(p => p.custKey == key).include(p => [p.nation.include(n => n.region), p.orders.include(o => o.lineItems.include(l => [l.part, l.supplier]))])",
+        "jpql": "SELECT DISTINCT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE c.custKey = :key",
+        "hibernate": [
+          "SELECT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders WHERE c.custKey = :key",
+          "SELECT o FROM Orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE o.customer.custKey = :key"
+        ]
+      }
+    ],
+    "reference": "select (select count(*) from Orders where orderKey <= 1600) + (select count(*) from (select o.*, row_number() over (partition by custKey order by orderDate desc, orderKey) as n from Orders o where custKey <= 1198 and custKey % 3 = 1) where n <= 20) + (select count(*) from (select 1 from Orders where custKey <= 1198 and custKey % 3 = 1 group by custKey, orderStatus)) + (select count(*) from LineItems where orderKey <= 1600) + (select count(*) from Customers where custKey <= 1198 and custKey % 3 = 1) as rows, (select sum(o.totalPrice + c.acctBal) from Orders o join Customers c using (custKey) where orderKey <= 1600) + 2 * (select sum(extendedPrice) from LineItems where orderKey <= 1600) + (select sum(totalPrice) from (select o.*, row_number() over (partition by custKey order by orderDate desc, orderKey) as n from Orders o where custKey <= 1198 and custKey % 3 = 1) where n <= 20) + (select sum(totalPrice) + count(*) from Orders where custKey <= 1198 and custKey % 3 = 1) + (select checksum from (select (select count(*) from Customers where custKey <= 1198 and custKey % 3 = 1) as rows, (select sum(c.acctBal + n.regionKey) from Customers c join Nations n using (nationKey) where custKey <= 1198 and custKey % 3 = 1) + (select sum(totalPrice) from Orders where custKey <= 1198 and custKey % 3 = 1) + (select sum(l.extendedPrice + t.retailPrice + s.acctBal) from Orders o join LineItems l using (orderKey) join Parts t using (partKey) join Suppliers s using (suppKey) where custKey <= 1198 and custKey % 3 = 1) as checksum)) as checksum",
+    "repeat": 1
+  },
+  {
+    "id": "concurrent.32",
+    "category": "concurrent",
+    "shape": "concurrent",
+    "what": "a mix of 5 small queries from 32 threads",
+    "threads": 32,
+    "keys": 400,
+    "warmSeconds": 10,
+    "seconds": 20,
+    "operations": [
+      {
+        "name": "order with its customer and lines",
+        "key": "order",
+        "shape": "orderFull",
+        "query": "Orders.filter(p => p.orderKey == key).include(p => [p.customer, p.lineItems])",
+        "jpql": "SELECT DISTINCT o FROM Orders o JOIN FETCH o.customer JOIN FETCH o.lineItems WHERE o.orderKey = :key",
+        "hibernate": "SELECT o FROM Orders o JOIN FETCH o.customer JOIN FETCH o.lineItems WHERE o.orderKey = :key"
+      },
+      {
+        "name": "last 20 orders of a customer",
+        "key": "customer",
+        "shape": "order",
+        "size": 20,
+        "query": "Orders.filter(p => p.custKey == key).sort(p => [desc(p.orderDate), p.orderKey]).page(1, 20)",
+        "jpql": "SELECT o FROM Orders o WHERE o.customer.custKey = :key ORDER BY o.orderDate DESC, o.orderKey"
+      },
+      {
+        "name": "totals of a customer by state",
+        "key": "customer",
+        "shape": "status",
+        "query": "Orders.filter(p => p.custKey == key).map(p => ({ status: p.orderStatus, orders: count(1), total: sum(p.totalPrice) }))",
+        "jpql": "SELECT NEW app.StatusTotal(o.orderStatus, COUNT(o.orderKey), SUM(o.totalPrice)) FROM Orders o WHERE o.customer.custKey = :key GROUP BY o.orderStatus"
+      },
+      {
+        "name": "lines of an order with the name of their part",
+        "key": "order",
+        "shape": "partLine",
+        "query": "LineItems.filter(p => p.orderKey == key).map(p => ({ lineNumber: p.lineNumber, part: p.part.name, quantity: p.quantity, extendedPrice: p.extendedPrice }))",
+        "jpql": "SELECT NEW app.PartLine(l.lineNumber, p.name, l.quantity, l.extendedPrice) FROM LineItems l JOIN l.part p WHERE l.orderKey = :key"
+      },
+      {
+        "name": "the whole tree of a customer, 4 levels",
+        "key": "customer",
+        "shape": "tree",
+        "query": "Customers.filter(p => p.custKey == key).include(p => [p.nation.include(n => n.region), p.orders.include(o => o.lineItems.include(l => [l.part, l.supplier]))])",
+        "jpql": "SELECT DISTINCT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE c.custKey = :key",
+        "hibernate": [
+          "SELECT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders WHERE c.custKey = :key",
+          "SELECT o FROM Orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE o.customer.custKey = :key"
+        ]
+      }
+    ],
+    "reference": "select (select count(*) from Orders where orderKey <= 1600) + (select count(*) from (select o.*, row_number() over (partition by custKey order by orderDate desc, orderKey) as n from Orders o where custKey <= 1198 and custKey % 3 = 1) where n <= 20) + (select count(*) from (select 1 from Orders where custKey <= 1198 and custKey % 3 = 1 group by custKey, orderStatus)) + (select count(*) from LineItems where orderKey <= 1600) + (select count(*) from Customers where custKey <= 1198 and custKey % 3 = 1) as rows, (select sum(o.totalPrice + c.acctBal) from Orders o join Customers c using (custKey) where orderKey <= 1600) + 2 * (select sum(extendedPrice) from LineItems where orderKey <= 1600) + (select sum(totalPrice) from (select o.*, row_number() over (partition by custKey order by orderDate desc, orderKey) as n from Orders o where custKey <= 1198 and custKey % 3 = 1) where n <= 20) + (select sum(totalPrice) + count(*) from Orders where custKey <= 1198 and custKey % 3 = 1) + (select checksum from (select (select count(*) from Customers where custKey <= 1198 and custKey % 3 = 1) as rows, (select sum(c.acctBal + n.regionKey) from Customers c join Nations n using (nationKey) where custKey <= 1198 and custKey % 3 = 1) + (select sum(totalPrice) from Orders where custKey <= 1198 and custKey % 3 = 1) + (select sum(l.extendedPrice + t.retailPrice + s.acctBal) from Orders o join LineItems l using (orderKey) join Parts t using (partKey) join Suppliers s using (suppKey) where custKey <= 1198 and custKey % 3 = 1) as checksum)) as checksum",
+    "repeat": 1
+  },
+  {
+    "id": "concurrent.128",
+    "category": "concurrent",
+    "shape": "concurrent",
+    "what": "a mix of 5 small queries from 128 threads",
+    "threads": 128,
+    "keys": 400,
+    "warmSeconds": 10,
+    "seconds": 20,
+    "operations": [
+      {
+        "name": "order with its customer and lines",
+        "key": "order",
+        "shape": "orderFull",
+        "query": "Orders.filter(p => p.orderKey == key).include(p => [p.customer, p.lineItems])",
+        "jpql": "SELECT DISTINCT o FROM Orders o JOIN FETCH o.customer JOIN FETCH o.lineItems WHERE o.orderKey = :key",
+        "hibernate": "SELECT o FROM Orders o JOIN FETCH o.customer JOIN FETCH o.lineItems WHERE o.orderKey = :key"
+      },
+      {
+        "name": "last 20 orders of a customer",
+        "key": "customer",
+        "shape": "order",
+        "size": 20,
+        "query": "Orders.filter(p => p.custKey == key).sort(p => [desc(p.orderDate), p.orderKey]).page(1, 20)",
+        "jpql": "SELECT o FROM Orders o WHERE o.customer.custKey = :key ORDER BY o.orderDate DESC, o.orderKey"
+      },
+      {
+        "name": "totals of a customer by state",
+        "key": "customer",
+        "shape": "status",
+        "query": "Orders.filter(p => p.custKey == key).map(p => ({ status: p.orderStatus, orders: count(1), total: sum(p.totalPrice) }))",
+        "jpql": "SELECT NEW app.StatusTotal(o.orderStatus, COUNT(o.orderKey), SUM(o.totalPrice)) FROM Orders o WHERE o.customer.custKey = :key GROUP BY o.orderStatus"
+      },
+      {
+        "name": "lines of an order with the name of their part",
+        "key": "order",
+        "shape": "partLine",
+        "query": "LineItems.filter(p => p.orderKey == key).map(p => ({ lineNumber: p.lineNumber, part: p.part.name, quantity: p.quantity, extendedPrice: p.extendedPrice }))",
+        "jpql": "SELECT NEW app.PartLine(l.lineNumber, p.name, l.quantity, l.extendedPrice) FROM LineItems l JOIN l.part p WHERE l.orderKey = :key"
+      },
+      {
+        "name": "the whole tree of a customer, 4 levels",
+        "key": "customer",
+        "shape": "tree",
+        "query": "Customers.filter(p => p.custKey == key).include(p => [p.nation.include(n => n.region), p.orders.include(o => o.lineItems.include(l => [l.part, l.supplier]))])",
+        "jpql": "SELECT DISTINCT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE c.custKey = :key",
+        "hibernate": [
+          "SELECT c FROM Customers c JOIN FETCH c.nation n JOIN FETCH n.region LEFT JOIN FETCH c.orders WHERE c.custKey = :key",
+          "SELECT o FROM Orders o LEFT JOIN FETCH o.lineItems l LEFT JOIN FETCH l.part LEFT JOIN FETCH l.supplier WHERE o.customer.custKey = :key"
+        ]
+      }
+    ],
+    "reference": "select (select count(*) from Orders where orderKey <= 1600) + (select count(*) from (select o.*, row_number() over (partition by custKey order by orderDate desc, orderKey) as n from Orders o where custKey <= 1198 and custKey % 3 = 1) where n <= 20) + (select count(*) from (select 1 from Orders where custKey <= 1198 and custKey % 3 = 1 group by custKey, orderStatus)) + (select count(*) from LineItems where orderKey <= 1600) + (select count(*) from Customers where custKey <= 1198 and custKey % 3 = 1) as rows, (select sum(o.totalPrice + c.acctBal) from Orders o join Customers c using (custKey) where orderKey <= 1600) + 2 * (select sum(extendedPrice) from LineItems where orderKey <= 1600) + (select sum(totalPrice) from (select o.*, row_number() over (partition by custKey order by orderDate desc, orderKey) as n from Orders o where custKey <= 1198 and custKey % 3 = 1) where n <= 20) + (select sum(totalPrice) + count(*) from Orders where custKey <= 1198 and custKey % 3 = 1) + (select checksum from (select (select count(*) from Customers where custKey <= 1198 and custKey % 3 = 1) as rows, (select sum(c.acctBal + n.regionKey) from Customers c join Nations n using (nationKey) where custKey <= 1198 and custKey % 3 = 1) + (select sum(totalPrice) from Orders where custKey <= 1198 and custKey % 3 = 1) + (select sum(l.extendedPrice + t.retailPrice + s.acctBal) from Orders o join LineItems l using (orderKey) join Parts t using (partKey) join Suppliers s using (suppKey) where custKey <= 1198 and custKey % 3 = 1) as checksum)) as checksum",
+    "repeat": 1
+  }
+]

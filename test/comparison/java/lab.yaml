@@ -1,0 +1,12 @@
+name: java
+family: comparison
+sf: 1               # the scale factor by default
+dialect: PostgreSQL
+# max: the connections of the gateway to the database, the same as the pool of Hibernate (persistence.xml)
+connection: { host: database, port: 5432, user: lab, password: lab, database: tpch, max: 10 }
+maxSf: 10
+batch: 10000        # rows of each batch of the load
+dbTypes:
+  decimal: numeric(15,2)
+variants: [client, jpa, hibernate]      # each query runs once with each one
+unsupported: {}     # id of a case: why

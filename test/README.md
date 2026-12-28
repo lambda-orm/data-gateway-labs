@@ -1,6 +1,6 @@
 # Tests of the Data Gateway
 
-The automatic tests of the [λORM Data Gateway](https://github.com/lambda-orm/data-gateway): 43 tests in four categories.
+The automatic tests of the [λORM Data Gateway](https://github.com/lambda-orm/data-gateway): 44 tests in five categories.
 Each one runs in Docker with one command, by itself, and leaves a report. The [labs](../README.md) teach how to use the
 gateway; these tests check that it works.
 
@@ -11,6 +11,7 @@ gateway; these tests check that it works.
 | [**Dialects**](dialects/README.md) | 22 | the same 78 cases on each database engine | know if λORM does the same on every engine | the engine | `./all dialects` |
 | [**Clients**](clients/README.md) | 9 | the same 78 cases with each client of the gateway | know if every client gives the same result | the client | `./all clients` |
 | [**Performance**](performance/README.md) | 8 | large queries, up to a million rows, from each language | know how long each language takes, and how much memory and CPU it uses | the language | `./all performance` |
+| [**Comparison**](comparison/java/README.md) | 1 | the same queries from Java with the client of λORM, with its provider of JPA and with Hibernate | know what λORM costs against Hibernate, and what JPA adds | the library | `./all comparison` |
 | [**Concurrency**](concurrency/README.md) | 4 | many calls at the same time, with one or several replicas | know how much the gateway holds, and if it improves with more replicas | the load and the replicas | `./all concurrency` |
 
 **[The cases](CASES.md)** says what each one is: its query, its data and what it has to answer.
@@ -25,7 +26,7 @@ Only Docker with Compose, `bash` and `flock` (Linux) are needed. From this folde
 ```sh
 ./dialects/postgres/start --wait     # one test, about 30 seconds
 ./all                                # the dialects and the clients, with a summary: about an hour
-./all performance concurrency        # the ones that measure times
+./all performance comparison concurrency   # the ones that measure times
 ./all --summary                      # only the summary of what already ran
 ```
 
@@ -51,6 +52,7 @@ up. `start` does not update an image that the machine already has: the report sa
 | Concurrency | the 4 pass | the 4 pass, and also `load` and `scale` only with relations |
 
 Runs of 2026-12-24 and 25, with the published images. 9.38.7 has the corrections of the errors that these tests found.
+The comparison is newer: it passes with the gateway 9.44.0, on 2026-12-28.
 What is still open is in [docs/TEST_ERRORS.md](../docs/TEST_ERRORS.md) (in Spanish).
 
 Some numbers with 9.38.7, on one machine:
@@ -69,8 +71,8 @@ Some numbers with 9.38.7, on one machine:
   compare, the logs, and `errors.log` only if something failed.
 - **The state of a case** is `ok`, `wrong` (another result than the expected one), `error`, `unsupported` (the engine or
   the client does not have it, and it is declared) or `not run`.
-- **At the same time:** the dialects and the clients can run together. Performance and concurrency measure times: they
-  do not start if another test is running.
+- **At the same time:** the dialects and the clients can run together. Performance, comparison and concurrency measure times:
+  they do not start if another test is running.
 - **`common/`** has what all share: the cases, the model, the programs and the scripts.
 
 The design, and why it is so, is in [docs/TEST.md](../docs/TEST.md) (in Spanish).
