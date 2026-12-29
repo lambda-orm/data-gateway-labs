@@ -1,0 +1,114 @@
+// The tables of TPC-H with the names of the model of λORM. The decimals are numbers, as in the other libraries
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Region {
+  regionKey Int      @id @map("r_regionkey")
+  name      String   @map("r_name")
+  remark    String?  @map("r_comment")
+  nations   Nation[]
+
+  @@map("region")
+}
+
+model Nation {
+  nationKey Int        @id @map("n_nationkey")
+  name      String     @map("n_name")
+  regionKey Int        @map("n_regionkey")
+  remark    String?    @map("n_comment")
+  region    Region     @relation(fields: [regionKey], references: [regionKey])
+  customers Customer[]
+  suppliers Supplier[]
+
+  @@map("nation")
+}
+
+model Part {
+  partKey     Int        @id @map("p_partkey")
+  name        String     @map("p_name")
+  mfgr        String     @map("p_mfgr")
+  brand       String     @map("p_brand")
+  type        String     @map("p_type")
+  partSize    Int        @map("p_size")
+  container   String     @map("p_container")
+  retailPrice Float      @map("p_retailprice")
+  remark      String     @map("p_comment")
+  lineItems   LineItem[]
+
+  @@map("part")
+}
+
+model Supplier {
+  suppKey   Int        @id @map("s_suppkey")
+  name      String     @map("s_name")
+  address   String     @map("s_address")
+  nationKey Int        @map("s_nationkey")
+  phone     String     @map("s_phone")
+  acctBal   Float      @map("s_acctbal")
+  remark    String     @map("s_comment")
+  nation    Nation     @relation(fields: [nationKey], references: [nationKey])
+  lineItems LineItem[]
+
+  @@map("supplier")
+}
+
+model Customer {
+  custKey    Int     @id @map("c_custkey")
+  name       String  @map("c_name")
+  address    String  @map("c_address")
+  nationKey  Int     @map("c_nationkey")
+  phone      String  @map("c_phone")
+  acctBal    Float   @map("c_acctbal")
+  mktSegment String  @map("c_mktsegment")
+  remark     String  @map("c_comment")
+  nation     Nation  @relation(fields: [nationKey], references: [nationKey])
+  orders     Order[]
+
+  @@map("customer")
+}
+
+model Order {
+  orderKey      Int        @id @map("o_orderkey")
+  custKey       Int        @map("o_custkey")
+  orderStatus   String     @map("o_orderstatus")
+  totalPrice    Float      @map("o_totalprice")
+  orderDate     DateTime   @map("o_orderdate") @db.Date
+  orderPriority String     @map("o_orderpriority")
+  clerk         String     @map("o_clerk")
+  shipPriority  Int        @map("o_shippriority")
+  remark        String     @map("o_comment")
+  customer      Customer   @relation(fields: [custKey], references: [custKey])
+  lineItems     LineItem[]
+
+  @@map("orders")
+}
+
+model LineItem {
+  orderKey      Int      @map("l_orderkey")
+  partKey       Int      @map("l_partkey")
+  suppKey       Int      @map("l_suppkey")
+  lineNumber    Int      @map("l_linenumber")
+  quantity      Float    @map("l_quantity")
+  extendedPrice Float    @map("l_extendedprice")
+  discount      Float    @map("l_discount")
+  tax           Float    @map("l_tax")
+  returnFlag    String   @map("l_returnflag")
+  lineStatus    String   @map("l_linestatus")
+  shipDate      DateTime @map("l_shipdate") @db.Date
+  commitDate    DateTime @map("l_commitdate") @db.Date
+  receiptDate   DateTime @map("l_receiptdate") @db.Date
+  shipInstruct  String   @map("l_shipinstruct")
+  shipMode      String   @map("l_shipmode")
+  remark        String   @map("l_comment")
+  order         Order    @relation(fields: [orderKey], references: [orderKey])
+  part          Part     @relation(fields: [partKey], references: [partKey])
+  supplier      Supplier @relation(fields: [suppKey], references: [suppKey])
+
+  @@id([orderKey, lineNumber])
+  @@map("lineitem")
+}

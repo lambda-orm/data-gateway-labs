@@ -1,0 +1,27 @@
+# The ways of Python to read the same PostgreSQL, with the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-comparison-python
+services:
+  # CPUSET_*: the fast cores that ../../common/comparison.sh gives to each one, in a machine that also has slow ones
+  database:
+    extends: { file: ../../common/compose.yaml, service: postgres-performance }
+    cpuset: ${CPUSET_DATABASE:-}
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  gateway:
+    extends: { file: ../../common/compose.yaml, service: gateway-performance }
+    cpuset: ${CPUSET_GATEWAY:-}
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run:
+    extends: { file: ../../common/compose.yaml, service: step }
+    build: ./app
+    image: data-gateway-labs/test-comparison-python
+    environment:
+      # the ORM goes straight to the database
+      DATABASE_URL: postgresql+psycopg://lab:lab@database:5432/tpch
+    # the same for all, and the same as in the other languages
+    cpus: 2
+    mem_limit: 4g
+    cpuset: ${CPUSET_PROGRAM:-}
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:
+  tpch: { external: true, name: "dgw-test-tpch-sf${SF:-1}" }

@@ -1,6 +1,6 @@
 # Mejoras para Java: el cliente y el proveedor de JPA
 
-Actualizado el 2026-12-28. Lo que mostró la comparación de Java con Hibernate, y qué conviene mejorar. Los resultados
+Actualizado el 2026-12-29. Lo que mostró la comparación de Java con Hibernate, y qué conviene mejorar. Los resultados
 completos, las condiciones y las consultas están en [test/comparison/java](../test/comparison/java/README.md).
 
 Versiones medidas: gateway 9.44.0, `data-gateway-client` 0.11.0, `data-gateway-jpa-3.2` 0.4.0, Hibernate 7.4.18.
@@ -10,7 +10,7 @@ Versiones medidas: gateway 9.44.0, `data-gateway-client` 0.11.0, `data-gateway-j
 ## Estado: hecho, sin publicar
 
 M1 a M6 están hechas en las ramas `feature/java-performance` de `data-gateway` y de `lambdaorm-rust`. Falta publicar las versiones
-y repetir el lab con ellas. De M7 falta WebSocket y `readOnly`. Medir las escrituras mostró M8 a M10: M8 está hecha, y M9 y M10, no.
+y repetir el lab con ellas. De M7 falta WebSocket y `readOnly`. Medir las escrituras mostró M8 a M11: M8, M9 y M11 están hechas, y M10, no.
 
 Mediana en milisegundos; en concurrencia, llamadas por segundo. *Antes* es la corrida publicada (gateway 9.44.0). *Ahora* es el
 código de esas ramas, y Hibernate, el de la misma sesión. Las tres variantes dieron las mismas filas y sumas que antes.
@@ -97,7 +97,7 @@ mejorar en Java.
 | [M6](#m6) | cliente y gateway | bajar el costo de cada fila | media |
 | [M7](#m7) | el lab | medir WebSocket y `readOnly` (la red y las escrituras, hecho) | media |
 | [M8](#m8) | λORM | `bulkMerge` en una sentencia, y no una por fila (hecho) | alta |
-| [M9](#m9) | proveedor de JPA | `getReference` sin leer la entidad | alta |
+| [M9](#m9) | proveedor de JPA | `getReference` sin leer la entidad (hecho) | alta |
 | [M10](#m10) | proveedor de JPA | `merge` de muchas entidades sin una lectura por cada una | media |
 
 ### M1
@@ -183,18 +183,41 @@ batch) y `write.update.1k/client`, de 566 a 25.
 
 ### M9
 
-**`getReference` lee la entidad.** Guardar 1 000 pedidos de 1 000 clientes hace 1 004 pedidos. Sin red tarda 114 ms, contra 36 de Hibernate;
-con 1 ms de red, 1,4 segundos, y el cliente 26 ms. Es lo que hace `getReferenceById` de Spring Data.
+**Hecho, sin publicar** (rama `feature/java-performance` de `data-gateway`). Guardar 1 000 pedidos de 1 000 clientes hacía 1 004 pedidos al
+gateway, y ahora hace 1. Es lo que hace `getReferenceById` de Spring Data.
 
-- **Hay que decidir el diseño.** El proveedor no usa proxies. Una entidad solo con su id evita la lectura, pero quien lea otro campo vería
-  `null` sin aviso. Las opciones son proxies de verdad, o esa entidad vacía detrás de una opción, como `lazyToOne`.
-- **Listo cuando:** `write.insert.1k/jpa` hace menos de 10 pedidos.
+| Caso | JPA antes | JPA ahora | Hibernate | Hibernate con batch |
+|---|--:|--:|--:|--:|
+| `write.insert.1k` | 114 | 25,4 | 33,8 | 22,6 |
+| `write.insert.1k`, con 1 ms de red | 1 420 | 24,1 | 1 151 | 46,7 |
+| `write.tree.1k` | 358 | 186 | 248 | 197 |
+| `write.merge.1k` | 225 | 135 | 53,8 | 47,6 |
+
+- **La causa:** `getReference` leía la entidad, porque el proveedor no usaba proxies.
+- **Ahora** da una subclase de la entidad, hecha con ByteBuddy, que tiene su id y lee el resto la primera vez que se usa otro método. Es la misma
+  instancia que después da `find`. `PersistenceUtil.isLoaded` dice que no está leída.
+- **Siguen leyendo en el momento** las clases que no se pueden extender sin riesgo: las `final`, las que tienen métodos `final` o campos
+  públicos, las jerarquías y las de id derivado.
+- **Agrega una dependencia al proveedor**, `net.bytebuddy:byte-buddy` 1.17.7, sin *shade*. Hibernate también la trae: gana la versión que elija Maven.
+- **Comprobado:** 41 suites, las pruebas de extremo a extremo, y el TCK con el mismo total que antes (1 986 de 2 130).
 
 ### M10
 
-**`merge` hace una lectura por entidad**, como Hibernate. `write.merge.1k` hace 2 004 pedidos: 1 000 son de `getReference` (M9).
+**`merge` hace una lectura por entidad**, como Hibernate. `write.merge.1k` hace 1 004 pedidos. Con 1 ms de red tarda 1,3 segundos; Hibernate, 2,2, y
+1,2 con su batch.
 
 - **Para estudiar:** la API recibe las entidades de a una, así que juntarlas exige demorar la lectura hasta que alguien use el resultado.
+
+### M11
+
+**Hecho, sin publicar ni commit** (rama `feature/java-performance` de `lambdaorm-rust`). **Era un error de λORM:** con muchas escrituras seguidas, el gateway
+se quedaba sin hilos y las peticiones fallaban con `failed to spawn thread: Resource temporarily unavailable`. Apareció en `write.threads.32/jpa`.
+
+- **La causa:** cada script con `timeout` creaba un hilo que dormía hasta el plazo, aunque el script terminara antes. El gateway siempre pone uno, y el
+  commit de JPA es un script. Ya estaba en `main`: no es de estas mejoras, que solo lo hicieron más fácil de alcanzar.
+- **Ahora** un solo hilo vigila los plazos de todos, y cada script quita el suyo al terminar.
+- **Comprobado:** una prueba nueva deja 300 hilos vivos con el código anterior y falla; con el nuevo pasa, junto con las demás de scripts y transacciones. En las escrituras completas no falla
+  ninguna petición, y la memoria máxima del gateway baja de 1,8 GB a 99 MB.
 
 ## Cómo comprobar una mejora
 

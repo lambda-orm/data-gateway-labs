@@ -7,43 +7,42 @@ and memory. It has its own database, so that the data of the other tests are onl
 
 ## Results
 
-Runs of 2026-12-28 (`write.update.1k` and `write.merge.1k` were measured again later, after `bulkMerge` changed), of **code that is not published yet**: the branches `feature/java-performance` of data-gateway and lambdaorm-rust.
+Runs of 2026-12-29, of **code that is not published yet**: the branches `feature/java-performance` of data-gateway and lambdaorm-rust.
 Times in **milliseconds, the median: less is better**.
 
 | Case | What it does | Client | JPA provider | Hibernate | Client / Hibernate | JPA / Hibernate |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | **One by one** |  |  |  |  |  |  |
-| `write.insert` | 200 new orders, each one in its transaction | 186 | 241 | 159 | 1.2× | 1.5× |
-| `write.insert.tree` | 200 new orders with their 4 lines, each order in its transaction | 261 | 339 | 198 | 1.3× | 1.7× |
-| `write.update` | 200 orders: read one, change its price and save it, each one in its transaction | 208 | 199 | 120 | 1.7× | 1.7× |
+| `write.insert` | 200 new orders, each one in its transaction | 141 | 172 | 164 | 0.9× | 1.0× |
+| `write.insert.tree` | 200 new orders with their 4 lines, each order in its transaction | 280 | 388 | 203 | 1.4× | 1.9× |
+| `write.update` | 200 orders: read one, change its price and save it, each one in its transaction | 144 | 219 | 161 | 0.9× | 1.4× |
 | **Many in one transaction** |  |  |  |  |  |  |
-| `write.insert.1k` | 1 000 new orders in one transaction | 21.1 | 114 | 36.2 | 0.6× | 3.1× |
-| `write.tree.1k` | 1 000 new orders with their 4 000 lines in one transaction | 188 | 358 | 303 | 0.6× | 1.2× |
-| `write.update.1k` | read 1 000 orders, change each one and save them in one transaction | 25.5 | 66.0 | 40.2 | 0.6× | 1.6× |
-| `write.merge.1k` | save 1 000 orders that come from outside, already changed, in one transaction | 19.5 | 225 | 68.4 | 0.3× | 3.3× |
-| `write.delete.1k` | read 1 000 orders and delete them in one transaction | 19.2 | 26.8 | 44.4 | 0.4× | 0.6× |
-| `write.insert.1k.batch` | 1 000 new orders in one transaction, and Hibernate with jdbc.batch_size = 50 | 21.0 | 115 | 32.3 | 0.7× | 3.6× |
-| `write.tree.1k.batch` | 1 000 new orders with their 4 000 lines in one transaction, and Hibernate with jdbc.batch_size = 50 | 187 | 330 | 225 | 0.8× | 1.5× |
-| `write.update.1k.batch` | read 1 000 orders, change each one and save them in one transaction, and Hibernate with jdbc.batch_size = 50 | 25.1 | 90.0 | 26.7 | 0.9× | 3.4× |
-| `write.merge.1k.batch` | save 1 000 orders that come from outside, already changed, in one transaction, and Hibernate with jdbc.batch_size = 50 | 20.1 | 220 | 47.6 | 0.4× | 4.6× |
-| `write.delete.1k.batch` | read 1 000 orders and delete them in one transaction, and Hibernate with jdbc.batch_size = 50 | 23.0 | 22.5 | 35.8 | 0.6× | 0.6× |
-| `write.update.all` | change the price of 10 000 orders with one statement | 45.8 | 44.6 | 49.7 | 0.9× | 0.9× |
+| `write.insert.1k` | 1 000 new orders in one transaction | 18.9 | 22.9 | 31.6 | 0.6× | 0.7× |
+| `write.tree.1k` | 1 000 new orders with their 4 000 lines in one transaction | 163 | 187 | 240 | 0.7× | 0.8× |
+| `write.update.1k` | read 1 000 orders, change each one and save them in one transaction | 22.4 | 56.0 | 32.8 | 0.7× | 1.7× |
+| `write.merge.1k` | save 1 000 orders that come from outside, already changed, in one transaction | 18.3 | 135 | 54.5 | 0.3× | 2.5× |
+| `write.delete.1k` | read 1 000 orders and delete them in one transaction | 17.3 | 19.7 | 37.8 | 0.5× | 0.5× |
+| `write.insert.1k.batch` | 1 000 new orders in one transaction, and Hibernate with jdbc.batch_size = 50 | 18.9 | 22.4 | 23.9 | 0.8× | 0.9× |
+| `write.tree.1k.batch` | 1 000 new orders with their 4 000 lines in one transaction, and Hibernate with jdbc.batch_size = 50 | 162 | 189 | 188 | 0.9× | 1.0× |
+| `write.update.1k.batch` | read 1 000 orders, change each one and save them in one transaction, and Hibernate with jdbc.batch_size = 50 | 22.3 | 52.6 | 25.3 | 0.9× | 2.1× |
+| `write.merge.1k.batch` | save 1 000 orders that come from outside, already changed, in one transaction, and Hibernate with jdbc.batch_size = 50 | 20.4 | 125 | 45.9 | 0.4× | 2.7× |
+| `write.delete.1k.batch` | read 1 000 orders and delete them in one transaction, and Hibernate with jdbc.batch_size = 50 | 19.1 | 18.8 | 28.3 | 0.7× | 0.7× |
+| `write.update.all` | change the price of 10 000 orders with one statement | 31.7 | 46.4 | 32.3 | 1.0× | 1.4× |
 | **From several threads** |  |  |  |  |  |  |
-| `write.threads.8` | 2 000 new orders with their 4 lines, each order in its transaction, from 8 threads | 676 | 896 | 367 | 1.8× | 2.4× |
-| `write.threads.32` | 2 000 new orders with their 4 lines, each order in its transaction, from 32 threads | 406 | 584 | 469 | 0.9× | 1.2× |
+| `write.threads.8` | 2 000 new orders with their 4 lines, each order in its transaction, from 8 threads | 444 | 542 | 348 | 1.3× | 1.6× |
+| `write.threads.32` | 2 000 new orders with their 4 lines, each order in its transaction, from 32 threads | 382 | 438 | 302 | 1.3× | 1.5× |
 
 ### What they say
 
-- **Many new rows in one call are where the client is fastest**: 1 000 orders in 21 ms, 0.6 times the time of Hibernate, and 0.7
-  with its batch. With their lines, 0.6 and 0.8 times.
-- **Reading and deleting 1 000 orders is faster with λORM**, with the client and with JPA: one request reads them and another one deletes them all.
-- **One by one Hibernate is faster**: 1.2 to 1.7 times with the client, 1.5 to 1.7 with JPA. Each order pays its request to the gateway.
-- **Changing 1 000 orders is as fast as inserting them with the client**: `bulkMerge` sends them together. It takes 0.3 and 0.6 times as long as
-  Hibernate, and 0.4 and 0.9 with its batch. Before, λORM sent one upsert for each row, and the same took more than 500 ms.
-- **`getReference` of the provider of JPA reads the entity**: an order with its customer makes one request more, and 1 000 orders of
-  1 000 customers make 1 004, of which 1 000 only read customers. Hibernate reads nothing: it gives a proxy.
-- **`merge` reads the entities one by one** with JPA, as Hibernate: 1 000 orders are 1 000 reads. With the ones of `getReference`, 2 004.
-- **From several threads there is no clear winner**: Hibernate is faster with 8, the client with 32.
+- **Many rows in one call are where λORM is fastest**: 1 000 orders in 19 ms with the client and 23 with JPA, 0.6 and 0.7 times the time of Hibernate. With its batch they are closer: 0.8 and 0.9.
+  With their lines, 0.7 and 0.8 times, and about the same with the batch.
+- **Reading and deleting 1 000 orders takes half the time**, with the client and with JPA: one request reads them and another one deletes them all.
+- **Changing 1 000 orders is as fast as inserting them with the client**, that sends them together with `bulkMerge`: 0.3 and 0.7 times the time of Hibernate.
+- **JPA is slower than Hibernate in two cases**: `write.update.1k` (1.7×, and 2.1× with the batch), whose cause is not known, and `write.merge.1k` (2.5×), because `merge` reads the entities one by
+  one. Hibernate reads them one by one too, but each read of λORM goes through the gateway.
+- **One by one** the client takes about the same as Hibernate, except with the lines (1.4×). JPA takes from 1.0 to 1.9 times as long.
+- **From several threads Hibernate is faster**: 1.3 times the client, and 1.5 and 1.6 JPA.
+- **`getReference` of the provider does not read the entity any more**: 1 000 orders of 1 000 customers are one request, and they were 1 004.
 
 ### With a network
 
@@ -51,39 +50,47 @@ The program at 1 ms from the gateway or from the database (`--latency 1`), and t
 
 | Case | Client: without | with 1 ms | JPA: without | with 1 ms | Hibernate: without | with 1 ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `write.insert` | 186 | 382 | 241 | 727 | 159 | 601 |
-| `write.insert.tree` | 261 | 476 | 339 | 888 | 198 | 1 558 |
-| `write.insert.1k` | 21.1 | 25.6 | 114 | 1 420 | 36.2 | 1 176 |
-| `write.insert.1k.batch` | 21.0 | 26.1 | 115 | 1 383 | 32.3 | 56.8 |
+| `write.insert` | 141 | 362 | 172 | 383 | 164 | 565 |
+| `write.insert.tree` | 280 | 429 | 388 | 500 | 203 | 1 500 |
+| `write.insert.1k` | 18.9 | 20.7 | 22.9 | 23.4 | 31.6 | 1 141 |
+| `write.insert.1k.batch` | 18.9 | 20.5 | 22.4 | 25.1 | 23.9 | 44.6 |
 
-- **Each trip counts**: `write.insert.1k` takes 26 ms with the client, that makes one, and more than a second with JPA and with Hibernate without
-  a batch, that make 1 000.
-- **Hibernate needs its batch**: with it, the same takes 57 ms. JPA with λORM has no option for it: its trips are the ones of `getReference`.
-- **An order with its lines** is one request with the client, and 5 statements and a commit with Hibernate: 476 ms against 1 558.
+- **Each trip counts**: `write.insert.1k` is one request with the client and with JPA, and takes the same as without a network. Hibernate without a batch sends 1 000 statements, and takes more than a
+  second.
+- **Hibernate needs its batch**: with it, the same takes 45 ms, still the double.
+- **An order with its lines** is one request with λORM, and 5 statements and a commit with Hibernate: 429 and 500 ms against 1 500.
 
 ### Trips, CPU and memory
 
-Of one execution. `Trips` are the requests to the gateway. `Statements` are the ones that Hibernate prepares: with a batch, each one is sent
-once for 50 rows, and the commits are not counted. **The CPU is only the one of the program.** `MB` is its highest memory.
+Of one execution. `Trips` are the requests to the gateway. `Statements` are the ones that Hibernate prepares: with a batch, each one is sent once for 50 rows, and the commits are not counted.
+**The CPU adds the one of the program, the gateway and the database.** `MB` is the highest memory of the program.
 
 | Case | client: trips | JPA: trips | Hibernate: statements | client: CPU (ms) | JPA: CPU (ms) | Hibernate: CPU (ms) | client: MB | JPA: MB | Hibernate: MB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `write.insert` | 200 | 400 | 200 | 59.1 | 84.7 | 57.6 | 135 | 164 | 217 |
-| `write.insert.tree` | 200 | 400 | 1000 | 59.6 | 127 | 72.8 | 134 | 178 | 210 |
-| `write.update` | 400 | 400 | 400 | 36.7 | 75.5 | 69.5 | 134 | 163 | 219 |
-| `write.insert.1k` | 1 | 1004 | 1000 | 9.5 | 50.5 | 19.2 | 150 | 207 | 221 |
-| `write.tree.1k` | 1 | 1004 | 5000 | 20.5 | 200 | 91.7 | 226 | 339 | 229 |
-| `write.update.1k` | 2 | 2 | 1001 | 13.2 | 13.2 | 30.6 | 154 | 259 | 233 |
-| `write.merge.1k` | 1 | 2004 | 2000 | 5.0 | 79.4 | 41.0 | 147 | 226 | 229 |
-| `write.delete.1k` | 2 | 2 | 1001 | 4.3 | 6.5 | 22.2 | 121 | 229 | 230 |
-| `write.insert.1k.batch` | 1 | 1004 | 1 | 4.7 | 45.6 | 8.4 | 142 | 210 | 212 |
-| `write.tree.1k.batch` | 1 | 1004 | 2 | 21.4 | 203 | 57.0 | 208 | 370 | 231 |
-| `write.update.1k.batch` | 2 | 2 | 2 | 11.2 | 12.6 | 12.1 | 158 | 246 | 238 |
-| `write.merge.1k.batch` | 1 | 2004 | 1001 | 4.6 | 71.2 | 28.5 | 132 | 182 | 228 |
-| `write.delete.1k.batch` | 2 | 2 | 2 | 5.1 | 7.1 | 15.5 | 122 | 232 | 222 |
-| `write.update.all` | 1 | 1 | 1 | 1.3 | 1.5 | 1.9 | 88 | 111 | 214 |
-| `write.threads.8` | 2000 | 4000 | 10000 | 210 | 473 | 358 | 132 | 231 | 226 |
-| `write.threads.32` | 2000 | 4000 | 10000 | 203 | 919 | 383 | 148 | 249 | 230 |
+| `write.insert` | 200 | 200 | 200 | 95.5 | 120 | 53.4 | 134 | 176 | 219 |
+| `write.insert.tree` | 200 | 200 | 1000 | 116 | 179 | 63.1 | 130 | 186 | 212 |
+| `write.update` | 400 | 400 | 400 | 83.1 | 124 | 104 | 134 | 165 | 226 |
+| `write.insert.1k` | 1 | 1 | 1000 | 11.8 | 14.6 | 18.4 | 144 | 234 | 236 |
+| `write.tree.1k` | 1 | 1 | 5000 | 66.1 | 116 | 74.7 | 243 | 370 | 231 |
+| `write.update.1k` | 2 | 2 | 1001 | 13.9 | 49.0 | 21.8 | 160 | 257 | 227 |
+| `write.merge.1k` | 1 | 1004 | 2000 | 11.8 | 146 | 37.6 | 157 | 200 | 216 |
+| `write.delete.1k` | 2 | 2 | 1001 | 5.5 | 5.9 | 18.4 | 124 | 215 | 231 |
+| `write.insert.1k.batch` | 1 | 1 | 1 | 12.1 | 14.6 | 6.6 | 143 | 216 | 224 |
+| `write.tree.1k.batch` | 1 | 1 | 2 | 66.3 | 116 | 45.0 | 234 | 385 | 237 |
+| `write.update.1k.batch` | 2 | 2 | 2 | 15.3 | 45.2 | 10.8 | 138 | 260 | 232 |
+| `write.merge.1k.batch` | 1 | 1004 | 1001 | 11.0 | 128 | 28.1 | 160 | 196 | 226 |
+| `write.delete.1k.batch` | 2 | 2 | 2 | 7.7 | 5.8 | 9.6 | 124 | 252 | 232 |
+| `write.update.all` | 1 | 1 | 1 | 4.2 | 4.2 | 4.8 | 88.0 | 111 | 210 |
+| `write.threads.8` | 2000 | 2000 | 10000 | 947 | 1 359 | 256 | 134 | 252 | 225 |
+| `write.threads.32` | 2000 | 2000 | 10000 | 980 | 1 541 | 390 | 158 | 206 | 232 |
+
+### The error that this test found
+
+In its first complete run with these changes, `write.threads.32` failed with JPA: `failed to spawn thread: Resource temporarily unavailable`. λORM made a thread for the `timeout` of each script, that
+lived until the end of that time, and each commit of JPA is a script. The error was there before these changes. It is corrected in the branch: now one thread watches all of them. The highest
+memory of the gateway in the whole test went from 1.8 GB to 99 MB.
+
+What is left to do is in [comparison/java](../java/README.md#pending).
 
 ## The conditions
 
