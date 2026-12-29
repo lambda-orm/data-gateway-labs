@@ -10,7 +10,7 @@ Versiones medidas: gateway 9.44.0, `data-gateway-client` 0.11.0, `data-gateway-j
 ## Estado: hecho, sin publicar
 
 M1 a M6 están hechas en las ramas `feature/java-performance` de `data-gateway` y de `lambdaorm-rust`. Falta publicar las versiones
-y repetir el lab con ellas. De M7 falta WebSocket y `readOnly`. Medir las escrituras mostró M8 a M10, sin hacer.
+y repetir el lab con ellas. De M7 falta WebSocket y `readOnly`. Medir las escrituras mostró M8 a M10: M8 está hecha, y M9 y M10, no.
 
 Mediana en milisegundos; en concurrencia, llamadas por segundo. *Antes* es la corrida publicada (gateway 9.44.0). *Ahora* es el
 código de esas ramas, y Hibernate, el de la misma sesión. Las tres variantes dieron las mismas filas y sumas que antes.
@@ -96,7 +96,7 @@ mejorar en Java.
 | [M5](#m5) | cliente | leer las fechas de `java.time` | media |
 | [M6](#m6) | cliente y gateway | bajar el costo de cada fila | media |
 | [M7](#m7) | el lab | medir WebSocket y `readOnly` (la red y las escrituras, hecho) | media |
-| [M8](#m8) | λORM | `bulkMerge` en una sentencia, y no una por fila | alta |
+| [M8](#m8) | λORM | `bulkMerge` en una sentencia, y no una por fila (hecho) | alta |
 | [M9](#m9) | proveedor de JPA | `getReference` sin leer la entidad | alta |
 | [M10](#m10) | proveedor de JPA | `merge` de muchas entidades sin una lectura por cada una | media |
 
@@ -170,12 +170,16 @@ con `@JsonDeserialize` en cada campo.
 
 ### M8
 
-**`bulkMerge` envía un upsert por fila.** 1 000 pedidos tardan más de 500 ms; un `bulkInsert` de 1 000, 21 ms. La causa está en el código:
-`Executor::bulk_insert` (`execution/application/mod.rs` de λORM) recorre las filas cuando la acción es `BulkMerge`.
+**Hecho, sin publicar** (rama `feature/java-performance` de `lambdaorm-rust`). `write.merge.1k/client` bajó de 521 a 20 ms (Hibernate, 68, y 48 con su
+batch) y `write.update.1k/client`, de 566 a 25.
 
-- **Propuesta:** en PostgreSQL, enviar las filas juntas con `unnest` y `ON CONFLICT`, como ya hace `bulkInsert`. Cuidado con dos filas
-  de la misma clave en un envío: `ON CONFLICT` falla, y de a una gana la última.
-- **Listo cuando:** `write.merge.1k/client` tarda como Hibernate (55 a 60 ms) o menos.
+- **La causa:** `bulkMerge` enviaba un upsert por fila.
+- **Ahora**, en PostgreSQL, las filas van juntas con `unnest` y `ON CONFLICT`. Si una clave se repite, la repetida empieza otro envío: gana la
+  última, como antes.
+- **Siguen de a una** las claves que no son enteros, textos o uuid, las tablas con columnas de tipos propios o de arreglos, y los demás motores.
+- **Un error deshace el envío entero.** Antes, fuera de una transacción, quedaban las filas anteriores a la que fallaba.
+- **De paso se corrigió otro error:** un `bulkInsert` que devuelve ids recortaba, sin avisar, un texto más largo que su columna. Ahora falla, como un `insert`.
+
 
 ### M9
 
