@@ -1,9 +1,11 @@
-//! Runs one case of raw/cases.json (the variable CASE) with its variant: client, diesel or seaorm.
+//! Runs one case of raw/cases.json (the variable CASE) with its variant: client, diesel or seaorm, or lambdaorm
+//! (λORM without the gateway, of ../rust-direct).
 //! The same steps as the programs of the other languages: a warm-up, the executions, and a line of JSON for each one.
 #![allow(dead_code)] // the rows are read whole, as a program would, though the checksum uses only some fields
 #![recursion_limit = "256"]
 mod with_client;
 mod with_diesel;
+mod with_orm;
 mod with_seaorm;
 
 use std::io::Write;
@@ -235,6 +237,7 @@ async fn run(case: Query) -> Result<(), Failure> {
     let quick = std::env::var("QUICK").is_ok_and(|q| q == "1");
     let reader: Arc<dyn Reader> = match case.variant.as_str() {
         "client" => Arc::new(with_client::ClientReader::open().await?),
+        "lambdaorm" => Arc::new(with_orm::OrmReader::open()?),
         "diesel" => Arc::new(with_diesel::DieselReader::open()?),
         _ => Arc::new(with_seaorm::SeaReader::open().await?),
     };

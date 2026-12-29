@@ -15,8 +15,10 @@ program:
 
 ## Results
 
-Runs of 2026-12-29. The gateway has changes that **are not published yet** (the branches `feature/java-performance` of data-gateway and
-lambdaorm-rust); the client (0.5.0) is the published one. Times in **milliseconds, the median: less is better**. `λORM / SQLAlchemy` is how many
+Runs of 2026-12-29. The gateway and the client have changes that **are not published yet** (the branches `feature/clients-performance` of data-gateway and
+`feature/java-performance` of lambdaorm-rust): with the published ones, `./start` gives other times. What changed is in [Done](#done-in-the-branch-not-published).
+
+Times in **milliseconds, the median: less is better**. `λORM / SQLAlchemy` is how many
 times the time of SQLAlchemy: `2.0×` is the double, `0.5×` the half.
 
 ### By type of query
@@ -25,83 +27,84 @@ The geometric mean of the queries of each type, and between brackets the lowest 
 
 | Type of query | What it is | λORM / SQLAlchemy |
 | --- | --- | ---: |
-| [Reads](#reads) | one call for each row, or a few rows | **1.1×** (0.7 to 1.4) |
-| [Heavy queries](#heavy-queries) | 100 000 rows, and 1 000 000 by batches | **0.9×** (0.7 to 1.1) |
-| [Groups](#groups) | totals: the database does the work | **0.9×** (0.8 to 1.0) |
-| [Joins](#joins) | flat rows with columns of several tables | **1.2×** (1.0 to 1.7) |
+| [Reads](#reads) | one call for each row, or a few rows | **0.9×** (0.5 to 1.4) |
+| [Heavy queries](#heavy-queries) | 100 000 rows, and 1 000 000 by batches | **0.8×** (0.8 to 1.0) |
+| [Groups](#groups) | totals: the database does the work | **1.0×** (0.9 to 1.0) |
+| [Joins](#joins) | flat rows with columns of several tables | **1.2×** (1.0 to 1.4) |
 | [Includes](#includes) | entities with one relation | **0.5×** (0.2 to 0.9) |
-| [Includes of many levels](#includes-of-many-levels) | entities with relations of 4 and 5 levels | **0.7×** (0.4 to 1.0) |
+| [Includes of many levels](#includes-of-many-levels) | entities with relations of 4 and 5 levels | **0.7×** (0.5 to 1.0) |
 
 In [concurrency](#concurrency), how many times the calls per second of the ORM: here **more is better** for λORM.
 
 | Callers | λORM / SQLAlchemy |
 | ---: | ---: |
-| 1 | 1.7× |
-| 8 | 2.7× |
-| 32 | 2.2× |
-| 128 | 2.4× |
+| 1 | 1.9× |
+| 8 | 3.1× |
+| 32 | 3.2× |
+| 128 | 3.2× |
 
 ### What they say
 
-- **The includes are where λORM wins the most**: from 0.4 to 1.0 times the time of SQLAlchemy. `deep.tree.1k`, with 130 000 objects, takes 1.1 seconds against 2.8. The database and the
+- **The includes are where λORM wins the most**: from 0.2 to 1.0 times the time of SQLAlchemy. `deep.tree.1k`, with 130 000 objects, takes 0.8 seconds against 1.7. The database and the
   gateway put the tree together, and the program only makes its objects.
-- **The reads of whole rows are about the same** (from 0.7 to 1.1), and the million by batches is faster (0.7). In Python most of the time goes in making the objects, in both.
-- **N+1:** in `include.lazy`, the 504 statements of SQLAlchemy take 6 times as long as the request of λORM. With the lines of all the orders together, they are the same.
-- **`read.find`** takes 1.4 times as long: each call goes through the gateway, and the client opens a connection for each one.
-- **`join.detail`** is the worst (1.7×): SQLAlchemy gives light rows there, and λORM makes a dataclass with its date from the text.
-- **When the database does the work, both are about the same**: `group.pricing`, `join.filter` and `join.top`.
-- **Concurrency:** λORM answers from 1.7 to 2.7 times as many calls. Both stop growing at 8 callers, because the threads share the GIL.
-- **λORM needs less memory in all the queries**: 28 MB against 105 in `read.stream.1m`.
+- **`read.find` takes half the time**, with the connections that the client keeps open: 0.15 ms each call.
+- **The reads of whole rows are about the same or faster**: 0.8 times in 100 000 rows and in the million by batches. With 1 000 rows SQLAlchemy is faster (1.4×). In Python most of the time
+  goes in making the objects, in both.
+- **N+1:** in `include.lazy`, the 504 statements of SQLAlchemy take 7 times as long as the request of λORM. With the lines of all the orders together, they are about the same.
+- **`join.detail`** is the worst of the joins (1.4×): SQLAlchemy gives light rows there, and λORM makes a dataclass with its date from the text.
+- **When the database does the work, both are about the same**: the groups, `join.filter` and `join.top`.
+- **Concurrency:** λORM answers from 1.9 to 3.2 times as many calls. Both stop growing at 8 callers, because the threads share the GIL.
+- **λORM needs less memory in all the queries**: 29 MB against 105 in `read.stream.1m`.
 
 ### Reads
 
 | Query | What it reads | λORM | SQLAlchemy | λORM / SQLAlchemy |
 | --- | --- | ---: | ---: | ---: |
-| [`read.find`](#readfind) | 500 orders, one call each, by their key | 263 | 183 | 1.4× |
-| [`read.rows.1k`](#readrows1k-readrows10k-and-readrows100k) | 1 000 lines with their 16 columns | 8.9 | 11.9 | 0.7× |
-| [`read.rows.10k`](#readrows1k-readrows10k-and-readrows100k) | 10 000 lines with their 16 columns | 87.3 | 78.3 | 1.1× |
+| [`read.find`](#readfind) | 500 orders, one call each, by their key | 75.7 | 145 | 0.5× |
+| [`read.rows.1k`](#readrows1k-readrows10k-and-readrows100k) | 1 000 lines with their 16 columns | 6.8 | 5.0 | 1.4× |
+| [`read.rows.10k`](#readrows1k-readrows10k-and-readrows100k) | 10 000 lines with their 16 columns | 58.6 | 59.2 | 1.0× |
 
 ### Heavy queries
 
 | Query | What it reads | λORM | SQLAlchemy | λORM / SQLAlchemy |
 | --- | --- | ---: | ---: | ---: |
-| [`read.rows.100k`](#readrows1k-readrows10k-and-readrows100k) | 100 000 lines with their 16 columns | 965 | 902 | 1.1× |
-| [`read.columns.100k`](#readcolumns100k) | 100 000 lines with 3 columns | 157 | 148 | 1.1× |
-| [`read.stream.1m`](#readstream1m) | 1 000 000 lines with their 16 columns, by batches | 8 223 | 11 191 | 0.7× |
+| [`read.rows.100k`](#readrows1k-readrows10k-and-readrows100k) | 100 000 lines with their 16 columns | 592 | 773 | 0.8× |
+| [`read.columns.100k`](#readcolumns100k) | 100 000 lines with 3 columns | 118 | 117 | 1.0× |
+| [`read.stream.1m`](#readstream1m) | 1 000 000 lines with their 16 columns, by batches | 5 644 | 7 102 | 0.8× |
 
 ### Groups
 
 | Query | What it reads | λORM | SQLAlchemy | λORM / SQLAlchemy |
 | --- | --- | ---: | ---: | ---: |
-| [`group.pricing`](#grouppricing) | Q1 of TPC-H: 10 totals of 5 900 000 lines, in 4 groups | 1 717 | 1 661 | 1.0× |
-| [`group.join`](#groupjoin) | the sales of a year by the nation of the supplier: 5 tables, 5 groups | 2 966 | 3 495 | 0.8× |
-| [`group.many`](#groupmany) | the totals of the customers with 10 orders or more: some 77 000 groups | 697 | 926 | 0.8× |
+| [`group.pricing`](#grouppricing) | Q1 of TPC-H: 10 totals of 5 900 000 lines, in 4 groups | 1 268 | 1 250 | 1.0× |
+| [`group.join`](#groupjoin) | the sales of a year by the nation of the supplier: 5 tables, 5 groups | 2 276 | 2 269 | 1.0× |
+| [`group.many`](#groupmany) | the totals of the customers with 10 orders or more: some 77 000 groups | 504 | 542 | 0.9× |
 
 ### Joins
 
 | Query | What it reads | λORM | SQLAlchemy | λORM / SQLAlchemy |
 | --- | --- | ---: | ---: | ---: |
-| [`join.detail`](#joindetail) | 20 000 lines with columns of 6 tables, in flat rows | 237 | 137 | 1.7× |
-| [`join.filter`](#joinfilter) | the lines of a month, a segment and a brand: the filters are of other tables | 105 | 105 | 1.0× |
-| [`join.top`](#jointop) | Q3 of TPC-H: the 10 orders not sent yet with the highest revenue | 257 | 252 | 1.0× |
+| [`join.detail`](#joindetail) | 20 000 lines with columns of 6 tables, in flat rows | 132 | 98.0 | 1.4× |
+| [`join.filter`](#joinfilter) | the lines of a month, a segment and a brand: the filters are of other tables | 75.1 | 67.9 | 1.1× |
+| [`join.top`](#jointop) | Q3 of TPC-H: the 10 orders not sent yet with the highest revenue | 200 | 195 | 1.0× |
 
 ### Includes
 
 | Query | What it reads | λORM | SQLAlchemy | λORM / SQLAlchemy |
 | --- | --- | ---: | ---: | ---: |
-| [`include.one`](#includeone) | 10 000 orders with their customer | 113 | 134 | 0.8× |
-| [`include.many`](#includemany) | 10 000 orders with their 40 000 lines | 386 | 594 | 0.7× |
-| [`include.lazy`](#includelazy) | 500 orders, and the lines of each when they are used (LAZY) | 30.7 | 185 | 0.2× |
-| [`include.lazy.batch`](#includelazybatch) | the same, with the lines of all the orders asked for together | 28.8 | 31.7 | 0.9× |
+| [`include.one`](#includeone) | 10 000 orders with their customer | 81.1 | 116 | 0.7× |
+| [`include.many`](#includemany) | 10 000 orders with their 40 000 lines | 326 | 506 | 0.6× |
+| [`include.lazy`](#includelazy) | 500 orders, and the lines of each when they are used (LAZY) | 17.5 | 116 | 0.2× |
+| [`include.lazy.batch`](#includelazybatch) | the same, with the lines of all the orders asked for together | 16.1 | 18.4 | 0.9× |
 
 ### Includes of many levels
 
 | Query | What it reads | λORM | SQLAlchemy | λORM / SQLAlchemy |
 | --- | --- | ---: | ---: | ---: |
-| [`deep.chain`](#deepchain) | 10 000 lines with their order, customer, part and supplier, up to the regions: 4 levels to one | 480 | 481 | 1.0× |
-| [`deep.tree.100`](#deeptree100-and-deeptree1k) | 100 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 13 000 objects | 116 | 198 | 0.6× |
-| [`deep.tree.1k`](#deeptree100-and-deeptree1k) | 1 000 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 130 000 objects | 1 068 | 2 829 | 0.4× |
-| [`deep.five`](#deepfive) | 20 suppliers with their 12 000 lines, the part, the order, its customer, nation and region: 5 levels | 476 | 579 | 0.8× |
+| [`deep.chain`](#deepchain) | 10 000 lines with their order, customer, part and supplier, up to the regions: 4 levels to one | 339 | 339 | 1.0× |
+| [`deep.tree.100`](#deeptree100-and-deeptree1k) | 100 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 13 000 objects | 75.3 | 130 | 0.6× |
+| [`deep.tree.1k`](#deeptree100-and-deeptree1k) | 1 000 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 130 000 objects | 774 | 1 677 | 0.5× |
+| [`deep.five`](#deepfive) | 20 suppliers with their 12 000 lines, the part, the order, its customer, nation and region: 5 levels | 320 | 356 | 0.9× |
 
 ### Concurrency
 
@@ -109,10 +112,10 @@ A mix of 5 small queries from several callers at the same time (threads, with th
 
 | Callers | λORM | SQLAlchemy | λORM: p50 / p95 | SQLAlchemy: p50 / p95 |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 642 | 373 | 1.0 / 4.4 ms | 1.3 / 9.4 ms |
-| 8 | 1 698 | 639 | 3.9 / 10.2 ms | 9.9 / 27.9 ms |
-| 32 | 1 699 | 786 | 17.8 / 32.0 ms | 10.6 / 26.4 ms |
-| 128 | 1 883 | 780 | 64.5 / 110.6 ms | 10.7 / 27.9 ms |
+| 1 | 1 174 | 624 | 0.5 / 2.7 ms | 0.7 / 5.3 ms |
+| 8 | 2 667 | 851 | 2.3 / 7.3 ms | 7.5 / 20.3 ms |
+| 32 | 2 683 | 842 | 10.8 / 23.6 ms | 9.8 / 24.8 ms |
+| 128 | 2 626 | 832 | 44.1 / 93.9 ms | 10.0 / 25.5 ms |
 
 No call failed, and none gave another result under the load.
 
@@ -123,32 +126,32 @@ gateway and the database.** `MB` is the highest memory of the program.
 
 | Query | λORM: trips | SQLAlchemy: trips | λORM: CPU (ms) | SQLAlchemy: CPU (ms) | λORM: MB | SQLAlchemy: MB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `read.find` | 500 | 500 | 274 | 194 | 27.0 | 61.0 |
-| `read.rows.1k` | 1 | 1 | 9.7 | 12.5 | 29.0 | 64.0 |
-| `read.rows.10k` | 1 | 1 | 103 | 84.8 | 47.0 | 82.0 |
-| `read.rows.100k` | 1 | 1 | 1 168 | 946 | 204 | 266 |
-| `read.columns.100k` | 1 | 1 | 203 | 158 | 65.0 | 98.0 |
-| `read.stream.1m` | 1 | 1 | 13 508 | 13 485 | 28.0 | 105 |
-| `group.pricing` | 1 | 1 | 5 278 | 5 299 | 27.0 | 61.0 |
-| `group.join` | 1 | 1 | 3 091 | 3 405 | 27.0 | 61.0 |
-| `group.many` | 1 | 1 | 1 680 | 1 791 | 54.0 | 89.0 |
-| `join.detail` | 1 | 1 | 487 | 371 | 50.0 | 79.0 |
-| `join.filter` | 1 | 1 | 325 | 287 | 28.0 | 61.0 |
-| `join.top` | 1 | 1 | 829 | 704 | 27.0 | 60.0 |
-| `include.one` | 1 | 1 | 145 | 145 | 55.0 | 94.0 |
-| `include.many` | 1 | 21 | 504 | 613 | 119 | 152 |
-| `include.lazy` | 1 | 504 | 31.0 | 207 | 32.0 | 65.0 |
-| `include.lazy.batch` | 1 | 3 | 35.3 | 34.6 | 32.0 | 67.0 |
-| `deep.chain` | 1 | 1 | 589 | 616 | 122 | 148 |
-| `deep.tree.100` | 1 | 4 | 137 | 202 | 48.0 | 83.0 |
-| `deep.tree.1k` | 1 | 23 | 1 445 | 2 753 | 199 | 221 |
-| `deep.five` | 1 | 2 | 588 | 768 | 112 | 155 |
+| `read.find` | 500 | 500 | 88.5 | 155 | 27.0 | 61.0 |
+| `read.rows.1k` | 1 | 1 | 7.3 | 6.6 | 29.0 | 63.0 |
+| `read.rows.10k` | 1 | 1 | 84.4 | 65.5 | 46.0 | 82.0 |
+| `read.rows.100k` | 1 | 1 | 962 | 818 | 204 | 266 |
+| `read.columns.100k` | 1 | 1 | 181 | 129 | 65.0 | 98.0 |
+| `read.stream.1m` | 1 | 1 | 9 419 | 7 408 | 29.0 | 105 |
+| `group.pricing` | 1 | 1 | 3 853 | 3 794 | 27.0 | 61.0 |
+| `group.join` | 1 | 1 | 2 356 | 2 326 | 27.0 | 61.0 |
+| `group.many` | 1 | 1 | 1 128 | 1 149 | 55.0 | 90.0 |
+| `join.detail` | 1 | 1 | 322 | 235 | 50.0 | 79.0 |
+| `join.filter` | 1 | 1 | 216 | 186 | 28.0 | 62.0 |
+| `join.top` | 1 | 1 | 568 | 557 | 27.0 | 61.0 |
+| `include.one` | 1 | 1 | 112 | 120 | 52.0 | 95.0 |
+| `include.many` | 1 | 21 | 434 | 527 | 119 | 153 |
+| `include.lazy` | 1 | 504 | 20.4 | 125 | 32.0 | 66.0 |
+| `include.lazy.batch` | 1 | 3 | 19.3 | 22.2 | 32.0 | 67.0 |
+| `deep.chain` | 1 | 1 | 419 | 425 | 123 | 149 |
+| `deep.tree.100` | 1 | 4 | 96.1 | 137 | 47.0 | 84.0 |
+| `deep.tree.1k` | 1 | 23 | 1 056 | 1 746 | 199 | 222 |
+| `deep.five` | 1 | 2 | 413 | 484 | 113 | 155 |
 
 ## How each one reads
 
 - **SQLAlchemy** reads the relations to one with `joinedload`, and the ones to many with `selectinload`: a statement for each 500 parents. `include.lazy` uses its lazy
   relations, that read the lines when they are used.
-- **The client of λORM opens a connection for each request**: it uses `urllib`, that does not keep them. It costs in `read.find` and in the concurrency, that are many small calls.
+- **The client of λORM keeps its connections open**, up to 64 without a request for each host. The published one opens a connection for each request.
 - **The program makes the dataclasses** of the client from each row, and their dates from the text.
 - **The threads share the GIL**: only one runs Python at a time, so the calls per second do not grow with the callers.
 
@@ -160,16 +163,23 @@ Found with this test and reading the code of the client, to work on them later. 
 
 None found: all the results are the expected ones, and no call failed.
 
+### Done in the branch, not published
+
+| What | What it gave |
+|---|---|
+| The connections stay open and are used again. `urllib` opened and closed one for each request | `read.find`, from 263 ms to 75.7 (SQLAlchemy, from 183 to 145); with 32 callers, from 1 699 calls per second to 2 683 (SQLAlchemy, from 786 to 842) |
+
+Before is the run of the same morning with the published client and an earlier build of the gateway. SQLAlchemy took from 0.6 to 0.8 times as long in the second one, because the machine was less busy: in the reads of many rows, what λORM gained is no more than that.
+
 ### Opportunities
 
 The first ones are the ones that should give the most.
 
 | | What to do | What it would improve | How it is known |
 |---|---|---|---|
-| **O1** | Keep the connections. `urllib` opens and closes one for each request (`_http.py:60`): `http.client` with a pool can keep them, without a new dependency | `read.find`, the concurrency, and much more with a network | Read in the code |
-| **O2** | Make the dataclasses in the client, with their dates and their relations. Today `factory` receives a `dict` and the program writes a `__post_init__` in each class | The use of the client, and the reads | Seen writing this program |
-| **O3** | Use `orjson` when it is installed, instead of `json` | All that brings rows, until the binary format | A supposition: it has to be measured |
-| **O4** | Read the rows in binary (`application/vnd.lambdaorm.rows`, `docs/ROWS_FORMAT.md` of the branch of data-gateway), straight into the dataclasses. The gateway of the branch already sends it: the names of the columns go once, and so does an object that is in several rows. The client of Java does it. **It may not be worth it here**: `json` is written in C, and a reader of the binary format written in Python would probably be slower: it needs an extension, or one in Rust shared with the other clients | All that brings rows, and the includes the most | A supposition: it has to be measured |
+| **O1** | Make the dataclasses in the client, with their dates and their relations. Today `factory` receives a `dict` and the program writes a `__post_init__` in each class | The use of the client, and the reads | Seen writing this program |
+| **O2** | Use `orjson` when it is installed, instead of `json` | All that brings rows, until the binary format | A supposition: it has to be measured |
+| **O3** | Read the rows in binary (`application/vnd.lambdaorm.rows`, `docs/ROWS_FORMAT.md` of the branch of data-gateway), straight into the dataclasses. The gateway of the branch already sends it: the names of the columns go once, and so does an object that is in several rows. The client of Java does it. **It may not be worth it here**: `json` is written in C, and a reader of the binary format written in Python would probably be slower: it needs an extension, or one in Rust shared with the other clients | All that brings rows, and the includes the most | A supposition: it has to be measured |
 
 ## The conditions
 
@@ -177,7 +187,7 @@ The first ones are the ones that should give the most.
 |---|---|
 | Date | 2026-12-29 |
 | Gateway | 9.49.0 with the changes of the branch |
-| Program | lambdaorm-data-gateway-client 0.5.0, SQLAlchemy 2.1.10 with psycopg 3.3.11 (Python 3.12) |
+| Program | lambdaorm-data-gateway-client 0.5.0 with the changes of the branch, SQLAlchemy 2.1.10 with psycopg 3.3.11 (Python 3.12) |
 | Database | PostgreSQL 17 (`postgres:17-alpine`) |
 | Data | TPC-H, scale factor 1: 6 000 000 lines, 1 500 000 orders, 150 000 customers |
 | Machine | Intel Core i7-14700HX (28 threads), 31 GB, Linux, Docker 29.1.3 |

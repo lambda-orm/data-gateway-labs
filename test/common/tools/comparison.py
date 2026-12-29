@@ -3,7 +3,8 @@ import performance
 from lib import lab, read_json, table
 
 BASE = lab().get('base', 'hibernate')      # the others are compared with it
-WHAT = {'client': 'λORM with its common client', 'jpa': 'λORM with its provider of JPA', 'hibernate': 'Hibernate', 'prisma': 'Prisma',
+WHAT = {'client': 'λORM with its common client', 'lambdaorm': 'λORM inside the program, without the gateway',
+        'jpa': 'λORM with its provider of JPA', 'hibernate': 'Hibernate', 'prisma': 'Prisma',
         'typeorm': 'TypeORM', 'sqlalchemy': 'SQLAlchemy', 'efcore': 'Entity Framework Core', 'gorm': 'GORM', 'diesel': 'Diesel',
         'seaorm': 'SeaORM'}
 CATEGORIES = {'read': 'Reads', 'heavy': 'Heavy queries', 'group': 'Groups', 'join': 'Joins', 'include': 'Includes',
@@ -55,8 +56,9 @@ def sections(report):
         case = found.get((name, variant), {})
         return case.get(field) if case.get('state') == 'ok' else case.get('state')
 
-    lines = [', '.join(f'`{v}` is {WHAT.get(v, v)}' for v in variants) + '. λORM goes through its gateway; the others, straight to '
-             'the database.', '']
+    lines = [', '.join(f'`{v}` is {WHAT.get(v, v)}' for v in variants)
+             + ('. All go straight to the database.' if 'lambdaorm' in variants else
+                '. λORM goes through its gateway; the others, straight to the database.'), '']
     for category, title in CATEGORIES.items():
         here = [n for n in names if any(found[n, v]['category'] == category for v in variants if (n, v) in found)]
         if not here:
