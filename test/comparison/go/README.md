@@ -15,8 +15,8 @@ program:
 
 ## Results
 
-Runs of 2026-12-29. The gateway and the client have changes that **are not published yet** (the branches `feature/clients-performance` of data-gateway and
-`feature/java-performance` of lambdaorm-rust): with the published ones, `./start` gives other times. What changed is in [Done](#done-in-the-branch-not-published).
+Runs of 2026-12-29, at night, with the machine free. The gateway is the published one, 9.50.0. The client has changes that **are merged but not published yet**: with the
+published one, `./start` gives other times. What changed is in [Done](#done-and-not-published).
 
 Times in **milliseconds, the median: less is better**. `λORM / GORM` is how many
 times the time of GORM: `2.0×` is the double, `0.5×` the half.
@@ -27,12 +27,12 @@ The geometric mean of the queries of each type, and between brackets the lowest 
 
 | Type of query | What it is | λORM / GORM |
 | --- | --- | ---: |
-| [Reads](#reads) | one call for each row, or a few rows | **1.2×** (0.5 to 2.9) |
-| [Heavy queries](#heavy-queries) | 100 000 rows, and 1 000 000 by batches | **0.4×** (0.4 to 0.5) |
+| [Reads](#reads) | one call for each row, or a few rows | **1.0×** (0.5 to 2.6) |
+| [Heavy queries](#heavy-queries) | 100 000 rows, and 1 000 000 by batches | **0.4×** (0.3 to 0.5) |
 | [Groups](#groups) | totals: the database does the work | **1.0×** (1.0 to 1.0) |
-| [Joins](#joins) | flat rows with columns of several tables | **1.0×** (0.9 to 1.2) |
-| [Includes](#includes) | entities with one relation | **0.7×** (0.3 to 2.0) |
-| [Includes of many levels](#includes-of-many-levels) | entities with relations of 4 and 5 levels | **0.7×** (0.5 to 0.9) |
+| [Joins](#joins) | flat rows with columns of several tables | **1.1×** (1.0 to 1.2) |
+| [Includes](#includes) | entities with one relation | **0.5×** (0.3 to 1.0) |
+| [Includes of many levels](#includes-of-many-levels) | entities with relations of 4 and 5 levels | **0.7×** (0.5 to 1.0) |
 
 In [concurrency](#concurrency), how many times the calls per second of the ORM: here **more is better** for λORM.
 
@@ -41,68 +41,68 @@ In [concurrency](#concurrency), how many times the calls per second of the ORM: 
 | 1 | 0.9× |
 | 8 | 1.7× |
 | 32 | 2.0× |
-| 128 | 1.9× |
+| 128 | 2.0× |
 
 ### What they say
 
-- **λORM is faster in the reads of many rows**: from 0.4 to 0.5 times the time of GORM from 10 000 rows on, and in the million by batches. The rows come in binary, and the client reads them straight into the structs.
-- **Reading one row in each call is the weak point**: `read.find` takes 2.9 times as long. It is the price of HTTP and of the gateway.
-- **The includes are faster too**, from 0.3 to 0.9 times, but `include.one`, that takes the double: most of its executions have [jumps of some 40 ms](../README.md#bugs-and-opportunities), that seem to be of the network and not of the work. The ones without it take about 39 ms, near the 35 of GORM.
-- **N+1:** in `include.lazy`, the 504 statements of GORM take 3.7 times as long as the request of λORM. With the lines of all the orders together, both are about the same.
+- **λORM is faster in the reads of many rows**: from 0.3 to 0.5 times the time of GORM from 10 000 rows on, and in the million by batches. The rows come in binary, and the client reads them straight into the structs.
+- **Reading one row in each call is the weak point**: `read.find` takes 2.6 times as long. It is the price of HTTP and of the gateway.
+- **The includes are faster too**, from 0.3 to 0.7 times, but `include.one` and `deep.tree.100`, that are the same. Some of their executions have [jumps of some 40 ms](../README.md#bugs-and-opportunities), that seem to be of the network and not of the work: in the run of the morning they were most of `include.one`, and it took the double.
+- **N+1:** in `include.lazy`, the 504 statements of GORM take 3.8 times as long as the request of λORM. With the lines of all the orders together, λORM takes 0.7 times as long.
 - **When the database does the work, both are about the same**: the groups and the joins.
 - **Concurrency:** with one caller GORM answers a few more calls. From 8 on λORM answers from 1.7 to 2.0 times as many, with a lower p95. With GORM the database is at the limit of its 4
   cores, and with λORM the gateway (3.8 of its 4).
-- **The memory is about the same**: 130 MB against 143 for 100 000 rows. λORM needs somewhat more in `include.one`, `deep.chain` and `deep.five`.
+- **The memory is about the same**: 129 MB against 140 for 100 000 rows. λORM needs somewhat more in `include.one`, `deep.chain` and `deep.five`.
 
 ### Reads
 
 | Query | What it reads | λORM | GORM | λORM / GORM |
 | --- | --- | ---: | ---: | ---: |
-| [`read.find`](#readfind) | 500 orders, one call each, by their key | 49.2 | 16.8 | 2.9× |
-| [`read.rows.1k`](#readrows1k-readrows10k-and-readrows100k) | 1 000 lines with their 16 columns | 3.3 | 2.8 | 1.2× |
-| [`read.rows.10k`](#readrows1k-readrows10k-and-readrows100k) | 10 000 lines with their 16 columns | 14.3 | 28.5 | 0.5× |
+| [`read.find`](#readfind) | 500 orders, one call each, by their key | 58.2 | 22.6 | 2.6× |
+| [`read.rows.1k`](#readrows1k-readrows10k-and-readrows100k) | 1 000 lines with their 16 columns | 3.1 | 3.5 | 0.9× |
+| [`read.rows.10k`](#readrows1k-readrows10k-and-readrows100k) | 10 000 lines with their 16 columns | 15.2 | 31.7 | 0.5× |
 
 ### Heavy queries
 
 | Query | What it reads | λORM | GORM | λORM / GORM |
 | --- | --- | ---: | ---: | ---: |
-| [`read.rows.100k`](#readrows1k-readrows10k-and-readrows100k) | 100 000 lines with their 16 columns | 109 | 292 | 0.4× |
-| [`read.columns.100k`](#readcolumns100k) | 100 000 lines with 3 columns | 29.7 | 65.2 | 0.5× |
-| [`read.stream.1m`](#readstream1m) | 1 000 000 lines with their 16 columns, by batches | 1 290 | 3 580 | 0.4× |
+| [`read.rows.100k`](#readrows1k-readrows10k-and-readrows100k) | 100 000 lines with their 16 columns | 106 | 311 | 0.3× |
+| [`read.columns.100k`](#readcolumns100k) | 100 000 lines with 3 columns | 29.5 | 64.7 | 0.5× |
+| [`read.stream.1m`](#readstream1m) | 1 000 000 lines with their 16 columns, by batches | 1 337 | 3 847 | 0.3× |
 
 ### Groups
 
 | Query | What it reads | λORM | GORM | λORM / GORM |
 | --- | --- | ---: | ---: | ---: |
-| [`group.pricing`](#grouppricing) | Q1 of TPC-H: 10 totals of 5 900 000 lines, in 4 groups | 1 255 | 1 269 | 1.0× |
-| [`group.join`](#groupjoin) | the sales of a year by the nation of the supplier: 5 tables, 5 groups | 2 276 | 2 273 | 1.0× |
-| [`group.many`](#groupmany) | the totals of the customers with 10 orders or more: some 77 000 groups | 442 | 433 | 1.0× |
+| [`group.pricing`](#grouppricing) | Q1 of TPC-H: 10 totals of 5 900 000 lines, in 4 groups | 1 443 | 1 429 | 1.0× |
+| [`group.join`](#groupjoin) | the sales of a year by the nation of the supplier: 5 tables, 5 groups | 2 342 | 2 354 | 1.0× |
+| [`group.many`](#groupmany) | the totals of the customers with 10 orders or more: some 77 000 groups | 452 | 454 | 1.0× |
 
 ### Joins
 
 | Query | What it reads | λORM | GORM | λORM / GORM |
 | --- | --- | ---: | ---: | ---: |
-| [`join.detail`](#joindetail) | 20 000 lines with columns of 6 tables, in flat rows | 80.0 | 84.5 | 0.9× |
-| [`join.filter`](#joinfilter) | the lines of a month, a segment and a brand: the filters are of other tables | 71.6 | 61.9 | 1.2× |
-| [`join.top`](#jointop) | Q3 of TPC-H: the 10 orders not sent yet with the highest revenue | 202 | 191 | 1.1× |
+| [`join.detail`](#joindetail) | 20 000 lines with columns of 6 tables, in flat rows | 83.7 | 88.1 | 1.0× |
+| [`join.filter`](#joinfilter) | the lines of a month, a segment and a brand: the filters are of other tables | 79.0 | 66.5 | 1.2× |
+| [`join.top`](#jointop) | Q3 of TPC-H: the 10 orders not sent yet with the highest revenue | 217 | 209 | 1.0× |
 
 ### Includes
 
 | Query | What it reads | λORM | GORM | λORM / GORM |
 | --- | --- | ---: | ---: | ---: |
-| [`include.one`](#includeone) | 10 000 orders with their customer | 70.9 | 34.9 | 2.0× |
-| [`include.many`](#includemany) | 10 000 orders with their 40 000 lines | 74.1 | 193 | 0.4× |
-| [`include.lazy`](#includelazy) | 500 orders, and the lines of each when they are used (LAZY) | 6.5 | 24.1 | 0.3× |
-| [`include.lazy.batch`](#includelazybatch) | the same, with the lines of all the orders asked for together | 6.3 | 7.3 | 0.9× |
+| [`include.one`](#includeone) | 10 000 orders with their customer | 35.1 | 36.2 | 1.0× |
+| [`include.many`](#includemany) | 10 000 orders with their 40 000 lines | 66.1 | 212 | 0.3× |
+| [`include.lazy`](#includelazy) | 500 orders, and the lines of each when they are used (LAZY) | 6.2 | 23.4 | 0.3× |
+| [`include.lazy.batch`](#includelazybatch) | the same, with the lines of all the orders asked for together | 6.2 | 8.9 | 0.7× |
 
 ### Includes of many levels
 
 | Query | What it reads | λORM | GORM | λORM / GORM |
 | --- | --- | ---: | ---: | ---: |
-| [`deep.chain`](#deepchain) | 10 000 lines with their order, customer, part and supplier, up to the regions: 4 levels to one | 76.3 | 158 | 0.5× |
-| [`deep.tree.100`](#deeptree100-and-deeptree1k) | 100 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 13 000 objects | 32.9 | 36.3 | 0.9× |
-| [`deep.tree.1k`](#deeptree100-and-deeptree1k) | 1 000 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 130 000 objects | 237 | 399 | 0.6× |
-| [`deep.five`](#deepfive) | 20 suppliers with their 12 000 lines, the part, the order, its customer, nation and region: 5 levels | 126 | 163 | 0.8× |
+| [`deep.chain`](#deepchain) | 10 000 lines with their order, customer, part and supplier, up to the regions: 4 levels to one | 79.4 | 167 | 0.5× |
+| [`deep.tree.100`](#deeptree100-and-deeptree1k) | 100 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 13 000 objects | 34.2 | 35.9 | 1.0× |
+| [`deep.tree.1k`](#deeptree100-and-deeptree1k) | 1 000 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 130 000 objects | 266 | 444 | 0.6× |
+| [`deep.five`](#deepfive) | 20 suppliers with their 12 000 lines, the part, the order, its customer, nation and region: 5 levels | 129 | 174 | 0.7× |
 
 ### Concurrency
 
@@ -110,10 +110,10 @@ A mix of 5 small queries from several callers at the same time (goroutines). **C
 
 | Callers | λORM | GORM | λORM: p50 / p95 | GORM: p50 / p95 |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1 849 | 2 112 | 0.3 / 1.6 ms | 0.1 / 2.1 ms |
-| 8 | 9 276 | 5 554 | 0.5 / 2.7 ms | 0.4 / 5.5 ms |
-| 32 | 11 218 | 5 687 | 2.5 / 5.6 ms | 3.8 / 17.4 ms |
-| 128 | 11 013 | 5 677 | 11.3 / 15.6 ms | 16.3 / 64.2 ms |
+| 1 | 1 766 | 2 035 | 0.3 / 1.7 ms | 0.1 / 2.2 ms |
+| 8 | 9 067 | 5 362 | 0.5 / 2.7 ms | 0.4 / 5.7 ms |
+| 32 | 11 165 | 5 520 | 2.5 / 5.6 ms | 3.9 / 17.7 ms |
+| 128 | 10 875 | 5 476 | 11.6 / 15.6 ms | 16.9 / 66.6 ms |
 
 No call failed, and none gave another result under the load. The program raises the free connections of the client, that the published one needs: see [B1](#bugs-and-opportunities).
 
@@ -124,26 +124,26 @@ gateway and the database.** `MB` is the highest memory of the program.
 
 | Query | λORM: trips | GORM: trips | λORM: CPU (ms) | GORM: CPU (ms) | λORM: MB | GORM: MB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `read.find` | 500 | 500 | 71.2 | 19.8 | 17.0 | 18.0 |
-| `read.rows.1k` | 1 | 1 | 3.5 | 3.7 | 17.0 | 19.0 |
-| `read.rows.10k` | 1 | 1 | 40.5 | 41.0 | 25.0 | 27.0 |
-| `read.rows.100k` | 1 | 1 | 393 | 410 | 130 | 143 |
-| `read.columns.100k` | 1 | 1 | 110 | 94.8 | 25.0 | 27.0 |
-| `read.stream.1m` | 1 | 1 | 3 349 | 4 821 | 17.0 | 19.0 |
-| `group.pricing` | 1 | 1 | 3 786 | 3 827 | 13.0 | 13.0 |
-| `group.join` | 1 | 1 | 2 392 | 2 317 | 13.0 | 13.0 |
-| `group.many` | 1 | 1 | 1 082 | 1 078 | 21.0 | 23.0 |
-| `join.detail` | 1 | 1 | 276 | 244 | 26.0 | 27.0 |
-| `join.filter` | 1 | 1 | 215 | 187 | 17.0 | 18.0 |
-| `join.top` | 1 | 1 | 557 | 553 | 14.0 | 13.0 |
-| `include.one` | 1 | 1 | 65.2 | 65.0 | 37.0 | 29.0 |
-| `include.many` | 1 | 2 | 181 | 630 | 65.0 | 91.0 |
-| `include.lazy` | 1 | 504 | 9.7 | 30.8 | 18.0 | 20.0 |
-| `include.lazy.batch` | 1 | 2 | 9.5 | 10.5 | 18.0 | 20.0 |
-| `deep.chain` | 1 | 1 | 162 | 295 | 68.0 | 54.0 |
-| `deep.tree.100` | 1 | 3 | 56.6 | 67.3 | 27.0 | 28.0 |
-| `deep.tree.1k` | 1 | 3 | 529 | 873 | 117 | 132 |
-| `deep.five` | 1 | 2 | 205 | 340 | 72.0 | 54.0 |
+| `read.find` | 500 | 500 | 83.4 | 26.1 | 16.0 | 18.0 |
+| `read.rows.1k` | 1 | 1 | 3.7 | 5.1 | 17.0 | 18.0 |
+| `read.rows.10k` | 1 | 1 | 41.4 | 47.2 | 25.0 | 25.0 |
+| `read.rows.100k` | 1 | 1 | 375 | 429 | 129 | 140 |
+| `read.columns.100k` | 1 | 1 | 97.7 | 95.6 | 25.0 | 25.0 |
+| `read.stream.1m` | 1 | 1 | 3 467 | 5 128 | 17.0 | 19.0 |
+| `group.pricing` | 1 | 1 | 4 327 | 4 310 | 12.0 | 13.0 |
+| `group.join` | 1 | 1 | 2 455 | 2 396 | 12.0 | 13.0 |
+| `group.many` | 1 | 1 | 1 134 | 1 139 | 20.0 | 23.0 |
+| `join.detail` | 1 | 1 | 288 | 259 | 25.0 | 28.0 |
+| `join.filter` | 1 | 1 | 224 | 196 | 16.0 | 17.0 |
+| `join.top` | 1 | 1 | 607 | 593 | 14.0 | 13.0 |
+| `include.one` | 1 | 1 | 69.5 | 66.2 | 37.0 | 29.0 |
+| `include.many` | 1 | 2 | 191 | 668 | 63.0 | 90.0 |
+| `include.lazy` | 1 | 504 | 9.4 | 31.2 | 17.0 | 21.0 |
+| `include.lazy.batch` | 1 | 2 | 9.5 | 11.9 | 17.0 | 20.0 |
+| `deep.chain` | 1 | 1 | 164 | 306 | 68.0 | 55.0 |
+| `deep.tree.100` | 1 | 3 | 59.8 | 67.9 | 26.0 | 28.0 |
+| `deep.tree.1k` | 1 | 3 | 604 | 939 | 109 | 133 |
+| `deep.five` | 1 | 2 | 216 | 360 | 72.0 | 54.0 |
 
 ## How each one reads
 
@@ -164,7 +164,7 @@ Found with this test and reading the code of the client, to work on them later. 
 |---|---|---|---|---|
 | **B1** | **The calls fail with many callers**: `dial tcp …: connect: cannot assign requested address`, with 32 and 128 callers. The client keeps 2 free connections and closes the rest, until there are no ports left | `client.go:203`: it uses `http.DefaultClient` | Its own `http.Transport`, with more free connections for the gateway, and an option to give an `http.Client` | Reproduced in the first run of this test. With 128 free connections the same cases passed, without a failed call. **Corrected in the branch**, not published: the client has its own `http.Client`, that keeps up to 256, and the option `WithHTTPClient` |
 
-### Done in the branch, not published
+### Done and not published
 
 | What | What it gave |
 |---|---|
@@ -172,7 +172,7 @@ Found with this test and reading the code of the client, to work on them later. 
 | The rows are decoded while they arrive, also in the streams. The client went over the answer three times | With the next one: `read.rows.100k`, from 645 ms and 182 MB to 109 ms and 130 MB |
 | The rows in binary (`application/vnd.lambdaorm.rows`), straight into the structs. An older gateway answers JSON, as before | `read.stream.1m`, from 3 727 ms to 1 290; `include.many`, from 317 to 74.1 |
 
-Before is the run of the same morning with the published client and an earlier build of the gateway. GORM took about the same in both runs, so the difference is of the changes.
+The times are of the morning of 2026-12-29. Before is a run of that morning with the published client and an earlier build of the gateway. GORM took about the same in both runs, so the difference is of the changes.
 
 ### Opportunities
 
@@ -185,8 +185,8 @@ Before is the run of the same morning with the published client and an earlier b
 | | |
 |---|---|
 | Date | 2026-12-29 |
-| Gateway | 9.49.0 with the changes of the branch |
-| Program | client-go v0.13.0 with the changes of the branch, GORM v1.31.2 with pgx (Go 1.25) |
+| Gateway | 9.50.0 |
+| Program | client-go v0.13.0 with the changes not published yet, GORM v1.31.2 with pgx (Go 1.25) |
 | Database | PostgreSQL 17 (`postgres:17-alpine`) |
 | Data | TPC-H, scale factor 1: 6 000 000 lines, 1 500 000 orders, 150 000 customers |
 | Machine | Intel Core i7-14700HX (28 threads), 31 GB, Linux, Docker 29.1.3 |

@@ -10,5 +10,5 @@ RUN touch src/main.rs && cargo build --release --locked -q
 FROM debian:bookworm-slim
 RUN apt-get update -qq && apt-get install -qq -y ca-certificates libssl3 libpq5 > /dev/null
 COPY --from=build /src/target/release/app /app
-ENV CLIENT="lambdaorm-data-gateway-client 0.10.0, lambdaorm 0.3.8, Diesel 2.4.1, SeaORM 2.0.4 (Rust 1.99)"
+ENV CLIENT="lambdaorm-data-gateway-client 0.10.0, lambdaorm 0.3.9, Diesel 2.4.1, SeaORM 2.0.4 (Rust 1.99)"
 CMD ["/app"]
