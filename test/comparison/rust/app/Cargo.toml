@@ -1,0 +1,23 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+lambdaorm-data-gateway-client = "=0.10.0"
+# λORM as a library, for ../../rust-direct. Without the drivers of the other databases
+lambdaorm = { version = "=0.3.9", default-features = false, features = ["postgres"] }
+h3lp = "=0.3.9"
+jiff = "0.2"
+diesel = { version = "=2.4.1", features = ["postgres", "r2d2", "chrono", "numeric"] }
+sea-orm = { version = "=2.0.4", features = ["sqlx-postgres", "runtime-tokio", "macros", "with-chrono", "with-rust_decimal"] }
+rust_decimal = { version = "1", features = ["db-diesel2-postgres"] }
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+futures = "0.3"
+async-trait = "0.1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+
+[profile.release]
+lto = "thin"

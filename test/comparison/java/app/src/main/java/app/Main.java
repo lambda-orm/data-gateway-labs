@@ -39,7 +39,8 @@ public final class Main {
 		String variant = test.get("variant").asText();
 		Integer batch = test.has("batch") ? test.get("batch").asInt() : null;
 		try (Reader reader = variant.equals("client") ? new ClientReader() : new JpaReader(variant, batch)) {
-			if (test.has("threads")) concurrent(test, reader);
+			if (test.has("count")) writes(test, reader);
+			else if (test.has("threads")) concurrent(test, reader);
 			else timed(test, reader);
 		} catch (Exception | OutOfMemoryError e) {
 			write(JSON.createObjectNode().put("id", id).put("run", 1).put("ms", 0).set("error", error(e)));
@@ -76,6 +77,37 @@ public final class Main {
 				.put("firstMs", ms).put("rows", result.rows).put("checksum", result.checksum));
 		}
 		end(test, start, executions + repeat, (cpu() - cpu) / repeat, (double) (reader.trips() - trips) / repeat);
+	}
+
+	/** As the reads, but each execution has its rows prepared before and checked after: neither its time nor its CPU count */
+	private static void writes(JsonNode test, Reader reader) throws Exception {
+		try (WriteTest write = new WriteTest(test, reader.writer())) {
+			long start = System.nanoTime();
+			int repeat = QUICK ? 1 : test.get("repeat").asInt();
+			int executions = 0;
+			int runs = 0;
+			double worked = 0;
+			double cpu = 0;
+			long trips = 0;
+			while (runs < repeat) {
+				boolean warm = executions > 0 && (QUICK || executions >= WARM_RUNS && worked >= WARM_MS || worked >= WARM_MOST_MS);
+				write.before();
+				double cpuBefore = cpu();
+				long tripsBefore = reader.trips();
+				long begin = System.nanoTime();
+				write.run();
+				double ms = millis(begin);
+				executions++;
+				worked += ms;
+				if (!warm) continue;
+				cpu += cpu() - cpuBefore;
+				trips += reader.trips() - tripsBefore;
+				Reader.Result result = write.after();
+				write(JSON.createObjectNode().put("id", test.get("id").asText()).put("run", ++runs).putNull("error").put("ms", ms)
+					.put("firstMs", ms).put("rows", result.rows).put("checksum", result.checksum));
+			}
+			end(test, start, executions, cpu / repeat, (double) trips / repeat);
+		}
 	}
 
 	private static void end(JsonNode test, long start, long executions, double cpuEach, double trips) throws IOException {

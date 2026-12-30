@@ -87,7 +87,7 @@ def cases():
         return write_json('cases.json', [])
     only = os.environ.get('ONLY', '')
     found = []
-    for path in [f"/queries/{lab['family']}.json"] if performance or comparison else sorted(glob.glob('/cases/*.json')):
+    for path in [f"/queries/{lab.get('queries', lab['family'])}.json"] if performance or comparison else sorted(glob.glob('/cases/*.json')):
         with open(path) as file:
             found += json.load(file)
     if comparison:      # the variants of a query run one after the other: what changes in the machine changes for all

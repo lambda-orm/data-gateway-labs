@@ -1,0 +1,33 @@
+# The ways of Rust to read the same PostgreSQL, with the services of every test (../../common/compose.yaml). ./start runs it
+name: dgw-test-comparison-rust-direct
+services:
+  # CPUSET_*: the fast cores that ../../common/comparison.sh gives to each one, in a machine that also has slow ones
+  database:
+    extends: { file: ../../common/compose.yaml, service: postgres-performance }
+    cpuset: ${CPUSET_DATABASE:-}
+  config: { extends: { file: ../../common/compose.yaml, service: config } }
+  # only to load the data, when they are not there
+  gateway:
+    extends: { file: ../../common/compose.yaml, service: gateway-performance }
+    cpuset: ${CPUSET_GATEWAY:-}
+  prepare: { extends: { file: ../../common/compose.yaml, service: prepare } }
+  run:
+    extends: { file: ../../common/compose.yaml, service: step }
+    build: ../rust/app
+    image: data-gateway-labs/test-comparison-rust
+    environment:
+      # both go straight to the database, from the same program as the one of ../rust
+      DATABASE_URL: postgres://lab:lab@database:5432/tpch
+      # the model that the step config writes, with its connection
+      LAMBDAORM_SCHEMA: /workspace/tpch/lambdaORM.yaml
+      CNN_TPCH: '{"host":"database","port":5432,"user":"lab","password":"lab","database":"tpch","max":10}'
+    volumes:
+      - workspace:/workspace:ro
+    # the same for all, and the same as in the other languages
+    cpus: 2
+    mem_limit: 4g
+    cpuset: ${CPUSET_PROGRAM:-}
+  report: { extends: { file: ../../common/compose.yaml, service: report } }
+volumes:
+  workspace:
+  tpch: { external: true, name: "dgw-test-tpch-sf${SF:-1}" }

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# λORM and the ORMs of each language, side by side: the last complete run of each lab. It leaves the table in results/, and prints where
+set -euo pipefail
+cd "$(dirname "$0")/.."
+file=comparison/results/compare_$(date +%Y-%m-%dT%H-%M-%S).md
+mkdir -p comparison/results
+docker run --rm -v "$PWD:/tests:ro" -v "$PWD/common/tools:/tools:ro" data-gateway-labs/test-tools python compare.py comparison > "$file" \
+  || { rm -f "$file"; exit 1; }
+echo "$PWD/$file"

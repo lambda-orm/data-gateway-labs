@@ -15,7 +15,7 @@ Hay cinco familias. Todas levantan una base de datos y la Data Gateway, y usan `
 | **2. Clientes** | el cliente de la gateway | el motor (PostgreSQL), los datos y los casos | ¿Todos los clientes dan el mismo resultado? |
 | **3. Rendimiento** | el lenguaje del cliente | PostgreSQL, los datos y las consultas grandes | ¿Cuánto tarda y cuánto consume cada lenguaje? |
 | **4. Concurrencia y escalado** | las llamadas a la vez y las réplicas de la gateway | PostgreSQL y la mezcla de consultas | ¿Cuánto aguanta, y mejora al agregar réplicas? |
-| **5. Comparación** | la librería de Java: cliente de λORM, proveedor de JPA de λORM o Hibernate | PostgreSQL, los datos y las consultas | ¿Cuánto cuesta λORM frente a Hibernate, y cuánto agrega JPA? |
+| **5. Comparación** | la librería, en cada lenguaje: el cliente de λORM o los ORM (Hibernate, Prisma, TypeORM, SQLAlchemy, EF Core, GORM, Diesel, SeaORM); en Java, también el proveedor de JPA | PostgreSQL, los datos y las consultas | ¿Cuánto cuesta λORM frente a los ORM de cada lenguaje, y cuánto agrega JPA? |
 
 **Todo corre con Docker Compose:** la base, la gateway, `dgw`, los clientes y la carga. En la máquina solo hace falta
 Docker.
@@ -183,7 +183,12 @@ test/
       README.md  start  stop  compose.yaml  lab.yaml  app/
     compare           la última corrida de cada lenguaje, lado a lado
   comparison/
-    java/             un programa con las tres variantes; su README tiene los resultados y las condiciones
+    README.md         los resultados entre lenguajes, las condiciones comunes, y los errores y mejoras de los clientes
+    java/  node/  python/  csharp/  go/  rust/
+      README.md       los resultados por tipo de consulta, cada consulta en λORM y en cada ORM, los errores y las mejoras
+      app/            un programa con todas las variantes: el cliente de λORM y los ORM del lenguaje
+    java-writes/      el programa de java, pero escribe: con su propia base
+    compare           la última corrida completa de cada lenguaje, lado a lado
   concurrency/
     load/  scale/  elastic/  consistency/
       README.md  start  stop  compose.yaml  lab.yaml
