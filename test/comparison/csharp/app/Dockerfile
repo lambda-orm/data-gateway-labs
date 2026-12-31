@@ -1,5 +1,5 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-ARG CLIENT_VERSION=0.10.0
+ARG CLIENT_VERSION=0.13.0
 ARG EFCORE_VERSION=10.0.16
 ARG NPGSQL_VERSION=10.0.4
 WORKDIR /src
@@ -10,7 +10,7 @@ COPY *.cs ./
 RUN dotnet publish -c Release -o /app -v quiet --nologo
 
 FROM mcr.microsoft.com/dotnet/runtime:10.0
-ARG CLIENT_VERSION=0.10.0
+ARG CLIENT_VERSION=0.13.0
 ARG EFCORE_VERSION=10.0.16
 ARG NPGSQL_VERSION=10.0.4
 COPY --from=build /app /app

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"net/http"
 	"os"
 	"sync/atomic"
 	"time"
@@ -19,10 +18,6 @@ type clientReader struct {
 }
 
 func openClient(ctx context.Context) (reader, error) {
-	// The client uses http.DefaultClient, that keeps only 2 free connections: from 32 callers on it opens and closes so many that
-	// the machine has no ports left (cannot assign requested address). It has no option for it, so the program changes the default
-	http.DefaultTransport.(*http.Transport).MaxIdleConns = 128
-	http.DefaultTransport.(*http.Transport).MaxIdleConnsPerHost = 128
 	client, err := gateway.Connect(ctx, os.Getenv("DATA_GATEWAY_URL"),
 		gateway.WithAPIKey(os.Getenv("DATA_GATEWAY_API_KEY")), gateway.WithTimeout(10*time.Minute))
 	return &clientReader{client: client}, err

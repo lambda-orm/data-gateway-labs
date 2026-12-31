@@ -15,8 +15,7 @@ program:
 
 ## Results
 
-Runs of 2026-12-29, at night, with the machine free. The gateway is the published one, 9.50.0. The client has changes that **are merged but not published yet**: with the
-published one, `./start` gives other times. What changed is in [Done](#done-and-not-published).
+Runs of 2026-12-31, in the morning, with the machine free and **everything published**: the gateway 9.52.1 and the client 0.13.0.
 
 Times in **milliseconds, the median: less is better**. `λORM / EF Core` is how many
 times the time of EF Core: `2.0×` is the double, `0.5×` the half.
@@ -27,12 +26,12 @@ The geometric mean of the queries of each type, and between brackets the lowest 
 
 | Type of query | What it is | λORM / EF Core |
 | --- | --- | ---: |
-| [Reads](#reads) | one call for each row, or a few rows | **1.4×** (0.9 to 2.2) |
+| [Reads](#reads) | one call for each row, or a few rows | **1.6×** (1.0 to 3.4) |
 | [Heavy queries](#heavy-queries) | 100 000 rows, and 1 000 000 by batches | **1.2×** (0.9 to 1.4) |
 | [Groups](#groups) | totals: the database does the work | **1.0×** (1.0 to 1.0) |
-| [Joins](#joins) | flat rows with columns of several tables | **1.1×** (1.0 to 1.2) |
-| [Includes](#includes) | entities with one relation | **0.4×** (0.1 to 1.0) |
-| [Includes of many levels](#includes-of-many-levels) | entities with relations of 4 and 5 levels | **0.5×** (0.4 to 0.6) |
+| [Joins](#joins) | flat rows with columns of several tables | **1.1×** (1.0 to 1.1) |
+| [Includes](#includes) | entities with one relation | **0.4×** (0.1 to 1.2) |
+| [Includes of many levels](#includes-of-many-levels) | entities with relations of 4 and 5 levels | **0.4×** (0.4 to 0.5) |
 
 In [concurrency](#concurrency), how many times the calls per second of the ORM: here **more is better** for λORM.
 
@@ -41,70 +40,70 @@ In [concurrency](#concurrency), how many times the calls per second of the ORM: 
 | 1 | 1.4× |
 | 8 | 3.0× |
 | 32 | 3.5× |
-| 128 | 3.4× |
+| 128 | 3.3× |
 
 ### What they say
 
-- **The reads of many rows are near EF Core**: 100 000 rows take 0.9 times as long, and the million by batches 1.4. The rows come in binary, straight into the classes.
-- **EF Core is faster in the small lists**: 2.2 times in 1 000 rows (2.9 ms against 1.3), and 1.3 in 10 000.
-- **`read.find` is about the same in both** (0.9×), with the gateway in the middle.
-- **The includes are where λORM wins the most**: the ones of many levels take from 0.4 to 0.6 times as long, and `include.many` 0.4, in one request. With the default of EF Core the parents
-  come again in each row, and the database and the program work more: in `deep.tree.1k`, 1.8 seconds of CPU against 0.7. `AsSplitQuery` could be better for EF Core there: it is only measured in
+- **The reads of many rows are near EF Core**: 10 000 rows take the same, 100 000 take 0.9 times as long, and the million by batches 1.4. The rows come in binary, straight into the classes.
+- **EF Core is faster in the small lists**: 1 000 rows take 3.4 ms with λORM and 1.0 with EF Core. With 3 columns, 100 000 rows take 1.3 times as long.
+- **`read.find` is about the same in both** (1.1×), with the gateway in the middle.
+- **The includes are where λORM wins the most**: the ones of many levels take from 0.4 to 0.5 times as long, and `include.many` 0.5, in one request. With the default of EF Core the parents
+  come again in each row, and the database and the program work more: in `deep.tree.1k`, 1.7 seconds of CPU against 0.7. `AsSplitQuery` could be better for EF Core there: it is only measured in
   `include.lazy.batch`.
-- **N+1:** in `include.lazy`, the 504 statements of EF Core take almost 18 times as long as the request of λORM. With the lines of all the orders together, both are about the same.
-- **When the database does the work, both are about the same**: the groups and most of the joins. `join.detail` takes 1.2 times as long.
+- **N+1:** in `include.lazy`, the 504 statements of EF Core take 14 times as long as the request of λORM. With the lines of all the orders together, EF Core is a little faster (1.2×).
+- **When the database does the work, both are about the same**: the groups and the joins.
 - **Concurrency:** λORM answers more calls in all the cases, and 3.5 times as many with 32 callers. With EF Core the database works at 3.6 of its 4 cores.
-- **λORM needs less memory** in almost all: 146 MB for 100 000 lines, against 201, and 76 by batches, against 121.
+- **λORM needs less memory** in almost all: 153 MB for 100 000 lines, against 201, and 76 by batches, against 122. Only in `deep.tree.1k` it needs more.
 
 ### Reads
 
 | Query | What it reads | λORM | EF Core | λORM / EF Core |
 | --- | --- | ---: | ---: | ---: |
-| [`read.find`](#readfind) | 500 orders, one call each, by their key | 43.2 | 48.4 | 0.9× |
-| [`read.rows.1k`](#readrows1k-readrows10k-and-readrows100k) | 1 000 lines with their 16 columns | 2.9 | 1.3 | 2.2× |
-| [`read.rows.10k`](#readrows1k-readrows10k-and-readrows100k) | 10 000 lines with their 16 columns | 13.6 | 10.7 | 1.3× |
+| [`read.find`](#readfind) | 500 orders, one call each, by their key | 40.1 | 35.2 | 1.1× |
+| [`read.rows.1k`](#readrows1k-readrows10k-and-readrows100k) | 1 000 lines with their 16 columns | 3.4 | 1.0 | 3.4× |
+| [`read.rows.10k`](#readrows1k-readrows10k-and-readrows100k) | 10 000 lines with their 16 columns | 11.3 | 11.0 | 1.0× |
 
 ### Heavy queries
 
 | Query | What it reads | λORM | EF Core | λORM / EF Core |
 | --- | --- | ---: | ---: | ---: |
-| [`read.rows.100k`](#readrows1k-readrows10k-and-readrows100k) | 100 000 lines with their 16 columns | 118 | 129 | 0.9× |
-| [`read.columns.100k`](#readcolumns100k) | 100 000 lines with 3 columns | 40.0 | 33.0 | 1.2× |
-| [`read.stream.1m`](#readstream1m) | 1 000 000 lines with their 16 columns, by batches | 1 359 | 956 | 1.4× |
+| [`read.rows.100k`](#readrows1k-readrows10k-and-readrows100k) | 100 000 lines with their 16 columns | 107 | 119 | 0.9× |
+| [`read.columns.100k`](#readcolumns100k) | 100 000 lines with 3 columns | 40.0 | 30.6 | 1.3× |
+| [`read.stream.1m`](#readstream1m) | 1 000 000 lines with their 16 columns, by batches | 1 259 | 889 | 1.4× |
 
 ### Groups
 
 | Query | What it reads | λORM | EF Core | λORM / EF Core |
 | --- | --- | ---: | ---: | ---: |
-| [`group.pricing`](#grouppricing) | Q1 of TPC-H: 10 totals of 5 900 000 lines, in 4 groups | 1 458 | 1 491 | 1.0× |
-| [`group.join`](#groupjoin) | the sales of a year by the nation of the supplier: 5 tables, 5 groups | 2 383 | 2 323 | 1.0× |
-| [`group.many`](#groupmany) | the totals of the customers with 10 orders or more: some 77 000 groups | 457 | 466 | 1.0× |
+| [`group.pricing`](#grouppricing) | Q1 of TPC-H: 10 totals of 5 900 000 lines, in 4 groups | 1 263 | 1 253 | 1.0× |
+| [`group.join`](#groupjoin) | the sales of a year by the nation of the supplier: 5 tables, 5 groups | 2 251 | 2 223 | 1.0× |
+| [`group.many`](#groupmany) | the totals of the customers with 10 orders or more: some 77 000 groups | 431 | 430 | 1.0× |
 
 ### Joins
 
 | Query | What it reads | λORM | EF Core | λORM / EF Core |
 | --- | --- | ---: | ---: | ---: |
-| [`join.detail`](#joindetail) | 20 000 lines with columns of 6 tables, in flat rows | 87.8 | 76.2 | 1.2× |
-| [`join.filter`](#joinfilter) | the lines of a month, a segment and a brand: the filters are of other tables | 78.4 | 69.4 | 1.1× |
-| [`join.top`](#jointop) | Q3 of TPC-H: the 10 orders not sent yet with the highest revenue | 220 | 218 | 1.0× |
+| [`join.detail`](#joindetail) | 20 000 lines with columns of 6 tables, in flat rows | 83.8 | 77.0 | 1.1× |
+| [`join.filter`](#joinfilter) | the lines of a month, a segment and a brand: the filters are of other tables | 74.4 | 67.4 | 1.1× |
+| [`join.top`](#jointop) | Q3 of TPC-H: the 10 orders not sent yet with the highest revenue | 207 | 198 | 1.0× |
 
 ### Includes
 
 | Query | What it reads | λORM | EF Core | λORM / EF Core |
 | --- | --- | ---: | ---: | ---: |
-| [`include.one`](#includeone) | 10 000 orders with their customer | 32.6 | 35.2 | 0.9× |
-| [`include.many`](#includemany) | 10 000 orders with their 40 000 lines | 76.6 | 172 | 0.4× |
-| [`include.lazy`](#includelazy) | 500 orders, and the lines of each when they are used (LAZY) | 6.0 | 106 | 0.1× |
-| [`include.lazy.batch`](#includelazybatch) | the same, with the lines of all the orders asked for together | 7.2 | 7.0 | 1.0× |
+| [`include.one`](#includeone) | 10 000 orders with their customer | 31.1 | 36.1 | 0.9× |
+| [`include.many`](#includemany) | 10 000 orders with their 40 000 lines | 73.8 | 160 | 0.5× |
+| [`include.lazy`](#includelazy) | 500 orders, and the lines of each when they are used (LAZY) | 5.7 | 81.7 | 0.1× |
+| [`include.lazy.batch`](#includelazybatch) | the same, with the lines of all the orders asked for together | 6.2 | 5.2 | 1.2× |
 
 ### Includes of many levels
 
 | Query | What it reads | λORM | EF Core | λORM / EF Core |
 | --- | --- | ---: | ---: | ---: |
-| [`deep.chain`](#deepchain) | 10 000 lines with their order, customer, part and supplier, up to the regions: 4 levels to one | 99.8 | 159 | 0.6× |
-| [`deep.tree.100`](#deeptree100-and-deeptree1k) | 100 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 13 000 objects | 33.7 | 79.1 | 0.4× |
-| [`deep.tree.1k`](#deeptree100-and-deeptree1k) | 1 000 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 130 000 objects | 272 | 747 | 0.4× |
-| [`deep.five`](#deepfive) | 20 suppliers with their 12 000 lines, the part, the order, its customer, nation and region: 5 levels | 106 | 246 | 0.4× |
+| [`deep.chain`](#deepchain) | 10 000 lines with their order, customer, part and supplier, up to the regions: 4 levels to one | 93.8 | 212 | 0.4× |
+| [`deep.tree.100`](#deeptree100-and-deeptree1k) | 100 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 13 000 objects | 33.0 | 71.1 | 0.5× |
+| [`deep.tree.1k`](#deeptree100-and-deeptree1k) | 1 000 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 130 000 objects | 266 | 724 | 0.4× |
+| [`deep.five`](#deepfive) | 20 suppliers with their 12 000 lines, the part, the order, its customer, nation and region: 5 levels | 102 | 237 | 0.4× |
 
 ### Concurrency
 
@@ -112,10 +111,10 @@ A mix of 5 small queries from several callers at the same time (tasks). **Calls 
 
 | Callers | λORM | EF Core | λORM: p50 / p95 | EF Core: p50 / p95 |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1 866 | 1 300 | 0.3 / 1.7 ms | 0.3 / 2.8 ms |
-| 8 | 10 038 | 3 294 | 0.4 / 2.7 ms | 0.6 / 5.7 ms |
-| 32 | 11 243 | 3 218 | 2.5 / 5.7 ms | 5.5 / 49.4 ms |
-| 128 | 11 072 | 3 267 | 11.3 / 15.4 ms | 27.5 / 71.0 ms |
+| 1 | 1 900 | 1 363 | 0.3 / 1.6 ms | 0.3 / 2.7 ms |
+| 8 | 10 314 | 3 404 | 0.4 / 2.6 ms | 0.5 / 5.5 ms |
+| 32 | 11 571 | 3 351 | 2.4 / 5.5 ms | 5.2 / 49.0 ms |
+| 128 | 11 316 | 3 441 | 11.1 / 15.2 ms | 25.3 / 69.4 ms |
 
 No call failed, and none gave another result under the load.
 
@@ -126,26 +125,26 @@ gateway and the database.** `MB` is the highest memory of the program.
 
 | Query | λORM: trips | EF Core: trips | λORM: CPU (ms) | EF Core: CPU (ms) | λORM: MB | EF Core: MB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `read.find` | 500 | 500 | 96.6 | 129 | 84.0 | 125 |
-| `read.rows.1k` | 1 | 1 | 3.6 | 3.8 | 78.0 | 125 |
-| `read.rows.10k` | 1 | 1 | 34.1 | 29.7 | 137 | 163 |
-| `read.rows.100k` | 1 | 1 | 365 | 305 | 146 | 201 |
-| `read.columns.100k` | 1 | 1 | 121 | 90.5 | 90.0 | 140 |
-| `read.stream.1m` | 1 | 1 | 3 447 | 2 829 | 76.0 | 121 |
-| `group.pricing` | 1 | 1 | 4 435 | 4 500 | 57.0 | 107 |
-| `group.join` | 1 | 1 | 2 495 | 2 429 | 57.0 | 109 |
-| `group.many` | 1 | 1 | 1 177 | 1 188 | 88.0 | 137 |
-| `join.detail` | 1 | 1 | 294 | 255 | 113 | 160 |
-| `join.filter` | 1 | 1 | 244 | 232 | 80.0 | 127 |
-| `join.top` | 1 | 1 | 633 | 631 | 64.0 | 109 |
-| `include.one` | 1 | 1 | 72.8 | 103 | 128 | 164 |
-| `include.many` | 1 | 1 | 207 | 370 | 162 | 173 |
-| `include.lazy` | 1 | 504 | 9.8 | 232 | 72.0 | 146 |
-| `include.lazy.batch` | 1 | 2 | 10.6 | 13.7 | 71.0 | 133 |
-| `deep.chain` | 1 | 1 | 188 | 454 | 160 | 188 |
-| `deep.tree.100` | 1 | 1 | 59.7 | 176 | 89.0 | 132 |
-| `deep.tree.1k` | 1 | 1 | 679 | 1 768 | 225 | 226 |
-| `deep.five` | 1 | 1 | 218 | 499 | 160 | 184 |
+| `read.find` | 500 | 500 | 93.4 | 100 | 85.0 | 125 |
+| `read.rows.1k` | 1 | 1 | 3.6 | 3.4 | 79.0 | 126 |
+| `read.rows.10k` | 1 | 1 | 30.8 | 31.1 | 134 | 164 |
+| `read.rows.100k` | 1 | 1 | 345 | 265 | 153 | 201 |
+| `read.columns.100k` | 1 | 1 | 114 | 76.1 | 91.0 | 139 |
+| `read.stream.1m` | 1 | 1 | 3 196 | 2 672 | 76.0 | 122 |
+| `group.pricing` | 1 | 1 | 3 844 | 3 839 | 57.0 | 106 |
+| `group.join` | 1 | 1 | 2 365 | 2 304 | 57.0 | 108 |
+| `group.many` | 1 | 1 | 1 090 | 1 102 | 87.0 | 137 |
+| `join.detail` | 1 | 1 | 281 | 249 | 122 | 162 |
+| `join.filter` | 1 | 1 | 226 | 218 | 80.0 | 127 |
+| `join.top` | 1 | 1 | 595 | 593 | 65.0 | 114 |
+| `include.one` | 1 | 1 | 69.9 | 99.6 | 128 | 166 |
+| `include.many` | 1 | 1 | 204 | 359 | 161 | 173 |
+| `include.lazy` | 1 | 504 | 9.6 | 195 | 73.0 | 152 |
+| `include.lazy.batch` | 1 | 2 | 9.5 | 11.7 | 72.0 | 133 |
+| `deep.chain` | 1 | 1 | 179 | 561 | 157 | 185 |
+| `deep.tree.100` | 1 | 1 | 57.6 | 172 | 90.0 | 133 |
+| `deep.tree.1k` | 1 | 1 | 655 | 1 685 | 232 | 216 |
+| `deep.five` | 1 | 1 | 211 | 489 | 158 | 185 |
 
 ## How each one reads
 
@@ -162,14 +161,14 @@ Found with this test and reading the code of the client, to work on them later. 
 
 None found: all the results are the expected ones, and no call failed.
 
-### Done and not published
+### Done
 
 | What | What it gave |
 |---|---|
 | The rows are decoded while they arrive, from the bytes into the classes, also in the streams. The answer was a `string` and a tree of `JsonNode` first | With the next one: `read.rows.100k`, from 605 ms and 1 060 MB to 103 ms and 144 MB |
 | The rows in binary (`application/vnd.lambdaorm.rows`), straight into the classes. An older gateway answers JSON, as before | `read.stream.1m`, from 3 294 ms to 1 267; `include.many`, from 319 to 92.5 |
 
-The times are of the morning of 2026-12-29. Before is a run of that morning with the published client and an earlier build of the gateway. EF Core took from 0.7 to 0.9 times as long in the second one, because the machine was less busy: that part is not of the changes.
+All of it is in the client since 0.11.0. The times are of the morning of 2026-12-29, not of the tables of above. Before is a run of that morning with the client 0.10.0 and an earlier build of the gateway. EF Core took from 0.7 to 0.9 times as long in the second one, because the machine was less busy: that part is not of the changes.
 
 ### Opportunities
 
@@ -181,9 +180,9 @@ The times are of the morning of 2026-12-29. Before is a run of that morning with
 
 | | |
 |---|---|
-| Date | 2026-12-29 |
-| Gateway | 9.50.0 |
-| Program | LambdaOrm.DataGateway.Client 0.10.0 with the changes not published yet, EF Core 10.0.16 with Npgsql 10.0.4 (.NET 10) |
+| Date | 2026-12-31 |
+| Gateway | 9.52.1 |
+| Program | LambdaOrm.DataGateway.Client 0.13.0, EF Core 10.0.16 with Npgsql 10.0.4 (.NET 10) |
 | Database | PostgreSQL 17 (`postgres:17-alpine`) |
 | Data | TPC-H, scale factor 1: 6 000 000 lines, 1 500 000 orders, 150 000 customers |
 | Machine | Intel Core i7-14700HX (28 threads), 31 GB, Linux, Docker 29.1.3 |
