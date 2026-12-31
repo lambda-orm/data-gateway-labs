@@ -842,21 +842,19 @@ What is left for the client of Java and its provider of JPA, on 2026-12-31. The 
 
 ### Bugs
 
-None known in the common client. In the provider of JPA, 144 of the 2 130 tests of its TCK fail. The whole list is in `packages/client-java/jpa/tck/TCK_STATUS.md` of
-data-gateway. Some 16 fail because the gateway does not run the SQL of a client, on purpose; others need [a part that was left out](#parts-of-jpa-left-out). These look like
-errors, or parts not noted before. The number is how many tests fail with that message:
+None known in the common client. In the provider of JPA, these look like errors, or parts not noted before. Each one is still to be reproduced with a test of
+its own. The SQL of a client is not here: the gateway does not run it, on purpose. Others need [a part that was left out](#parts-of-jpa-left-out).
 
-| | What fails | Tests |
-|---|---|--:|
-| **B1** | The minutes of a time: `cannot cast type time without time zone to timestamp without time zone` | 3 |
-| **B2** | `LOCATE` with an integer: `operator does not exist: integer + text` | 2 |
-| **B3** | The product of two integers as `BigInteger`: `integer out of range` | 1 |
-| **B4** | The type of the numbers in Criteria: `sumAsDouble`, `toFloat`, `toBigDecimal` and `prod` | 4 |
-| **B5** | A date and time: `DateTimeEntity.getId()` is null | 1 |
-| **B6** | The generation of the schema with `@OrderColumn`: `property fkMgr not found in employee` | 1 |
-| **B7** | `getSingleResult` of a stored procedure | 3 |
-| **B8** | Subqueries, that λORM does not have, and `TREAT` in Criteria | 3 |
-| **B9** | Queries of JPQL and of Criteria with another result (`queryTest17`, `32`, `43`, `61`, `71`…): the cause of each one is not known | 15 in `core.query`; `core.criteriaapi` has 48 with the ones above |
+| | What fails |
+|---|---|
+| **B1** | The minutes of a time: PostgreSQL can't cast a `time` to a `timestamp` |
+| **B2** | `LOCATE` with an integer: PostgreSQL has no `integer + text` |
+| **B3** | The product of two integers as `BigInteger`: out of the range of an integer |
+| **B4** | The type of the numbers in Criteria: `sumAsDouble`, `toFloat`, `toBigDecimal` and `prod` |
+| **B5** | The generated id of an entity with dates and times: null |
+| **B6** | The generation of the schema with `@OrderColumn`: a property is not found |
+| **B7** | `getSingleResult` of a stored procedure |
+| **B8** | Subqueries in `CriteriaUpdate` and `CriteriaDelete`, and `TREAT` in Criteria |
 
 ### Performance
 
@@ -892,4 +890,4 @@ They were left out on purpose, because they are complex or little used. The reas
 | Cache | the second level cache, and its invalidation with subscriptions |
 | Platforms | listeners created by CDI; `module-info.java`; the native image of GraalVM |
 | Other clients | a `version` property checked by λORM: today only the provider of JPA checks it |
-| Others | the module of Jackson for collections that are not loaded; the rest of the TCK, and its certification |
+| Others | the module of Jackson for collections that are not loaded |
