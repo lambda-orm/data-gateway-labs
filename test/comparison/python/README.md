@@ -178,7 +178,7 @@ The first ones are the ones that should give the most.
 |---|---|---|---|
 | **O1** | Make the dataclasses in the client, with their dates and their relations. Today `factory` receives a `dict` and the program writes a `__post_init__` in each class | The use of the client, and the reads | Seen writing this program |
 | **O2** | Use `orjson` when it is installed, instead of `json` | All that brings rows, until the binary format | A supposition: it has to be measured |
-| **O3** | Read the rows in binary (`application/vnd.lambdaorm.rows`, `docs/ROWS_FORMAT.md` of data-gateway), straight into the dataclasses. The gateway already sends it: the names of the columns go once, and so does an object that is in several rows. The clients of Java, C#, Go and Rust do it. **It may not be worth it here**: `json` is written in C, and a reader of the binary format written in Python would probably be slower: it needs an extension, or one in Rust shared with the other clients | All that brings rows, and the includes the most | A supposition: it has to be measured |
+| **O3** | Read the rows in binary (`application/vnd.lambdaorm.rows`, `docs/ROWS_FORMAT.md` of data-gateway), with a reader that is compiled. The clients of Java, C#, Go and Rust do it. It needs a package for each system: **O2** has to be measured first | All that brings many rows, and the includes | Measured on 2026-12-31 with a reader of test in C: `read.rows.100k` takes 0.51 times as long, `include.many` 0.59 and `deep.chain` 0.57. With one in pure Python, reading the answer takes from 2 to 4 times as long as with `json` |
 
 ## The conditions
 
