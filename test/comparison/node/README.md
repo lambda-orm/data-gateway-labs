@@ -16,7 +16,10 @@ program:
 
 ## Results
 
-Runs of 2026-12-31, in the morning, with the machine free and **everything published**: the gateway 9.52.1 and the client 0.16.0.
+Run of 2026-12-31, from 18:24 to 18:42, with the machine free and **everything published**: the gateway 9.52.1 and the client 0.17.0, that reads the rows in binary.
+
+Against the run of that morning with the client 0.16.0, that read JSON, λORM takes 0.7 times as long in the includes and 0.75 in the heavy queries, and
+answers 1.15 times as many calls with 32 callers. Prisma and TypeORM gave the same in both (3 % slower in this one).
 
 Times in **milliseconds, the median: less is better**. `λORM / Prisma` is how many
 times the time of Prisma: `2.0×` is the double, `0.5×` the half.
@@ -27,32 +30,32 @@ The geometric mean of the queries of each type, and between brackets the lowest 
 
 | Type of query | What it is | λORM / Prisma | λORM / TypeORM |
 | --- | --- | ---: | ---: |
-| [Reads](#reads) | one call for each row, or a few rows | **0.9×** (0.6 to 1.2) | **0.9×** (0.6 to 1.3) |
-| [Heavy queries](#heavy-queries) | 100 000 rows, and 1 000 000 by batches | **0.6×** (0.4 to 0.7) | **0.6×** (0.5 to 0.6) |
+| [Reads](#reads) | one call for each row, or a few rows | **0.8×** (0.4 to 1.2) | **0.8×** (0.4 to 1.4) |
+| [Heavy queries](#heavy-queries) | 100 000 rows, and 1 000 000 by batches | **0.4×** (0.4 to 0.4) | **0.4×** (0.4 to 0.5) |
 | [Groups](#groups) | totals: the database does the work | **1.0×** (0.9 to 1.0) | **1.0×** (1.0 to 1.0) |
-| [Joins](#joins) | flat rows with columns of several tables | **0.9×** (0.7 to 1.0) | **1.1×** (1.0 to 1.2) |
-| [Includes](#includes) | entities with one relation | **0.5×** (0.2 to 0.9) | **0.6×** (0.2 to 1.0) |
-| [Includes of many levels](#includes-of-many-levels) | entities with relations of 4 and 5 levels | **0.9×** (0.8 to 1.1) | **0.7×** (0.6 to 0.8) |
+| [Joins](#joins) | flat rows with columns of several tables | **0.9×** (0.7 to 1.1) | **1.1×** (1.0 to 1.1) |
+| [Includes](#includes) | entities with one relation | **0.3×** (0.1 to 0.7) | **0.4×** (0.1 to 0.8) |
+| [Includes of many levels](#includes-of-many-levels) | entities with relations of 4 and 5 levels | **0.6×** (0.5 to 0.7) | **0.5×** (0.4 to 0.6) |
 
 In [concurrency](#concurrency), how many times the calls per second of the ORM: here **more is better** for λORM.
 
 | Callers | λORM / Prisma | λORM / TypeORM |
 | ---: | ---: | ---: |
-| 1 | 0.9× | 1.4× |
-| 8 | 2.7× | 2.9× |
-| 32 | 3.8× | 4.1× |
-| 128 | 4.0× | 4.2× |
+| 1 | 1.1× | 1.7× |
+| 8 | 3.5× | 3.9× |
+| 32 | 4.5× | 4.8× |
+| 128 | 4.6× | 5.0× |
 
 ### What they say
 
-- **λORM is faster than both in most of the reads of many rows and in the includes.** In Node.js reading JSON is cheap, because `JSON.parse` is native code, and the ORMs make each object in JavaScript.
-- **The includes are where it wins the most**: `include.many` takes 0.5 times as long as Prisma and 0.6 as TypeORM; `deep.tree.1k`, 0.8 and 0.7. Only in `deep.chain` and `deep.tree.100` is Prisma about as fast.
-- **N+1:** in `include.lazy` the 504 statements take about 5 times as long as the request of λORM. With the lines of all the orders together, the three are about the same.
-- **`read.find` is no longer so weak**: each call takes 0.09 ms, 1.2 times as long as Prisma and 1.3 as TypeORM. In the run of 2026-12-29 it took 83 ms, and now 47. Since then the client was
+- **λORM is faster than both in the reads of many rows and in the includes.** The rows come in binary, and the client makes each object straight from them.
+- **The includes are where it wins the most**: `include.many` takes 0.3 times as long as both; `deep.tree.1k`, 0.5.
+- **N+1:** in `include.lazy` the 504 statements take about 7 times as long as the request of λORM. With the lines of all the orders together, λORM is a little faster (0.7 and 0.8).
+- **`read.find` is no longer so weak**: each call takes 0.10 ms, 1.2 times as long as Prisma and 1.4 as TypeORM. In the run of 2026-12-29 it took 83 ms, and now 48. Since then the client was
   published and the gateway is another: how much each one gives was not measured apart.
-- **`join.detail`** is slower than TypeORM (1.2×), that gives rows and not entities there.
+- **`join.detail`** takes 1.1 times as long as TypeORM, that gives rows and not entities there.
 - **When the database does the work, the three are the same**: the groups, `join.filter` and `join.top`.
-- **Concurrency:** with one caller Prisma answers a few more calls. From 8 on λORM answers from 2.7 to 4.2 times as many as the others, with a lower p95: with 32, 10 300 per second. They were 5 600 in
+- **Concurrency:** with one caller λORM answers about as many calls as Prisma. From 8 on it answers from 3.5 to 5.0 times as many as the others, with a lower p95: with 32, 11 800 per second. They were 5 600 in
   the run of 2026-12-29.
 - **They do not give the same objects**: the dates of λORM and TypeORM are text, and Prisma makes a `Date` of each one. A part of the difference with Prisma is that.
 
@@ -60,51 +63,51 @@ In [concurrency](#concurrency), how many times the calls per second of the ORM: 
 
 | Query | What it reads | λORM | Prisma | TypeORM | λORM / Prisma | λORM / TypeORM |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| [`read.find`](#readfind) | 500 orders, one call each, by their key | 47.0 | 38.7 | 34.9 | 1.2× | 1.3× |
-| [`read.rows.1k`](#readrows1k-readrows10k-and-readrows100k) | 1 000 lines with their 16 columns | 3.9 | 3.6 | 3.9 | 1.1× | 1.0× |
-| [`read.rows.10k`](#readrows1k-readrows10k-and-readrows100k) | 10 000 lines with their 16 columns | 22.7 | 37.1 | 39.0 | 0.6× | 0.6× |
+| [`read.find`](#readfind) | 500 orders, one call each, by their key | 48.4 | 39.1 | 35.4 | 1.2× | 1.4× |
+| [`read.rows.1k`](#readrows1k-readrows10k-and-readrows100k) | 1 000 lines with their 16 columns | 3.1 | 3.5 | 3.7 | 0.9× | 0.8× |
+| [`read.rows.10k`](#readrows1k-readrows10k-and-readrows100k) | 10 000 lines with their 16 columns | 16.1 | 37.7 | 37.7 | 0.4× | 0.4× |
 
 ### Heavy queries
 
 | Query | What it reads | λORM | Prisma | TypeORM | λORM / Prisma | λORM / TypeORM |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| [`read.rows.100k`](#readrows1k-readrows10k-and-readrows100k) | 100 000 lines with their 16 columns | 274 | 388 | 422 | 0.7× | 0.6× |
-| [`read.columns.100k`](#readcolumns100k) | 100 000 lines with 3 columns | 49.8 | 75.9 | 89.0 | 0.7× | 0.6× |
-| [`read.stream.1m`](#readstream1m) | 1 000 000 lines with their 16 columns, by batches | 1 564 | 4 150 | 3 014 | 0.4× | 0.5× |
+| [`read.rows.100k`](#readrows1k-readrows10k-and-readrows100k) | 100 000 lines with their 16 columns | 168 | 400 | 413 | 0.4× | 0.4× |
+| [`read.columns.100k`](#readcolumns100k) | 100 000 lines with 3 columns | 33.8 | 80.1 | 95.0 | 0.4× | 0.4× |
+| [`read.stream.1m`](#readstream1m) | 1 000 000 lines with their 16 columns, by batches | 1 601 | 4 137 | 2 939 | 0.4× | 0.5× |
 
 ### Groups
 
 | Query | What it reads | λORM | Prisma | TypeORM | λORM / Prisma | λORM / TypeORM |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| [`group.pricing`](#grouppricing) | Q1 of TPC-H: 10 totals of 5 900 000 lines, in 4 groups | 1 252 | 1 236 | 1 261 | 1.0× | 1.0× |
-| [`group.join`](#groupjoin) | the sales of a year by the nation of the supplier: 5 tables, 5 groups | 2 254 | 2 187 | 2 225 | 1.0× | 1.0× |
-| [`group.many`](#groupmany) | the totals of the customers with 10 orders or more: some 77 000 groups | 450 | 476 | 430 | 0.9× | 1.0× |
+| [`group.pricing`](#grouppricing) | Q1 of TPC-H: 10 totals of 5 900 000 lines, in 4 groups | 1 309 | 1 344 | 1 305 | 1.0× | 1.0× |
+| [`group.join`](#groupjoin) | the sales of a year by the nation of the supplier: 5 tables, 5 groups | 2 301 | 2 267 | 2 305 | 1.0× | 1.0× |
+| [`group.many`](#groupmany) | the totals of the customers with 10 orders or more: some 77 000 groups | 443 | 490 | 438 | 0.9× | 1.0× |
 
 ### Joins
 
 | Query | What it reads | λORM | Prisma | TypeORM | λORM / Prisma | λORM / TypeORM |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| [`join.detail`](#joindetail) | 20 000 lines with columns of 6 tables, in flat rows | 95.8 | 129 | 78.4 | 0.7× | 1.2× |
-| [`join.filter`](#joinfilter) | the lines of a month, a segment and a brand: the filters are of other tables | 74.3 | 73.0 | 65.7 | 1.0× | 1.1× |
-| [`join.top`](#jointop) | Q3 of TPC-H: the 10 orders not sent yet with the highest revenue | 208 | 205 | 202 | 1.0× | 1.0× |
+| [`join.detail`](#joindetail) | 20 000 lines with columns of 6 tables, in flat rows | 93.3 | 138 | 81.3 | 0.7× | 1.1× |
+| [`join.filter`](#joinfilter) | the lines of a month, a segment and a brand: the filters are of other tables | 74.5 | 70.1 | 65.2 | 1.1× | 1.1× |
+| [`join.top`](#jointop) | Q3 of TPC-H: the 10 orders not sent yet with the highest revenue | 204 | 209 | 206 | 1.0× | 1.0× |
 
 ### Includes
 
 | Query | What it reads | λORM | Prisma | TypeORM | λORM / Prisma | λORM / TypeORM |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| [`include.one`](#includeone) | 10 000 orders with their customer | 41.4 | 60.6 | 43.3 | 0.7× | 1.0× |
-| [`include.many`](#includemany) | 10 000 orders with their 40 000 lines | 144 | 297 | 246 | 0.5× | 0.6× |
-| [`include.lazy`](#includelazy) | 500 orders, and the lines of each when they are used (LAZY) | 10.2 | 50.1 | 53.1 | 0.2× | 0.2× |
-| [`include.lazy.batch`](#includelazybatch) | the same, with the lines of all the orders asked for together | 9.5 | 10.3 | 10.0 | 0.9× | 0.9× |
+| [`include.one`](#includeone) | 10 000 orders with their customer | 30.3 | 55.6 | 46.7 | 0.5× | 0.6× |
+| [`include.many`](#includemany) | 10 000 orders with their 40 000 lines | 86.5 | 308 | 251 | 0.3× | 0.3× |
+| [`include.lazy`](#includelazy) | 500 orders, and the lines of each when they are used (LAZY) | 6.9 | 49.3 | 54.1 | 0.1× | 0.1× |
+| [`include.lazy.batch`](#includelazybatch) | the same, with the lines of all the orders asked for together | 7.9 | 11.6 | 10.3 | 0.7× | 0.8× |
 
 ### Includes of many levels
 
 | Query | What it reads | λORM | Prisma | TypeORM | λORM / Prisma | λORM / TypeORM |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| [`deep.chain`](#deepchain) | 10 000 lines with their order, customer, part and supplier, up to the regions: 4 levels to one | 156 | 141 | 251 | 1.1× | 0.6× |
-| [`deep.tree.100`](#deeptree100-and-deeptree1k) | 100 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 13 000 objects | 43.2 | 45.6 | 55.0 | 0.9× | 0.8× |
-| [`deep.tree.1k`](#deeptree100-and-deeptree1k) | 1 000 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 130 000 objects | 436 | 551 | 582 | 0.8× | 0.7× |
-| [`deep.five`](#deepfive) | 20 suppliers with their 12 000 lines, the part, the order, its customer, nation and region: 5 levels | 167 | 180 | 216 | 0.9× | 0.8× |
+| [`deep.chain`](#deepchain) | 10 000 lines with their order, customer, part and supplier, up to the regions: 4 levels to one | 87.5 | 155 | 249 | 0.6× | 0.4× |
+| [`deep.tree.100`](#deeptree100-and-deeptree1k) | 100 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 13 000 objects | 36.0 | 48.5 | 57.3 | 0.7× | 0.6× |
+| [`deep.tree.1k`](#deeptree100-and-deeptree1k) | 1 000 customers with their nation, region, orders, lines, parts and suppliers: 4 levels, 130 000 objects | 292 | 561 | 622 | 0.5× | 0.5× |
+| [`deep.five`](#deepfive) | 20 suppliers with their 12 000 lines, the part, the order, its customer, nation and region: 5 levels | 124 | 194 | 219 | 0.6× | 0.6× |
 
 ### Concurrency
 
@@ -112,10 +115,10 @@ A mix of 5 small queries from several callers at the same time (promises, in one
 
 | Callers | λORM | Prisma | TypeORM | λORM: p50 / p95 | Prisma: p50 / p95 | TypeORM: p50 / p95 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1 650 | 1 790 | 1 167 | 0.3 / 1.9 ms | 0.3 / 1.8 ms | 0.5 / 2.6 ms |
-| 8 | 7 530 | 2 795 | 2 562 | 0.6 / 3.2 ms | 2.1 / 7.6 ms | 1.6 / 9.5 ms |
-| 32 | 10 305 | 2 729 | 2 515 | 2.7 / 6.1 ms | 9.3 / 28.6 ms | 9.9 / 30.9 ms |
-| 128 | 10 196 | 2 571 | 2 437 | 12.3 / 16.8 ms | 38.2 / 114.3 ms | 53.2 / 70.3 ms |
+| 1 | 1 847 | 1 720 | 1 096 | 0.3 / 1.6 ms | 0.3 / 1.8 ms | 0.6 / 2.7 ms |
+| 8 | 9 466 | 2 732 | 2 449 | 0.5 / 2.6 ms | 2.1 / 7.8 ms | 1.8 / 9.8 ms |
+| 32 | 11 810 | 2 645 | 2 484 | 2.4 / 5.2 ms | 9.2 / 31.2 ms | 10.8 / 28.7 ms |
+| 128 | 11 460 | 2 474 | 2 310 | 11.0 / 14.9 ms | 40.0 / 117.8 ms | 55.0 / 74.5 ms |
 
 No call failed, and none gave another result under the load.
 
@@ -126,26 +129,26 @@ gateway and the database.** `MB` is the highest memory of the program.
 
 | Query | λORM: trips | Prisma: trips | TypeORM: trips | λORM: CPU (ms) | Prisma: CPU (ms) | TypeORM: CPU (ms) | λORM: MB | Prisma: MB | TypeORM: MB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `read.find` | 500 | 500 | 500 | 57.5 | 45.6 | 37.6 | 81.0 | 163 | 124 |
-| `read.rows.1k` | 1 | 1 | 1 | 4.7 | 5.1 | 5.8 | 100 | 188 | 148 |
-| `read.rows.10k` | 1 | 1 | 1 | 46.3 | 69.2 | 62.4 | 162 | 274 | 193 |
-| `read.rows.100k` | 1 | 1 | 1 | 639 | 654 | 643 | 372 | 720 | 498 |
-| `read.columns.100k` | 1 | 1 | 1 | 105 | 148 | 147 | 194 | 283 | 241 |
-| `read.stream.1m` | 1 | 100 | 1 | 5 107 | 7 151 | 3 843 | 120 | 319 | 101 |
-| `group.pricing` | 1 | 1 | 1 | 3 810 | 3 795 | 3 833 | 68.0 | 90.0 | 73.0 |
-| `group.join` | 1 | 1 | 1 | 2 337 | 2 266 | 2 280 | 68.0 | 90.0 | 77.0 |
-| `group.many` | 1 | 1 | 1 | 1 072 | 1 194 | 1 066 | 149 | 344 | 152 |
-| `join.detail` | 1 | 6 | 1 | 292 | 252 | 250 | 174 | 717 | 148 |
-| `join.filter` | 1 | 6 | 1 | 218 | 202 | 190 | 91.0 | 170 | 102 |
-| `join.top` | 1 | 1 | 1 | 578 | 573 | 572 | 69.0 | 92.0 | 75.0 |
-| `include.one` | 1 | 2 | 1 | 74.3 | 109 | 79.7 | 162 | 405 | 180 |
-| `include.many` | 1 | 2 | 1 | 282 | 778 | 454 | 370 | 354 | 361 |
-| `include.lazy` | 1 | 504 | 504 | 12.7 | 58.3 | 63.1 | 105 | 190 | 146 |
-| `include.lazy.batch` | 1 | 2 | 2 | 12.4 | 17.4 | 13.6 | 106 | 215 | 158 |
-| `deep.chain` | 1 | 9 | 1 | 251 | 275 | 414 | 351 | 479 | 145 |
-| `deep.tree.100` | 1 | 7 | 1 | 62.5 | 85.5 | 94.5 | 153 | 276 | 174 |
-| `deep.tree.1k` | 1 | 13 | 1 | 875 | 1 213 | 1 048 | 357 | 625 | 388 |
-| `deep.five` | 1 | 7 | 1 | 285 | 311 | 369 | 351 | 547 | 266 |
+| `read.find` | 500 | 500 | 500 | 60.1 | 43.5 | 39.4 | 81.0 | 164 | 121 |
+| `read.rows.1k` | 1 | 1 | 1 | 3.5 | 5.5 | 6.8 | 85.0 | 188 | 152 |
+| `read.rows.10k` | 1 | 1 | 1 | 31.5 | 66.3 | 60.8 | 121 | 279 | 194 |
+| `read.rows.100k` | 1 | 1 | 1 | 385 | 685 | 621 | 347 | 808 | 497 |
+| `read.columns.100k` | 1 | 1 | 1 | 80.8 | 154 | 158 | 151 | 282 | 260 |
+| `read.stream.1m` | 1 | 100 | 1 | 5 196 | 6 849 | 3 780 | 131 | 327 | 101 |
+| `group.pricing` | 1 | 1 | 1 | 4 007 | 4 038 | 3 994 | 68.0 | 91.0 | 75.0 |
+| `group.join` | 1 | 1 | 1 | 2 390 | 2 349 | 2 352 | 68.0 | 91.0 | 77.0 |
+| `group.many` | 1 | 1 | 1 | 1 080 | 1 202 | 1 097 | 153 | 345 | 163 |
+| `join.detail` | 1 | 6 | 1 | 269 | 263 | 256 | 143 | 635 | 147 |
+| `join.filter` | 1 | 6 | 1 | 220 | 200 | 192 | 81.0 | 168 | 108 |
+| `join.top` | 1 | 1 | 1 | 584 | 584 | 580 | 70.0 | 92.0 | 77.0 |
+| `include.one` | 1 | 2 | 1 | 61.8 | 91.6 | 86.6 | 149 | 397 | 179 |
+| `include.many` | 1 | 2 | 1 | 219 | 778 | 478 | 228 | 408 | 368 |
+| `include.lazy` | 1 | 504 | 504 | 9.3 | 58.5 | 65.8 | 87.0 | 189 | 145 |
+| `include.lazy.batch` | 1 | 2 | 2 | 9.8 | 17.9 | 15.3 | 89.0 | 211 | 154 |
+| `deep.chain` | 1 | 9 | 1 | 181 | 288 | 413 | 250 | 480 | 147 |
+| `deep.tree.100` | 1 | 7 | 1 | 59.2 | 88.1 | 97.4 | 144 | 245 | 170 |
+| `deep.tree.1k` | 1 | 13 | 1 | 669 | 1 233 | 1 080 | 390 | 668 | 490 |
+| `deep.five` | 1 | 7 | 1 | 231 | 320 | 373 | 241 | 492 | 248 |
 
 ## How each one reads
 
@@ -175,7 +178,7 @@ The first ones are the ones that should give the most.
 | **O2** | Give the dates as `Date` when the program asks for it: today they are text, and the program has to change them | The use of the client, not its time | Seen in the results |
 | **O3** | **Done in 0.14.0:** `node:http`, on connections kept open, instead of `fetch`, that adds work to each call | `read.find` and the concurrency | Measured on 2026-12-29: `read.find` went from 99.9 ms to 83.2, but Prisma and TypeORM also took from 0.89 to 0.90 times as long: a part is of the machine |
 | **O4** | Measure if compressed answers are good, and in which network. The gateway does not compress them (seen with 9.52.1), though this client already accepts them. In a fast network it is CPU in both sides; in a slow one it helps | The large answers, in a slow network | Seen in the answers: none came compressed. What it would give is not measured |
-| **O5** | Read the rows in binary (`application/vnd.lambdaorm.rows`, `docs/ROWS_FORMAT.md` of data-gateway), straight into the objects. The clients of Java, C#, Go and Rust do it | The large reads and the includes | Measured on 2026-12-31 with a client that is not published: `read.rows.100k` takes 0.59 times as long, `include.many` 0.58 and `deep.chain` 0.58. `read.find` and the calls per second, the same |
+| **O5** | **Done in 0.17.0:** read the rows in binary (`application/vnd.lambdaorm.rows`, `docs/ROWS_FORMAT.md` of data-gateway), straight into the objects. The clients of Java, C#, Go and Rust do it | The large reads and the includes | Measured on 2026-12-31, against the client 0.16.0: `read.rows.100k` takes 0.61 times as long, `include.many` 0.60 and `deep.chain` 0.56. `read.find`, the same |
 
 ## The conditions
 
@@ -183,7 +186,7 @@ The first ones are the ones that should give the most.
 |---|---|
 | Date | 2026-12-31 |
 | Gateway | 9.52.1 |
-| Program | data-gateway-client-node 0.16.0, Prisma 7.10.1, TypeORM 1.1.4 (Node 22) |
+| Program | data-gateway-client-node 0.17.0, Prisma 7.10.1, TypeORM 1.1.4 (Node 22) |
 | Database | PostgreSQL 17 (`postgres:17-alpine`) |
 | Data | TPC-H, scale factor 1: 6 000 000 lines, 1 500 000 orders, 150 000 customers |
 | Machine | Intel Core i7-14700HX (28 threads), 31 GB, Linux, Docker 29.1.3 |

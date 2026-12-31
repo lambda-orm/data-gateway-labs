@@ -20,18 +20,20 @@ query is written in λORM and in each ORM, and the bugs and opportunities that i
 
 ## Results
 
-Runs of 2026-12-31, from 07:03 to 08:42, one after the other and with the machine free. **Everything is published**: the gateway 9.52.1, with λORM 0.3.11, and the clients of the day before:
+Runs of 2026-12-31, from 07:03 to 08:42, one after the other and with the machine free. **Everything is published**: the gateway 9.52.1, with λORM 0.3.11, and these clients:
 
 | Client | Version |
 |---|---|
 | Java, and its provider of JPA | 0.12.0 and 0.5.0 |
-| Node.js | 0.16.0 |
+| Node.js | 0.17.0 |
 | Python | 0.8.0 |
 | C# | 0.13.0 |
 | Go | 0.16.0 |
 | Rust | 0.13.0 |
 
-**The clients of Java, C#, Go and Rust read the rows in binary.** The ones of Python and Node.js read JSON, and keep their connections open.
+**Node.js was measured again** the same day, from 18:24 to 18:42, with the client 0.17.0, that was published after the others. Prisma and TypeORM gave the same as in the morning (3 % slower), so its numbers can be read with the ones of the other languages.
+
+**All the clients read the rows in binary, except the one of Python**, that reads JSON.
 
 ### By language and type of query
 
@@ -44,8 +46,8 @@ In all the rows λORM goes through its gateway, but in the last one: there it is
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Java](java/README.md) | λORM / Hibernate | 1.0× | 0.4× | 1.0× | 1.0× | 0.4× | 0.6× | 1.3× |
 | [Java](java/README.md) | JPA of λORM / Hibernate | 1.2× | 0.6× | 1.0× | 1.1× | 0.7× | 0.8× | 1.3× |
-| [Node.js](node/README.md) | λORM / Prisma | 0.9× | 0.6× | 1.0× | 0.9× | 0.5× | 0.9× | 3.8× |
-| [Node.js](node/README.md) | λORM / TypeORM | 0.9× | 0.6× | 1.0× | 1.1× | 0.6× | 0.7× | 4.1× |
+| [Node.js](node/README.md) | λORM / Prisma | 0.8× | 0.4× | 1.0× | 0.9× | 0.3× | 0.6× | 4.5× |
+| [Node.js](node/README.md) | λORM / TypeORM | 0.8× | 0.4× | 1.0× | 1.1× | 0.4× | 0.5× | 4.8× |
 | [Python](python/README.md) | λORM / SQLAlchemy | 0.9× | 0.8× | 1.0× | 1.1× | 0.5× | 0.7× | 3.2× |
 | [C#](csharp/README.md) | λORM / EF Core | 1.6× | 1.2× | 1.0× | 1.1× | 0.4× | 0.4× | 3.5× |
 | [Go](go/README.md) | λORM / GORM | 1.1× | 0.5× | 1.0× | 1.0× | 0.5× | 0.6× | 2.0× |
@@ -54,12 +56,12 @@ In all the rows λORM goes through its gateway, but in the last one: there it is
 | [Rust, without the gateway](rust-direct/README.md) | λORM as a library / Diesel | 1.2× | 1.2× | 1.0× | 1.0× | 0.9× | 1.0× | 1.5× |
 
 - **The includes are the best of λORM**: they are faster than the ORM in all the languages, except the ones of one relation against Diesel (1.1×). One request brings the whole tree.
-- **The large reads are not a weak point**: the heavy queries take 0.4 times as long as with Hibernate, 0.5 as with GORM, 0.6 as with Prisma and TypeORM, 0.8 as with SQLAlchemy and SeaORM, and the same as with Diesel. Only EF Core is a little faster (1.2×).
+- **The large reads are not a weak point**: the heavy queries take 0.4 times as long as with Hibernate, as with Prisma and as with TypeORM, 0.5 as with GORM, 0.8 as with SQLAlchemy and SeaORM, and the same as with Diesel. Only EF Core is a little faster (1.2×).
 - **Reading one row in each call is the weak point** (`read.find`): from 2.6 to 3.6 times as long as Hibernate, GORM, Diesel and SeaORM. It is the price of HTTP and of the gateway. Against Prisma and
-  TypeORM it is now 1.2 and 1.3. In C# it is about the same as EF Core, and in Python half of SQLAlchemy.
+  TypeORM it is now 1.2 and 1.4. In C# it is about the same as EF Core, and in Python half of SQLAlchemy.
 - **Diesel is still the fastest in the small reads of Rust**: λORM takes 2.2 times as long in them. In the rest they are near, from 0.9 to 1.1 times. [Without the gateway](rust-direct/README.md) both take about the same.
 - **When the database does the work, all are the same**: the groups, and most of the joins.
-- **With 32 callers λORM answers more calls** than all the ORMs, from 1.3 to 4.1 times as many, and no call failed.
+- **With 32 callers λORM answers more calls** than all the ORMs, from 1.3 to 4.8 times as many, and no call failed.
 - **N+1:** where the program asks for the lines of each order (`include.lazy`), λORM is faster in all the languages, even without a network.
 
 ### What the improvements gave
@@ -105,28 +107,28 @@ The common client, in **milliseconds, the median: less is better**.
 
 | Query | Java | Node.js | Python | C# | Go | Rust |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `read.find` | 39.2 | 47.0 | 67.8 | 40.1 | 47.5 | 35.4 |
-| `read.rows.1k` | 3.4 | 3.9 | 8.5 | 3.4 | 3.8 | 3.6 |
-| `read.rows.10k` | 12.6 | 22.7 | 55.3 | 11.3 | 12.8 | 17.6 |
-| `read.rows.100k` | 98.3 | 274 | 582 | 107 | 108 | 175 |
-| `read.columns.100k` | 28.7 | 49.8 | 114 | 40.0 | 38.7 | 30.1 |
-| `read.stream.1m` | 1 246 | 1 564 | 5 637 | 1 259 | 1 286 | 1 291 |
-| `group.pricing` | 1 267 | 1 252 | 1 260 | 1 263 | 1 262 | 1 264 |
-| `group.join` | 2 271 | 2 254 | 2 218 | 2 251 | 2 236 | 2 229 |
-| `group.many` | 421 | 450 | 499 | 431 | 432 | 424 |
-| `join.detail` | 78.9 | 95.8 | 123 | 83.8 | 80.0 | 85.7 |
-| `join.filter` | 73.0 | 74.3 | 75.4 | 74.4 | 76.3 | 73.0 |
-| `join.top` | 203 | 208 | 202 | 207 | 203 | 207 |
-| `include.one` | 26.2 | 41.4 | 79.0 | 31.1 | 28.2 | 32.2 |
-| `include.many` | 60.4 | 144 | 315 | 73.8 | 63.7 | 97.9 |
-| `include.lazy` | 5.6 | 10.2 | 17.1 | 5.7 | 6.4 | 7.1 |
-| `include.lazy.batch` | 7.2 | 9.5 | 16.8 | 6.2 | 7.6 | 6.8 |
-| `deep.chain` | 84.5 | 156 | 337 | 93.8 | 75.7 | 84.9 |
-| `deep.tree.100` | 30.5 | 43.2 | 72.9 | 33.0 | 30.7 | 34.4 |
-| `deep.tree.1k` | 214 | 436 | 772 | 266 | 222 | 288 |
-| `deep.five` | 88.0 | 167 | 330 | 102 | 92.9 | 114 |
+| `read.find` | 39.2 | 48.4 | 67.8 | 40.1 | 47.5 | 35.4 |
+| `read.rows.1k` | 3.4 | 3.1 | 8.5 | 3.4 | 3.8 | 3.6 |
+| `read.rows.10k` | 12.6 | 16.1 | 55.3 | 11.3 | 12.8 | 17.6 |
+| `read.rows.100k` | 98.3 | 168 | 582 | 107 | 108 | 175 |
+| `read.columns.100k` | 28.7 | 33.8 | 114 | 40.0 | 38.7 | 30.1 |
+| `read.stream.1m` | 1 246 | 1 601 | 5 637 | 1 259 | 1 286 | 1 291 |
+| `group.pricing` | 1 267 | 1 309 | 1 260 | 1 263 | 1 262 | 1 264 |
+| `group.join` | 2 271 | 2 301 | 2 218 | 2 251 | 2 236 | 2 229 |
+| `group.many` | 421 | 443 | 499 | 431 | 432 | 424 |
+| `join.detail` | 78.9 | 93.3 | 123 | 83.8 | 80.0 | 85.7 |
+| `join.filter` | 73.0 | 74.5 | 75.4 | 74.4 | 76.3 | 73.0 |
+| `join.top` | 203 | 204 | 202 | 207 | 203 | 207 |
+| `include.one` | 26.2 | 30.3 | 79.0 | 31.1 | 28.2 | 32.2 |
+| `include.many` | 60.4 | 86.5 | 315 | 73.8 | 63.7 | 97.9 |
+| `include.lazy` | 5.6 | 6.9 | 17.1 | 5.7 | 6.4 | 7.1 |
+| `include.lazy.batch` | 7.2 | 7.9 | 16.8 | 6.2 | 7.6 | 6.8 |
+| `deep.chain` | 84.5 | 87.5 | 337 | 93.8 | 75.7 | 84.9 |
+| `deep.tree.100` | 30.5 | 36.0 | 72.9 | 33.0 | 30.7 | 34.4 |
+| `deep.tree.1k` | 214 | 292 | 772 | 266 | 222 | 288 |
+| `deep.five` | 88.0 | 124 | 330 | 102 | 92.9 | 114 |
 
-Java, C# and Go are the fastest in almost all that brings many rows, and Rust is near. Python and Node.js, that read JSON, take longer. The database and the gateway do the same work
+Java, C# and Go are the fastest in almost all that brings many rows, and Rust and Node.js are near. Python, that reads JSON, takes longer. The database and the gateway do the same work
 for all: the difference is in the client and in its language.
 
 **The jumps of some 40 ms are gone.** In the runs of 2026-12-29 `include.one` and `deep.tree.100` took about 35 ms or about 75, and in Rust always the slow one. The gateway sets `TCP_NODELAY` since 9.51.0:
@@ -138,26 +140,26 @@ Also in milliseconds.
 
 | Query | Hibernate (Java) | Prisma (Node.js) | TypeORM (Node.js) | SQLAlchemy (Python) | EF Core (C#) | GORM (Go) | Diesel (Rust) | SeaORM (Rust) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `read.find` | 11.1 | 38.7 | 34.9 | 142 | 35.2 | 16.7 | 9.8 | 13.6 |
-| `read.rows.1k` | 3.5 | 3.6 | 3.9 | 5.6 | 1.0 | 3.3 | 1.5 | 2.6 |
-| `read.rows.10k` | 42.8 | 37.1 | 39.0 | 63.2 | 11.0 | 28.0 | 13.7 | 18.4 |
-| `read.rows.100k` | 490 | 388 | 422 | 766 | 119 | 285 | 154 | 197 |
-| `read.columns.100k` | 33.6 | 75.9 | 89.0 | 119 | 30.6 | 57.9 | 40.0 | 48.2 |
-| `read.stream.1m` | 3 244 | 4 150 | 3 014 | 7 011 | 889 | 3 532 | 954 | 1 215 |
-| `group.pricing` | 1 262 | 1 236 | 1 261 | 1 255 | 1 253 | 1 254 | 1 262 | 1 375 |
-| `group.join` | 2 244 | 2 187 | 2 225 | 2 199 | 2 223 | 2 222 | 2 226 | 2 200 |
-| `group.many` | 443 | 476 | 430 | 516 | 430 | 425 | 442 | 443 |
-| `join.detail` | 78.3 | 129 | 78.4 | 99.0 | 77.0 | 84.8 | 79.3 | 80.9 |
-| `join.filter` | 66.5 | 73.0 | 65.7 | 66.4 | 67.4 | 66.9 | 64.0 | 65.8 |
-| `join.top` | 208 | 205 | 202 | 201 | 198 | 208 | 203 | 201 |
-| `include.one` | 37.4 | 60.6 | 43.3 | 111 | 36.1 | 34.1 | 24.5 | 43.5 |
-| `include.many` | 294 | 297 | 246 | 506 | 160 | 203 | 78.7 | 231 |
-| `include.lazy` | 20.2 | 50.1 | 53.1 | 114 | 81.7 | 23.3 | 13.1 | 20.4 |
-| `include.lazy.batch` | 8.9 | 10.3 | 10.0 | 19.4 | 5.2 | 7.2 | 4.0 | 5.3 |
-| `deep.chain` | 96.6 | 141 | 251 | 330 | 212 | 159 | 125 | 82.8 |
-| `deep.tree.100` | 45.0 | 45.6 | 55.0 | 123 | 71.1 | 32.8 | 23.2 | 34.0 |
-| `deep.tree.1k` | 418 | 551 | 582 | 1 632 | 724 | 400 | 232 | 406 |
-| `deep.five` | 152 | 180 | 216 | 360 | 237 | 167 | 176 | 118 |
+| `read.find` | 11.1 | 39.1 | 35.4 | 142 | 35.2 | 16.7 | 9.8 | 13.6 |
+| `read.rows.1k` | 3.5 | 3.5 | 3.7 | 5.6 | 1.0 | 3.3 | 1.5 | 2.6 |
+| `read.rows.10k` | 42.8 | 37.7 | 37.7 | 63.2 | 11.0 | 28.0 | 13.7 | 18.4 |
+| `read.rows.100k` | 490 | 400 | 413 | 766 | 119 | 285 | 154 | 197 |
+| `read.columns.100k` | 33.6 | 80.1 | 95.0 | 119 | 30.6 | 57.9 | 40.0 | 48.2 |
+| `read.stream.1m` | 3 244 | 4 137 | 2 939 | 7 011 | 889 | 3 532 | 954 | 1 215 |
+| `group.pricing` | 1 262 | 1 344 | 1 305 | 1 255 | 1 253 | 1 254 | 1 262 | 1 375 |
+| `group.join` | 2 244 | 2 267 | 2 305 | 2 199 | 2 223 | 2 222 | 2 226 | 2 200 |
+| `group.many` | 443 | 490 | 438 | 516 | 430 | 425 | 442 | 443 |
+| `join.detail` | 78.3 | 138 | 81.3 | 99.0 | 77.0 | 84.8 | 79.3 | 80.9 |
+| `join.filter` | 66.5 | 70.1 | 65.2 | 66.4 | 67.4 | 66.9 | 64.0 | 65.8 |
+| `join.top` | 208 | 209 | 206 | 201 | 198 | 208 | 203 | 201 |
+| `include.one` | 37.4 | 55.6 | 46.7 | 111 | 36.1 | 34.1 | 24.5 | 43.5 |
+| `include.many` | 294 | 308 | 251 | 506 | 160 | 203 | 78.7 | 231 |
+| `include.lazy` | 20.2 | 49.3 | 54.1 | 114 | 81.7 | 23.3 | 13.1 | 20.4 |
+| `include.lazy.batch` | 8.9 | 11.6 | 10.3 | 19.4 | 5.2 | 7.2 | 4.0 | 5.3 |
+| `deep.chain` | 96.6 | 155 | 249 | 330 | 212 | 159 | 125 | 82.8 |
+| `deep.tree.100` | 45.0 | 48.5 | 57.3 | 123 | 71.1 | 32.8 | 23.2 | 34.0 |
+| `deep.tree.1k` | 418 | 561 | 622 | 1 632 | 724 | 400 | 232 | 406 |
+| `deep.five` | 152 | 194 | 219 | 360 | 237 | 167 | 176 | 118 |
 
 ### Concurrency
 
@@ -165,10 +167,10 @@ Calls per second of a mix of 5 small queries: **more is better**.
 
 | Callers | λORM: Java | λORM: Node.js | λORM: Python | λORM: C# | λORM: Go | λORM: Rust | Hibernate | Prisma | TypeORM | SQLAlchemy | EF Core | GORM | Diesel | SeaORM |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 2 121 | 1 650 | 1 141 | 1 900 | 1 844 | 1 704 | 4 178 | 1 790 | 1 167 | 636 | 1 363 | 2 122 | 2 326 | 2 785 |
-| 8 | 10 506 | 7 530 | 2 686 | 10 314 | 9 406 | 10 195 | 10 373 | 2 795 | 2 562 | 862 | 3 404 | 5 519 | 5 395 | 8 500 |
-| 32 | 11 531 | 10 305 | 2 717 | 11 571 | 11 409 | 11 788 | 8 867 | 2 729 | 2 515 | 855 | 3 351 | 5 709 | 5 086 | 8 414 |
-| 128 | 11 292 | 10 196 | 2 607 | 11 316 | 11 293 | 11 535 | 8 611 | 2 571 | 2 437 | 836 | 3 441 | 5 715 | 5 203 | 8 278 |
+| 1 | 2 121 | 1 847 | 1 141 | 1 900 | 1 844 | 1 704 | 4 178 | 1 720 | 1 096 | 636 | 1 363 | 2 122 | 2 326 | 2 785 |
+| 8 | 10 506 | 9 466 | 2 686 | 10 314 | 9 406 | 10 195 | 10 373 | 2 732 | 2 449 | 862 | 3 404 | 5 519 | 5 395 | 8 500 |
+| 32 | 11 531 | 11 810 | 2 717 | 11 571 | 11 409 | 11 788 | 8 867 | 2 645 | 2 484 | 855 | 3 351 | 5 709 | 5 086 | 8 414 |
+| 128 | 11 292 | 11 460 | 2 607 | 11 316 | 11 293 | 11 535 | 8 611 | 2 474 | 2 310 | 836 | 3 441 | 5 715 | 5 203 | 8 278 |
 
 ### Memory
 
@@ -177,7 +179,7 @@ The highest one of the program to read 100 000 rows of 16 columns in a list, and
 | Language | λORM: MB | The ORMs: MB | λORM by batches: MB |
 | --- | ---: | ---: | ---: |
 | Java | 1 177 | Hibernate 2 473 | 191 |
-| Node.js | 372 | Prisma 720 · TypeORM 498 | 120 |
+| Node.js | 347 | Prisma 808 · TypeORM 497 | 131 |
 | Python | 204 | SQLAlchemy 265 | 28 |
 | C# | 153 | EF Core 201 | 76 |
 | Go | 137 | GORM 142 | 17 |
@@ -194,7 +196,7 @@ In the order that seems best to work on them. **What each one gains is not measu
 | | Where | What to do | Why |
 |---|---|---|---|
 | 1 | Gateway | Measure if compressing the large answers is good, and in which network | The gateway does not compress them (seen with 9.52.1), though the clients of Node.js, Java, C#, Go and Rust accept them |
-| 2 | [Node.js](node/README.md#bugs-and-opportunities) and [Python](python/README.md#bugs-and-opportunities) | Read the rows in binary | Measured on 2026-12-31: in Node.js the large reads and the includes take from 0.5 to 0.8 times as long. In Python it only pays with a reader that is compiled |
+| 2 | [Python](python/README.md#bugs-and-opportunities) | Read the rows in binary | Measured on 2026-12-31: it only pays with a reader that is compiled |
 | 3 | [Java](java/README.md#pending) | `merge` one by one, and the others | |
 
 ### Done
@@ -203,6 +205,7 @@ All of it is published.
 
 | Where | What | What it gave |
 |---|---|---|
+| [Node.js](node/README.md#bugs-and-opportunities), 0.17.0 | The rows in binary, straight into the objects | The includes take 0.7 times as long, the large reads 0.75, and there are 1.15 times as many calls per second with 32 callers |
 | Gateway, 9.51.0 | The jumps of 40 ms: it did not set `TCP_NODELAY` | `include.one` and `deep.tree.100` take less than half in Rust |
 | Gateway (λORM), 9.50.0 | **Bug:** it ran out of threads with many scripts: each one left a thread until its `timeout` | See [java](java/README.md#pending) |
 | [Go](go/README.md#bugs-and-opportunities), 0.14.0 | **Bug:** the calls failed with 32 callers or more, because it kept only 2 free connections. Now it keeps up to 256 | No call fails, and the program no longer raises the connections |

@@ -1,5 +1,5 @@
 FROM node:22-slim
-ARG CLIENT_VERSION=0.16.0
+ARG CLIENT_VERSION=0.17.0
 ARG PRISMA_VERSION=7.10.1
 ARG TYPEORM_VERSION=1.1.4
 RUN apt-get update -qq && apt-get install -qq -y openssl > /dev/null
