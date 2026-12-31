@@ -1,5 +1,5 @@
 FROM python:3.12-slim
-ARG CLIENT_VERSION=0.5.0
+ARG CLIENT_VERSION=0.8.0
 ARG SQLALCHEMY_VERSION=2.1.10
 ARG PSYCOPG_VERSION=3.3.11
 RUN pip install --no-cache-dir --root-user-action=ignore lambdaorm-data-gateway-client==${CLIENT_VERSION} \

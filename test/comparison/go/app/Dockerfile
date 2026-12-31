@@ -1,5 +1,5 @@
 FROM golang:1.25-alpine AS build
-ARG CLIENT_VERSION=v0.13.0
+ARG CLIENT_VERSION=v0.16.0
 ARG GORM_VERSION=v1.31.2
 ARG DRIVER_VERSION=v1.6.3
 WORKDIR /src
@@ -9,7 +9,7 @@ COPY *.go ./
 RUN go mod tidy && CGO_ENABLED=0 go build -o /app .
 
 FROM alpine:3.21
-ARG CLIENT_VERSION=v0.13.0
+ARG CLIENT_VERSION=v0.16.0
 ARG GORM_VERSION=v1.31.2
 COPY --from=build /app /app
 ENV CLIENT="client-go ${CLIENT_VERSION}, GORM ${GORM_VERSION} with pgx (Go 1.25)"

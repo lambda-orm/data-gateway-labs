@@ -1303,9 +1303,9 @@ dependencies = [
 
 [[package]]
 name = "expr3"
-version = "0.3.9"
+version = "0.3.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "005a8f8ae29ac03e98cb1e3d348da43555f5b8ff63de8504c2e0f66f182b0a56"
+checksum = "b17bd371ed87c911b3bf081c9f003ecabce45571ec4fe72a82d0ec3147a13ce2"
 dependencies = [
  "fastrand",
  "foldhash",
@@ -1638,9 +1638,9 @@ dependencies = [
 
 [[package]]
 name = "h3lp"
-version = "0.3.9"
+version = "0.3.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a5af0727b5c8f8458ea7073c59e6984eceedc355dc8a5cf3f0090940150e25ea"
+checksum = "8af204ae6f494d549eaf5e0826d7eaf88db4e0dcdc8d9b17c4e529a3901d0c13"
 dependencies = [
  "foldhash",
  "hashbrown 0.17.2",
@@ -2333,9 +2333,9 @@ dependencies = [
 
 [[package]]
 name = "lambdaorm"
-version = "0.3.9"
+version = "0.3.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ebf096da303bcbb3fa305676fe4244e20af2fd74ca632c2bf4d8e34ca893a652"
+checksum = "0c469d876e77e9bd4bd86c5cf28dd3dedcd6bd6378e22f986f5c07ae2d52b9fb"
 dependencies = [
  "aes",
  "age",
@@ -2385,9 +2385,9 @@ dependencies = [
 
 [[package]]
 name = "lambdaorm-base"
-version = "0.3.9"
+version = "0.3.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a5406b8652dbb2b3c10bb47132e716aff8a3e76dee3741f3314a3ffc174d8f44"
+checksum = "aa3e6988448f674709170036a4790e54a58e4233f0596577cceafee815b304e3"
 dependencies = [
  "expr3",
  "foldhash",
@@ -2408,9 +2408,9 @@ dependencies = [
 
 [[package]]
 name = "lambdaorm-data-gateway-client"
-version = "0.10.0"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94c99a083f0a5a0af9e96661f594ce73c9ae09eb474f7268dd596a790f4c57e2"
+checksum = "8595e56231ffe56c0d7ef8a393046f4e80f4964973eb65bdd2d368cecbe63d6b"
 dependencies = [
  "futures-util",
  "reqwest",
@@ -4793,9 +4793,9 @@ dependencies = [
 
 [[package]]
 name = "typ3s"
-version = "0.3.9"
+version = "0.3.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23f41e5782428385233e76c15bfe30135ced7f6ea368fab36a284ceb1e00d844"
+checksum = "98c86bb74295efd027a7ca5f2330ebb79403a1758551ee465239d72511b01df4"
 dependencies = [
  "foldhash",
  "h3lp",

@@ -1,14 +1,11 @@
 package app;
 
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
 import java.time.LocalDate;
 import java.util.List;
 
 /**
  * The classes the client reads its rows into: the columns and the relations of the entities, without JPA. The ones of
- * the rows with only some columns are the records that JPQL uses too. The client does not read a LocalDate by itself: the
- * annotation says how, so that the three read the same types.
+ * the rows with only some columns are the records that JPQL uses too.
  */
 final class Rows {
 	private Rows() {
@@ -25,11 +22,8 @@ final class Rows {
 		public Double tax;
 		public String returnFlag;
 		public String lineStatus;
-		@JsonDeserialize(using = LocalDateDeserializer.class)
 		public LocalDate shipDate;
-		@JsonDeserialize(using = LocalDateDeserializer.class)
 		public LocalDate commitDate;
-		@JsonDeserialize(using = LocalDateDeserializer.class)
 		public LocalDate receiptDate;
 		public String shipInstruct;
 		public String shipMode;
@@ -44,7 +38,6 @@ final class Rows {
 		public Integer custKey;
 		public String orderStatus;
 		public Double totalPrice;
-		@JsonDeserialize(using = LocalDateDeserializer.class)
 		public LocalDate orderDate;
 		public String orderPriority;
 		public String clerk;
