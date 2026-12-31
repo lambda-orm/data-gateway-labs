@@ -174,7 +174,7 @@ All of it is in the client since 0.11.0. The times are of the morning of 2026-12
 
 | | What to do | What it would improve | How it is known |
 |---|---|---|---|
-| **O1** | Decide when to ask for compressed answers. The gateway compresses the ones of 8 KB or more when the client accepts it, and this one always does (`AutomaticDecompression` with `gzip` and `br`). In a fast network it is CPU in both sides; in a slow one it helps | The large answers | Read in the code. How much it costs here is not measured |
+| **O1** | Measure if compressed answers are good, and in which network. The gateway does not compress them (seen with 9.52.1), though this client already accepts them (`AutomaticDecompression` with `gzip` and `br`). In a fast network it is CPU in both sides; in a slow one it helps | The large answers, in a slow network | Seen in the answers: none came compressed. What it would give is not measured |
 
 ## The conditions
 

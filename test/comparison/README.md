@@ -193,8 +193,8 @@ In the order that seems best to work on them. **What each one gains is not measu
 
 | | Where | What to do | Why |
 |---|---|---|---|
-| 1 | Clients | Measure if asking for compressed answers is good in a fast network | The gateway compresses the ones of 8 KB or more |
-| 2 | [Python](python/README.md#bugs-and-opportunities) and [Node.js](node/README.md#bugs-and-opportunities) | Measure if the rows in binary are worth it | They still read JSON, that both decode with native code |
+| 1 | Gateway | Measure if compressing the large answers is good, and in which network | The gateway does not compress them (seen with 9.52.1), though the clients of Node.js, Java, C#, Go and Rust accept them |
+| 2 | [Node.js](node/README.md#bugs-and-opportunities) and [Python](python/README.md#bugs-and-opportunities) | Read the rows in binary | Measured on 2026-12-31: in Node.js the large reads and the includes take from 0.5 to 0.8 times as long. In Python it only pays with a reader that is compiled |
 | 3 | [Java](java/README.md#pending) | `merge` one by one, and the others | |
 
 ### Done

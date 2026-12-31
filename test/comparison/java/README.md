@@ -876,7 +876,7 @@ The times are of 2026-12-31, in milliseconds, except where it says another day.
 
 - WebSocket, with the current versions (M7).
 - `readOnly` in the reads of JPA and of Hibernate (M7).
-- Compression: the gateway compresses the large answers when the client accepts `gzip`, and this one does. In a fast network it can cost more than it saves.
+- Compression: the client accepts `gzip`, but the gateway does not compress its answers (seen with 9.52.1). In a fast network it could cost more than it saves.
 
 ### Parts of JPA left out
 
