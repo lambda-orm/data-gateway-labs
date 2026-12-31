@@ -52,7 +52,7 @@ up. `start` does not update an image that the machine already has: the report sa
 | Concurrency | the 4 pass | the 4 pass, and also `load` and `scale` only with relations |
 
 Runs of 2026-12-24 and 25, with the published images. 9.38.7 has the corrections of the errors that these tests found.
-The comparison is newer: Java passed with the gateway 9.44.0 on 2026-12-28, and the others were measured on 2026-12-29 with a gateway that is not published yet.
+The comparison is newer: Java was measured on 2026-12-31 with the gateway 9.52.1, and the others on 2026-12-29 with 9.50.0.
 What is still open is in [docs/TEST_ERRORS.md](../docs/TEST_ERRORS.md) (in Spanish).
 
 Some numbers with 9.38.7, on one machine:

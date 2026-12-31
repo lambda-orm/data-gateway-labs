@@ -1,16 +1,16 @@
 # Mejoras para Java: el cliente y el proveedor de JPA
 
-Actualizado el 2026-12-29. Lo que mostró la comparación de Java con Hibernate, y qué conviene mejorar. Los resultados
+Actualizado el 2026-12-31. Lo que mostró la comparación de Java con Hibernate, y qué conviene mejorar. Los resultados
 completos, las condiciones y las consultas están en [test/comparison/java](../test/comparison/java/README.md).
 
 Versiones medidas: gateway 9.44.0, `data-gateway-client` 0.11.0, `data-gateway-jpa-3.2` 0.4.0, Hibernate 7.4.18.
 
 **Qué es medido y qué no:** los números salen de esa corrida. Las causas marcadas como *hipótesis* no se comprobaron.
 
-## Estado: hecho, sin publicar
+## Estado: hecho y publicado
 
-M1 a M6 están hechas en las ramas `feature/java-performance` de `data-gateway` y de `lambdaorm-rust`. Falta publicar las versiones
-y repetir el lab con ellas. De M7 falta WebSocket y `readOnly`. Medir las escrituras mostró M8 a M11: M8, M9 y M11 están hechas, y M10, no.
+M1 a M6 están hechas en las ramas `feature/java-performance` de `data-gateway` y de `lambdaorm-rust`. Están publicadas
+(gateway 9.50.0, cliente 0.12.0 y JPA 0.5.0), y el lab se repitió con ellas el 2026-12-31. De M7 falta WebSocket y `readOnly`. Medir las escrituras mostró M8 a M11: M8, M9 y M11 están hechas, y M10, no.
 
 Mediana en milisegundos; en concurrencia, llamadas por segundo. *Antes* es la corrida publicada (gateway 9.44.0). *Ahora* es el
 código de esas ramas, y Hibernate, el de la misma sesión. Las tres variantes dieron las mismas filas y sumas que antes.
@@ -170,7 +170,7 @@ con `@JsonDeserialize` en cada campo.
 
 ### M8
 
-**Hecho, sin publicar** (rama `feature/java-performance` de `lambdaorm-rust`). `write.merge.1k/client` bajó de 521 a 20 ms (Hibernate, 68, y 48 con su
+**Hecho y publicado** (rama `feature/java-performance` de `lambdaorm-rust`). `write.merge.1k/client` bajó de 521 a 20 ms (Hibernate, 68, y 48 con su
 batch) y `write.update.1k/client`, de 566 a 25.
 
 - **La causa:** `bulkMerge` enviaba un upsert por fila.
@@ -183,7 +183,7 @@ batch) y `write.update.1k/client`, de 566 a 25.
 
 ### M9
 
-**Hecho, sin publicar** (rama `feature/java-performance` de `data-gateway`). Guardar 1 000 pedidos de 1 000 clientes hacía 1 004 pedidos al
+**Hecho y publicado** (rama `feature/java-performance` de `data-gateway`). Guardar 1 000 pedidos de 1 000 clientes hacía 1 004 pedidos al
 gateway, y ahora hace 1. Es lo que hace `getReferenceById` de Spring Data.
 
 | Caso | JPA antes | JPA ahora | Hibernate | Hibernate con batch |
@@ -210,7 +210,7 @@ gateway, y ahora hace 1. Es lo que hace `getReferenceById` de Spring Data.
 
 ### M11
 
-**Hecho, sin publicar ni commit** (rama `feature/java-performance` de `lambdaorm-rust`). **Era un error de λORM:** con muchas escrituras seguidas, el gateway
+**Hecho y publicado** (rama `feature/java-performance` de `lambdaorm-rust`). **Era un error de λORM:** con muchas escrituras seguidas, el gateway
 se quedaba sin hilos y las peticiones fallaban con `failed to spawn thread: Resource temporarily unavailable`. Apareció en `write.threads.32/jpa`.
 
 - **La causa:** cada script con `timeout` creaba un hilo que dormía hasta el plazo, aunque el script terminara antes. El gateway siempre pone uno, y el
