@@ -199,7 +199,7 @@ gateway, y ahora hace 1. Es lo que hace `getReferenceById` de Spring Data.
 - **Siguen leyendo en el momento** las clases que no se pueden extender sin riesgo: las `final`, las que tienen métodos `final` o campos
   públicos, las jerarquías y las de id derivado.
 - **Agrega una dependencia al proveedor**, `net.bytebuddy:byte-buddy` 1.17.7, sin *shade*. Hibernate también la trae: gana la versión que elija Maven.
-- **Comprobado:** 41 suites, las pruebas de extremo a extremo, y el TCK con el mismo total que antes (1 986 de 2 130).
+- **Comprobado:** 41 suites y las pruebas de extremo a extremo.
 
 ### M10
 
